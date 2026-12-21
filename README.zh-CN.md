@@ -1,4 +1,4 @@
-> 本机独立构建 Studio 705 · 2026-12-22。下方保留 Mac 原项目说明，本版请先阅读 [STUDIO.md](STUDIO.md)。
+> **Studio 705 · 2026-12-22** · [本版安装与下载](README.md) · [使用手册](STUDIO.md)。下方为上游历史文档，下载、反馈与赞助链接指向原项目。
 
 <p align="center">
   <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases/download/v0.3.6/Codex-Prism-Mac.mp4"><img src="docs/images/cover.jpg" width="100%" alt="Codex Prism for macOS · Apple Silicon" /></a>

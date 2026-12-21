@@ -1,162 +1,63 @@
-> Independent local Mac Studio 705 build, modified 2026-12-22. See [STUDIO.md](STUDIO.md) for this edition before reading the historical upstream instructions below.
+# Codex Prism for macOS
 
-<p align="center">
-  <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases/download/v0.3.6/Codex-Prism-Mac.mp4"><img src="docs/images/cover.jpg" width="100%" alt="Codex Prism for macOS · Apple Silicon" /></a>
-</p>
+**Studio 705** 为 Apple Silicon Mac 上的 ChatGPT / Codex 桌面客户端提供主题、动态壁纸、像素伙伴和用量视图。通过独立启动器加载，保留官方应用包和原生模型菜单。
 
-<h1 align="center">Codex Prism for macOS</h1>
+[**下载 macOS 安装管理器**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.5/Codex-Prism-Manager-705.zip) · [全部版本](https://github.com/Tamiflu233/codex-prism-macos/releases) · [使用手册](STUDIO.md) · [反馈问题](https://github.com/Tamiflu233/codex-prism-macos/issues) · [English](README.en.md)
 
-<p align="center">
-  <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/YZLSHAKE/codex-prism-mac?style=flat-square&color=7966DE&label=release" /></a>
-  <img alt="macOS 13 or later, Apple Silicon" src="https://img.shields.io/badge/macOS_13%2B-Apple_Silicon-252936?style=flat-square" />
-  <a href="https://nodejs.org/en/download"><img alt="Node.js 22 or later" src="https://img.shields.io/badge/Node.js-22%2B-2B836C?style=flat-square" /></a>
-  <a href="LICENSE"><img alt="GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-4879C9?style=flat-square" /></a>
-</p>
-
-<p align="center">
-  <a href="README.zh-CN.md"><b>简体中文</b></a> · English　｜　
-  <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases/latest/download/Codex-Prism-Mac.zip"><b>Download for Mac ↓</b></a> ·
-  <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases">Releases</a> ·
-  <a href="https://github.com/YZLSHAKE/codex-prism-mac/issues">Report an issue</a>
-</p>
-
-Give the ChatGPT / Codex desktop client a glass composer that catches the light as your pointer moves. Pick a quiet palette for daytime, switch to a video wallpaper at night, and glance at the top of the window to see whether a task is editing, testing or waiting for you.
-
-An unofficial Mac port maintained by **YZLSHAKE**. Prism launches the official client without modifying its app bundle. To return to the original interface, quit and reopen the client from its own icon.
-
-[Trailer](#trailer) · [Install](#install) · [Gallery](#gallery) · [Try it](#try-it) · [Updates](#updates) · [FAQ](#faq) · [Development](#development)
-
-## Trailer
-
-<p align="center">
-  <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases/download/v0.3.6/Codex-Prism-Mac.mp4"><img src="docs/images/trailer.gif" width="544" alt="The composer lights up as the pointer moves, then snow falls as you type" /></a><br />
-  <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases/download/v0.3.6/Codex-Prism-Mac.mp4"><b>▶ Download the trailer</b></a> · 00:48 · 1080p · 43 MiB · <a href="https://github.com/YZLSHAKE/codex-prism-mac/releases/download/v0.3.6/Codex-Prism-Mac.srt">Chinese and English subtitles (SRT)</a>
-</p>
-
-See the composer glow and snow fall as you type. Jump to **00:08** for the gallery, **00:16** to import an MP4, **00:23** to switch videos or **00:33** to pick your companions.
-
-**v0.3.6 fixes black thumbnails on some MP4 imports.** If an older preview is still black, reimport the same file under **Gallery → Local** to refresh it in place. The two custom videos in the trailer are not bundled with the app.
-
-## Install
-
-You need an **Apple Silicon Mac, macOS 13 or later, [Node.js 22+](https://nodejs.org/en/download)** and a compatible official desktop client. Keep `ChatGPT.app` or `Codex.app` in `/Applications` or `~/Applications`. Run `node -v` in Terminal to check your Node version.
-
-1. [Download Codex-Prism-Mac.zip](https://github.com/YZLSHAKE/codex-prism-mac/releases/latest/download/Codex-Prism-Mac.zip), unzip it and drag **Codex Prism.app** to Applications.
-2. Save your work and wait for active tasks to finish. Press **⌘Q** to quit ChatGPT / Codex completely. Closing a window can leave the client running.
-3. Open **Codex Prism**. Press **⌥⇧P** (Option + Shift + P) to open the panel and **Esc** to close it. You can keep the launcher in your Mac Dock.
-
-> The app is ad hoc signed and has no Apple notarization. macOS may block the first launch. Check the source and compare your download against `SHA256SUMS.txt` on the [release page](https://github.com/YZLSHAKE/codex-prism-mac/releases/latest). You can also review and run the source below.
-
-<details>
-<summary><b>Run from source or build the app yourself</b></summary>
-
-Choose **Code → Download ZIP**, extract the archive and keep the folder intact. You can run Prism without `npm install`. Quit the official client before starting.
-
-| Method | Steps |
+| 深色主题 · 热力图与桌宠 | 浅色主题 · 26 周用量 |
 | --- | --- |
-| Double-click | Open `启动 Prism.command`. Close Terminal after the connection succeeds. |
-| Terminal | Run `node launch.mjs` from the folder containing that file. |
-| Build the app | Install Xcode Command Line Tools, run `npm run build` and extract `outputs/Codex-Prism-Mac.zip`. |
+| ![深色新聊天页，桌宠位于输入框上沿](docs/studio/home-pets.png) | ![浅色新聊天页，绿色热力图按每日用量着色](docs/studio/home-light.png) |
 
-The built app still requires Node.js. If you only want the colors, open [native-themes.html](native-themes.html) from the downloaded source in a browser. Copy the theme code into the client’s appearance settings. Back up your current colors first.
+*预览使用模拟窗口和示例数据。实际读数取决于客户端和账户。*
 
-</details>
+## 第一次使用
 
-## Gallery
+需要 **Apple Silicon、macOS 13 或更高版本、[Node.js 22+](https://nodejs.org/)**，以及安装在系统或个人「应用程序」目录的兼容官方客户端。安装包不含 Node.js 或官方客户端。Intel Mac 暂无预编译版本。
 
-### A different view behind your editor
+1. 下载并解压 [Codex-Prism-Manager-705.zip](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.5/Codex-Prism-Manager-705.zip)。打开 **Codex Prism Manager.app**，点「安装」。管理器已包含完整应用。
+2. 保存工作，待任务结束后按 **⌘Q** 完全退出 ChatGPT / Codex。打开个人应用程序目录中的 `~/Applications/Codex Prism.app`。
+3. 按 **⌥⇧P**（Option + Shift + P）或点标题栏的棱镜，在「系统」中确认 **Studio 705**。进入「外观 → 主题画廊」选配色，在「工坊 → 我的搭配」保存常用组合。
 
-Open **Gallery → Scenes** to try Aurora, Afterglow, Moonrise, Haze, Dunes or Lagoon. Choose **Prism Spectrum** for a bundled 12-second video loop. Import your own image or video and adjust dimming, blur and panel opacity separately.
+本版采用本地临时签名，**未经 Apple 公证**，macOS 可能拦截首次打开。可先核对 [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.5/SHA256SUMS.txt) 或审阅源码后自行构建。在下载目录运行 `shasum -a 256 Codex-Prism-Manager-705.zip`，对照同名文件一行。
 
-<p align="center"><img src="docs/images/gallery.gif" width="800" alt="Switching between skies and landscapes in Prism Gallery" /></p>
+## 可以试试
 
-| Glass and color | Pixel companions |
-| --- | --- |
-| [![Charcoal palette and glass controls](docs/images/appearance.jpg)](docs/images/appearance.jpg) | [![Companions against the Moonrise wallpaper](docs/images/companions.jpg)](docs/images/companions.jpg) |
-| Choose Obsidian, Charcoal, Crystal or Alabaster. Set the refraction strength and let your wallpaper supply the accent color. | Line up one to four pets. Pick Cat, Clawd, Whale or Dragon, dress them for winter or let snow fall while you type. |
-| **Video wallpaper** | **Task feedback** |
-| [![Prism Spectrum video wallpaper](docs/images/spectrum.jpg)](docs/images/spectrum.jpg) | [![Live testing status in the title bar](docs/images/task.jpg)](docs/images/task.jpg) |
-| Lower the frame rate while reading. Pause the video during scrolling and typing, then let it resume automatically. | See editing, testing and approval states at the top. A line of light runs around the composer when work begins or ends. |
-
-<p align="center"><img src="docs/images/pets.gif" width="480" alt="Four winter companions reacting to typing" /></p>
-
-*Captured with the Mac renderer in an isolated demo window. The projects, conversations and task data are examples. GIFs are sped up.*
-
-## Try it
-
-- **Recreate the first launch.** Under Look, choose Charcoal and Amber, set intensity to 81% and refraction to 58%, select New chat for character ripples and turn off the wallpaper.
-- **Match the cover.** Select [Aurora](docs/images/gallery.jpg), enable automatic wallpaper color sampling under Look, and pick your team under Pets. Selecting an accent manually turns off sampling.
-- **Save battery.** In [Motion](docs/images/motion.jpg), pause idle effects, free graphics resources when hidden and lower video FPS when idle. Lightweight Prism keeps the wallpaper, caret and pets while turning off character ripples, moving edge highlights and refraction.
-- **Try task feedback.** Open Motion → Task feedback and turn on progress at the top. The preview buttons demonstrate the effects locally without sending a message or running a command.
-
-| Keys | Action |
-| --- | --- |
-| ⌥⇧P | Toggle the panel |
-| 1–5 | Switch tabs while focus is inside the panel and outside a text field |
-| Esc | Dismiss a dialog or close the panel |
-
-## Updates
-
-From v0.3.4, use **System → Live UI updates → Check for updates** to request a stable release from this repository. Downloads start after confirmation. Prism verifies the project, version, file list and ECDSA P-256 signature before switching windows. You can **restore the previous UI once, offline**. Your settings and wallpaper library stay in place.
-
-The UI signature covers the update package only. Launcher and background service changes require a full app download. Installations older than v0.3.4 also need a full upgrade first.
-
-## FAQ
+- **换个主题**。六组深浅配色和四套经典主题，支持本地图片、视频壁纸及像素伙伴。滑块星光、上下文试管和输入框光效跟随主题色。
+- **查看用量**。主窗口点「新聊天」查看 26 周、30 天或 7 天的活动热力图。在会话中悬停上下文百分比查看试管。工具栏空间不足时统计条自动精简或隐藏。
+- **阅读代码**。在「工坊」设置对话目录、长代码折叠、换行、字号和行距。可按需开启低电量模式下的动效精简。
 
 <details>
-<summary>Why is the panel missing or the client already running?</summary>
+<summary>Studio 705 修复了 Dot 中的热力图和桌宠位置，点此预览</summary>
 
-Launch Codex Prism and press ⌥⇧P. If the client is already open, wait for your tasks to finish, press ⌘Q and start Prism again. Check your Node version, app location and `~/.codex-prism/daemon.log`. A new client layout may require a compatibility update.
+热力图只在明确识别的主窗口新聊天页出现。进入 Dot 后不再请求热力图数据。调整窗口大小或展开附件时，桌宠会跟随输入框。无需关闭主窗口的热力图。
 
-</details>
-
-<details>
-<summary>How can I recover if the panel stops opening after an update?</summary>
-
-Quit the client. Run `npm run update:reset` from the source folder to back up the update cache. If you only have the app, press ⇧⌘G in Finder, go to `~/.codex-prism` and rename `ui-update.json` to an unused backup name. Restart to use the bundled UI. Leave the other files in place to keep your settings and gallery.
+![Dot 模拟窗口，桌宠停在单行输入框上沿](docs/studio/dot.png)
 
 </details>
 
-<details>
-<summary>Which wallpapers can I import?</summary>
+## 数据与兼容性
 
-Use PNG, JPEG, WebP, GIF or AVIF images up to 25 MiB each, or MP4 and WebM videos up to 50 MiB each. Video playback depends on client codec support. The local gallery holds up to 16 imports.
+Prism 通过本机进程管道连接它启动的客户端，在运行时加载界面脚本。主题与个人设置保存在 `~/.codex-prism`。默认开启的热力图使用客户端随附的 Codex CLI，以其登录账号请求每日汇总，不扫描本地会话文件。可在「外观 → 新聊天 → 活动热力图」关闭卡片及相关请求。[数据来源与限制](STUDIO.md#数据来源)
 
-</details>
+- **官方客户端更新后**，完全退出再从 Prism 启动。如果界面异常，在「系统 → 界面兼容性」检查当前窗口。客户端改版可能导致部分功能失效。
+- **升级或恢复**，请用[本仓库 Releases](https://github.com/Tamiflu233/codex-prism-macos/releases) 中的管理器。支持重装及恢复一份可用的旧版备份。应用内的更新检查、赞助二维码和部分链接仍属于上游 Mac 项目。
+- **回到原生界面**，完全退出后从官方图标启动。管理器卸载只将 Prism 应用移入废纸篓，保留个人设置、壁纸和已有备份。
 
-<details>
-<summary>How do I disable or uninstall Prism?</summary>
+## 从源码构建
 
-Quit with ⌘Q and reopen the official app from its own icon. To uninstall, remove Codex Prism.app or the extracted source folder. Back up `~/.codex-prism` before removing local settings, logs or wallpaper copies. Switch back manually if you imported a native theme.
-
-</details>
-
-## Privacy and compatibility
-
-The launcher checks the official client and loads scripts through a private pipe between processes, without opening a TCP debugging port. **These scripts can access the chat page.** Run only builds you trust. Checking for updates contacts GitHub. When [reporting an issue](https://github.com/YZLSHAKE/codex-prism-mac/issues), include your macOS, client and Prism versions and redact private details from logs and screenshots.
-
-Main-window and update tests used an isolated Apple Silicon profile with macOS 26.5.2, ChatGPT.app 26.1212.32238 and Node.js 24.15.0. Other client versions, signed-in sessions and detached windows may behave differently. See the [Chinese usage guide](使用说明.md) for details.
-
-## Development
-
-| Location | Contents |
-| --- | --- |
-| `launch.mjs`, `mac/` | Startup, Swift launcher, icon and build script |
-| `src/runtime/`, `assets/` | Panel, optics, pets and bundled media |
-| `src/cdp/`, `src/daemon/`, `src/config/` | Private pipe, window sync and local storage |
-| `src/updates/`, [tools/](tools/README.md) | Downloads, signature verification, release signing and offline recovery |
-| `test/` | Node.js tests and isolated browser regressions |
+[Studio 705 对应源码](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.5/Codex-Prism-Mac-Studio-705-source.zip) 与 [v0.7.5 标签](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.5) 一致。版本标签沿用管理器版本，启动器的基础版本号仍为 0.3.6。解压后在源码根目录运行以下命令。构建还需要 Xcode 命令行工具。
 
 ```sh
 npm test
-npm run test:renderer
 npm run build
+bash installer/build.sh
+bash installer/test.sh
 ```
 
-The renderer suite additionally needs `playwright-core` and Chrome. Set `PRISM_PREVIOUS_DIR` to an older source directory to exercise cross-version updates. [Issues](https://github.com/YZLSHAKE/codex-prism-mac/issues) are welcome for reproducible compatibility problems and feature requests.
+应用和管理器分别输出到 `outputs/Codex-Prism-Mac.zip` 和 `outputs/Codex-Prism-Manager.zip`。可选的 `npm run test:renderer` 需要 Chrome 和可解析的 `playwright-core`。详见[构建和来源](STUDIO.md#构建和来源)。
 
-## Support and credits
+## 来源和许可
 
-All features are free. Star this repository or, from v0.3.5, use **System → Support the Mac port** to leave an optional tip for **YZLSHAKE**. Rolling back to v0.3.4 restores the upstream author’s sponsorship panel.
+这是独立维护的非官方衍生版，基于 [YZLSHAKE 的 Mac 移植](https://github.com/YZLSHAKE/codex-prism-mac) 和 [XiGuaOhh 的 Codex Prism](https://github.com/XiGuaOhh/codex-prism)。原作 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) © 2026 RMvdesi。统计条、滑块和试管交互参考 [YunMoQing 的 Codex Iris Prism](https://github.com/YunMoQing/Codex-Iris-Prism)。本项目与 OpenAI 及上游作者没有官方隶属或背书关系。
 
-Adapted from [XiGuaOhh/codex-prism](https://github.com/XiGuaOhh/codex-prism) v0.3.3, based on [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism). This port is independent of OpenAI and the upstream authors. Licensed under [GPL-3.0-only](LICENSE). See [NOTICE](NOTICE) and [third-party credits](THIRD_PARTY_NOTICES.md).
+[GPL-3.0-only](LICENSE) · [修改记录与署名](NOTICE) · [第三方声明](THIRD_PARTY_NOTICES.md) · [上游 Mac 历史说明](README.zh-CN.md)
