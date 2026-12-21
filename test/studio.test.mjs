@@ -1,0 +1,48 @@
+/* GPL-3.0-only · Mac Studio 700 · 2026-12-21 */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {LOOKS,PRESET_KEYS} from '../src/config/studio.mjs';
+import {normalizeConfig,SCENES} from '../src/config/schema.mjs';
+import {mkdtempSync,rmSync,realpathSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {readConfig,updateConfigPatch} from '../src/config/store.mjs';
+const y=hex=>hex.slice(1).match(/../g).reduce((sum,c,i)=>{
+  const value=parseInt(c,16)/255;
+  return sum+[.2126,.7152,.0722][i]*(value<=.04045?value/12.92:((value+.055)/1.055)**2.4);
+},0);
+test('All paired themes have matching art, valid colors and sufficient palette contrast',()=>{
+  assert.equal(LOOKS.length,6);
+  assert.equal(new Set(SCENES).size,12);
+  for(const look of LOOKS){
+    assert.ok(SCENES.includes(look.id));
+    for(const scheme of ['light','dark']){
+      const key=scheme==='light'?'lightPreset':'darkPalette';
+      const id=look.id+'-'+scheme;
+      assert.equal(normalizeConfig({[key]:id})[key],id);
+      const colors=look[scheme];
+      for(const hex of colors)assert.match(hex,/^#[0-9a-f]{6}$/);
+      for(const bg of colors.slice(0,3))for(const ink of [colors[3],colors[4]]){
+        const a=y(bg),b=y(ink);
+        const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        assert.ok(ratio>=4.5,look.id+' '+ink+' on '+bg+' '+ratio);
+      }
+    }
+  }
+});
+test('Presets store only validated settings and never recursively accumulate other slots',t=>{
+  const tmp=mkdtempSync(join(realpathSync(tmpdir()),'cp-mac-test-'));
+  t.after(()=>rmSync(tmp,{recursive:true,force:true}));
+  const slot={themeMode:'system',statsLayout:'compact',wallpaper:{name:'PRIVATE'},readingSize:999,inkFlow:'yes',
+    darkPalette:'iris-dark',codeFont:'PRIVATE',arbitrary:'PRIVATE',presets:[{themeMode:'dark'}]};
+  const cfg=updateConfigPatch({presets:[slot,null,slot,slot],turnNavigator:true,readingLeading:'relaxed'},tmp);
+  assert.equal(cfg.presets.length,3);
+  assert.equal(cfg.presets[1],null);
+  assert.equal(cfg.presets[0].readingSize,0);
+  assert.equal(cfg.presets[0].statsLayout,'compact');
+  assert.deepEqual(Object.keys(cfg.presets[0]),PRESET_KEYS);
+  assert.ok(!JSON.stringify(cfg).includes('PRIVATE'));
+  assert.deepEqual(readConfig(tmp),cfg);
+  assert.deepEqual(normalizeConfig(cfg),cfg);
+  assert.deepEqual(normalizeConfig({presets:{},statsLayout:'garbage'}),normalizeConfig({}));
+});

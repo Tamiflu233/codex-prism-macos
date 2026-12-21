@@ -1,0 +1,286 @@
+// Codex Prism · Mac Studio 704 · GPL-3.0-only · 2026-12-22
+// These tests only use synthetic counters in an offline, temporary browser.
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {compileRuntimeBundle} from '../src/runtime/bundle-compiler.mjs';
+import {normalizeConfig} from '../src/config/schema.mjs';
+
+const {chromium}=createRequire(import.meta.url)('playwright-core');
+let browser;
+before(async()=>browser=await chromium.launch({headless:true,...(process.env.PRISM_BROWSER_PATH?
+  {executablePath:process.env.PRISM_BROWSER_PATH}:{channel:'chrome'})}));
+after(async()=>browser?.close());
+
+const card='#codex-prism-activity';
+const ready=card+'[data-state="ready"]';
+const composer='[data-composer-surface-variant]';
+const host=`<!doctype html><html lang="zh-CN" data-theme="dark">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cp-bg);color:var(--cp-ink);font:14px/20px system-ui}
+  header{height:44px;display:flex;align-items:center;padding:0 20px;color:var(--cp-muted);font-size:13px}
+  main{position:relative;isolation:isolate;height:calc(100vh - 44px);display:flex;align-items:center;
+    justify-content:center;flex-direction:column;padding:12px 20px 24px}
+  h1{margin:0 0 30px;line-height:1.3;font-size:clamp(21px,3vw,29px);font-weight:630}
+  [data-composer-placement]{width:100%;max-width:704px;position:relative}
+  [data-composer-placement] button{font:inherit;background:none;color:inherit;border:none;padding:0}
+  [data-composer-surface-variant]{padding:14px;position:relative}
+  [data-composer-input-layout]{min-height:58px}
+  .ProseMirror{outline:none;min-height:40px;padding-inline:3px}
+  .ProseMirror:empty::before{content:"和 Codex 一起工作";color:var(--cp-muted)}
+  [data-composer-body],[data-composer-trailing-controls]{display:flex;align-items:center;gap:16px}
+  [data-composer-body]{justify-content:space-between}
+  #plus{font-size:24px;width:30px;height:30px}
+  #send{border-radius:50%;width:30px;height:30px;font-size:21px}
+  [data-composer-utility-rail]{padding:8px 18px;font-size:13px}
+  #project{margin-left:16px}
+  @media(max-height:550px){h1{margin-bottom:16px} [data-composer-input-layout]{min-height:38px}}
+</style><div id="root"><div data-app-shell-frame data-app-shell-page-surface="true">
+  <header data-app-shell-titlebar="true">Codex　/　新聊天</header>
+  <main data-app-shell-main-surface>
+    <h1>接下来做什么？</h1>
+    <div data-composer-placement="home">
+      <div data-role="composer"><div data-codex-composer-root>
+        <div data-composer-surface-variant="default" data-composer-layout="multiline">
+          <div data-composer-input-layout="multiline" data-rich-text-layout><div class="ProseMirror" contenteditable="true"></div></div>
+          <div data-composer-body>
+            <button id="plus" data-composer-leading-controls>＋</button>
+            <div data-composer-trailing-controls>
+              <button data-selected-reasoning-effort>GPT <span data-reasoning-effort>高</span> ﹀</button>
+              <button id="send" type="submit" aria-label="发送">↑</button>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div data-composer-utility-rail data-composer-rail-placement="below">
+        <div data-responsive-home-utility-bar><div data-composer-utility-bar-scroll-area>
+          <button data-composer-navigation-target="environment">此计算机 ﹀</button>
+          <button id="project" data-composer-navigation-target="project">选择项目 ﹀</button>
+        </div></div>
+      </div>
+    </div>
+  </main>
+</div></div></html>`;
+
+async function fixture(t,{width=960,height=860,mode='sample',placement='home',settings={}}={}){
+  const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:1.5,
+    offline:true,timezoneId:'Asia/Shanghai'});
+  p.setDefaultTimeout(5000);
+  const issues=[];
+  p.on('pageerror',e=>issues.push(e.message));
+  p.on('request',r=>{if(/^https?:/.test(r.url()))issues.push('Unexpected request')});
+  t.after(async()=>{await p.close();assert.deepEqual(issues,[])});
+  await p.setContent(host.replace('data-composer-placement="home"','data-composer-placement="'+placement+'"'));
+  const cfg=normalizeConfig({language:'zh-CN',themeMode:'auto',accent:'follow',
+    darkPalette:'copper-dark',lightPreset:'grove-light',mascot:{enabled:false},motionLevel:'off',
+    ripple:'off',intensity:0,statsLayout:'off',...settings});
+  await p.evaluate(({script,cfg,mode})=>{
+    const dates=Array.from({length:182},(_,i)=>{
+      const d=new Date();
+      d.setHours(12,0,0,0);
+      d.setDate(d.getDate()-i);
+      return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+    });
+    const days=dates.map((date,i)=>[date, i%11===5 || i%7===4 ? 0 : 1000+((71*i+19)**2%294003)]);
+    window.dates=dates;
+    window.sample={days,summary:{lifetimeTokens:29132011,peakDailyTokens:318493,
+      currentStreakDays:4,longestStreakDays:12}};
+    window.small={days:[[dates[0],123],[dates[1],106],[dates[2],0],[dates[8],68],[dates[30],305]],
+      summary:{lifetimeTokens:965,peakDailyTokens:305,currentStreakDays:2,longestStreakDays:6}};
+    window.requests=[];
+    window.replyMode=mode;
+    window.__codexPrismHostCall=wire=>{
+      const {type,id}=JSON.parse(wire);
+      if(type!=='studioActivity')return;
+      requests.push(id);
+      if(replyMode!=='manual'){
+        const data=replyMode==='error'?null:window[replyMode];
+        queueMicrotask(()=>window.__codexPrismActivity(id,data));
+      }
+    };
+    Function('location',script)({protocol:'app:',host:'-',pathname:'/index.html',search:''});
+    window.sync=patch=>window.__codexPrismApplyHostState(Object.assign(cfg,patch));
+    window.route=to=>document.querySelector('[data-composer-placement]').dataset.composerPlacement=to;
+  },{...compileRuntimeBundle(cfg),cfg,mode});
+  await p.locator('#codex-prism-dock-host').waitFor({state:'attached'});
+  return p;
+}
+
+const paintFrames=p=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+
+// Test real hit targets and viewport bounds, not just the presence of a node.
+async function layout(p){
+  await p.locator(ready+' .cp-activity-title').waitFor();
+  await paintFrames(p);
+  const box=await p.locator(card).boundingBox();
+  const {width,height}=p.viewportSize();
+  assert.ok(box.width>64 && box.height>16 && box.x>=-1 && box.y>=-1 &&
+    box.x+box.width<=width+1 && box.y+box.height<=height+1,JSON.stringify(box));
+  for(const selector of ['h1',composer,'[data-composer-utility-rail]']){
+    const b=await p.locator(selector).boundingBox();
+    assert.ok(b && (box.y+box.height<=b.y+1 || box.y>=b.y+b.height-1),
+      JSON.stringify({box,selector,b}));
+  }
+  for(const target of ['.ProseMirror','#send','#project']){
+    assert.ok(await p.locator(target).evaluate(node=>{
+      const r=node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),target);
+  }
+  assert.ok(await p.locator(card).evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+  assert.equal(await p.locator(card).count(),1);
+}
+async function picture(p,name){
+  if(process.env.PRISM_PREVIEW)await p.screenshot({path:process.env.PRISM_PREVIEW+'/'+name+'.png',timeout:15000});
+}
+
+test('New chat opens with the heatmap, its live palette and usable native controls',async t=>{
+  const p=await fixture(t);
+  await layout(p);
+  const date=await p.evaluate(()=>dates[1]);
+  const filled=p.locator(card+' .cp-day[data-date="'+date+'"]');
+  await filled.waitFor();
+  const paint=()=>filled.evaluate(n=>{
+    const css=getComputedStyle(n);
+    return [css.backgroundColor,css.backgroundImage];
+  });
+  const dark=await paint();
+  assert.equal(await p.locator(card+' .cp-key i').evaluateAll(nodes=>
+    new Set(nodes.map(n=>getComputedStyle(n).backgroundColor)).size),6);
+  await picture(p,'home');
+  await p.evaluate(()=>document.documentElement.dataset.theme='light');
+  await p.waitForSelector('html[data-codex-prism-theme="light"]',{state:'attached'});
+  await layout(p);
+  assert.notDeepEqual(await paint(),dark);
+  await picture(p,'home-light');
+  await p.setViewportSize({width:510,height:420});
+  await layout(p);
+  await picture(p,'home-compact');
+  assert.equal(await p.evaluate(()=>requests.length),1);
+  await p.locator('.ProseMirror').fill('草稿');
+  assert.equal(await p.locator('.ProseMirror').innerText(),'草稿');
+});
+
+test('Windows spanning 7, 30 and 182 days use local totals, only refresh requests data',async t=>{
+  const p=await fixture(t,{mode:'small'});
+  const panel=p.locator(ready);
+  await panel.waitFor();
+  for(const [span,total] of [[7,229],[30,297],[182,602]]){
+    await panel.locator('[data-span="'+span+'"]').click();
+    assert.match(await panel.innerText(),new RegExp('\\b'+total+'\\b'));
+  }
+  const first=await p.evaluate(()=>[...requests]);
+  assert.equal(first.length,1);
+  assert.ok(Number.isSafeInteger(first[0]));
+  await p.evaluate(()=>{small.days[0][1]+=100});
+  await panel.locator('[data-refresh]').click();
+  await p.waitForFunction(()=>requests.length===2);
+  await panel.waitFor();
+  assert.match(await panel.innerText(),/\b702\b/);
+  assert.notEqual(await p.evaluate(()=>requests[1]),first[0]);
+  const expanded=await panel.boundingBox();
+  await panel.locator('[data-fold]').click();
+  await p.waitForFunction(([s,h])=>document.querySelector(s)?.offsetHeight<h-1,[card,expanded.height]);
+  assert.ok((await panel.boundingBox()).height<expanded.height);
+  await panel.locator('[data-fold]').click();
+  await panel.locator('[data-span="30"]').waitFor();
+  assert.equal(await p.evaluate(()=>requests.length),2);
+});
+
+test('Thread navigation, turning off the home card and disposal remove it cleanly',async t=>{
+  const p=await fixture(t,{placement:'thread'});
+  await paintFrames(p);
+  assert.equal(await p.evaluate(()=>requests.length),0);
+  assert.equal(await p.locator(card).count(),0);
+  await p.evaluate(()=>route('home'));
+  await layout(p);
+  await p.evaluate(()=>route('thread'));
+  await p.locator(card).waitFor({state:'detached'});
+  const calls=await p.evaluate(()=>requests.length);
+  await p.evaluate(()=>{sync({homeActivity:false});route('home')});
+  await paintFrames(p);
+  assert.equal(await p.locator(card).count(),0);
+  assert.equal(await p.evaluate(()=>requests.length),calls);
+  await p.evaluate(()=>sync({homeActivity:true}));
+  await layout(p);
+  await p.evaluate(()=>window.__codexPrismDispose());
+  assert.equal(await p.locator(card).count(),0);
+  assert.equal(await p.evaluate(()=>typeof window.__codexPrismActivity),'undefined');
+});
+
+test('Delayed reports after leaving home cannot populate a new request, and failure allows retry',async t=>{
+  const p=await fixture(t,{mode:'manual'});
+  const pending=p.locator(card+'[data-state="loading"]');
+  await pending.waitFor();
+  await p.waitForFunction(()=>requests.length===1);
+  await p.evaluate(()=>route('thread'));
+  await p.locator(card).waitFor({state:'detached'});
+  await p.evaluate(()=>window.__codexPrismActivity?.(requests[0],small));
+  assert.equal(await p.locator(card).count(),0);
+  await p.evaluate(()=>route('home'));
+  await p.waitForFunction(()=>requests.length===2);
+  await p.evaluate(()=>window.__codexPrismActivity(requests[0],small));
+  assert.equal(await pending.count(),1);
+  await p.evaluate(()=>window.__codexPrismActivity(requests[1],null));
+  await p.locator(card+'[data-state="error"]').waitFor();
+  assert.doesNotMatch(await p.locator(card).innerText(),/\b602\b/);
+  await p.evaluate(()=>window.replyMode='sample');
+  await p.locator(card+' [data-refresh]').click();
+  await layout(p);
+});
+
+test('Daily details distinguish unreported and zero days and support arrow keys',async t=>{
+  const p=await fixture(t,{mode:'small'});
+  const panel=p.locator(ready);
+  const today=panel.locator('.cp-day[aria-current="date"]');
+  const detail=panel.locator('.cp-day-detail');
+  await today.focus();
+  assert.match(await detail.innerText(),/123 tokens/);
+  await p.keyboard.press('ArrowUp');
+  assert.match(await detail.innerText(),/106 tokens/);
+  await p.keyboard.press('ArrowUp');
+  assert.match(await detail.innerText(),/\b0 tokens/);
+  await p.keyboard.press('ArrowUp');
+  assert.match(await detail.innerText(),/未报告/);
+  await p.keyboard.press('End');
+  assert.ok(await today.evaluate(n=>n===document.activeElement));
+  await p.keyboard.press('ArrowLeft');
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.date===dates[7]),true);
+  const previous=p.locator(card+' .cp-day[data-date="'+await p.evaluate(()=>dates[8])+'"]');
+  await previous.hover();
+  assert.match(await detail.innerText(),/68 tokens/);
+  assert.equal(await p.evaluate(()=>requests.length),1);
+});
+
+test('Missing buckets leave the summary available and do not fabricate a calendar',async t=>{
+  const p=await fixture(t,{mode:'manual'});
+  await p.waitForFunction(()=>requests.length===1);
+  await p.evaluate(()=>window.__codexPrismActivity(requests[0],{days:null,summary:small.summary}));
+  const panel=p.locator(card+'[data-state="empty"]');
+  assert.match(await panel.innerText(),/\b965\b/);
+  assert.equal(await panel.locator('.cp-day').count(),0);
+  await p.evaluate(()=>window.replyMode='small');
+  await panel.locator('[data-refresh]').click();
+  await p.locator(ready).waitFor();
+  assert.equal(await p.locator(ready+' .cp-day').count(),182);
+});
+
+test('Delayed home read keeps the editor anchored and account updates invalidate the previous grid',async t=>{
+  const p=await fixture(t,{mode:'manual',settings:{mascot:{enabled:true,group:'quad'}}});
+  await p.waitForFunction(()=>requests.length===1);
+  const before=await p.locator(composer).boundingBox();
+  await p.evaluate(()=>window.__codexPrismActivity(requests[0],small));
+  await layout(p);
+  const after=await p.locator(composer).boundingBox();
+  assert.ok(Math.abs(before.y-after.y)<=1,JSON.stringify({before,after}));
+  await picture(p,'home-pets');
+  await p.evaluate(()=>dispatchEvent(new MessageEvent('message',{origin:location.origin,source:window,
+    data:{type:'mcp-notification',method:'account/updated'}})));
+  await p.waitForFunction(()=>requests.length===2);
+  assert.equal(await p.locator(card+' .cp-day').count(),0);
+  await p.evaluate(()=>window.__codexPrismActivity(requests[1],sample));
+  await layout(p);
+  await p.setViewportSize({width:358,height:490});
+  await layout(p);
+});

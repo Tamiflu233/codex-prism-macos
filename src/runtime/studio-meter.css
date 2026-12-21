@@ -1,0 +1,200 @@
+/* Studio 703 · original macOS UI · GPL-3.0-only · 2026-12-21
+   One measured strip and a transient, viewport-bounded details portal. */
+html[data-codex-prism-enabled="1"] :is(.cp-usage,.cp-window-card) {
+  --cp-pair:var(--cp-tint);
+  --cp-time:color-mix(in oklab,var(--cp-pair) 78%,var(--cp-ink));
+  --cp-hit:color-mix(in oklab,var(--cp-tint) 83%,var(--cp-ink));
+  --cp-glow:color-mix(in srgb,var(--cp-load) 19%,transparent);
+  --cp-fluid:color-mix(in oklab,var(--cp-load) 79%,var(--cp-ink));
+}
+html[data-codex-prism-enabled="1"][data-codex-prism-accent="follow"]:not([data-codex-prism-tint="1"]) :is(.cp-usage,.cp-window-card) {
+  --cp-pair:var(--codex-prism-studio-second,var(--cp-tint));
+}
+html[data-codex-prism-enabled="1"] [data-composer-surface-variant] .cp-usage {
+  background:color-mix(in srgb,var(--cp-card) 64%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cp-ink) 14%,transparent),inset 0 1px var(--cp-sheen);
+  font:500 11.5px/20px system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  -webkit-app-region:no-drag;letter-spacing:0;
+  & > span {position:relative;gap:4px; padding:0 8px; border-radius:99px;cursor:default;}
+  & > [hidden] {display:none!important}
+  & > span > :is(b,strong) {font-weight:650;letter-spacing:-.15px}
+  & > span > span {font-size:11px;color:color-mix(in srgb,var(--cp-ink) 76%,transparent)}
+  & > span > svg {width:14px;height:14px;flex:none;stroke-width:1.9}
+  & > span:is(:hover,:focus-visible,[aria-describedby]) {background:color-mix(in srgb,var(--cp-load) 10%,transparent)}
+  & > span:focus-visible {outline:2px solid var(--cp-tint);outline-offset:1px}
+  & .cp-usage-speed {order:-1;gap:3px}
+  & .cp-usage-speed svg {color:var(--cp-time)}
+  & .cp-usage-speed[data-estimate] b::before {content:"≈";font-weight:500}
+  & .cp-usage-cache {cursor:pointer}
+  & .cp-usage-cache svg {color:var(--cp-hit)}
+  & .cp-usage-context {color:var(--cp-fluid);gap:6px}
+  & .cp-usage-context:has(.cp-vial) > span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  & :is(.cp-usage-cache,.cp-usage-speed,.cp-usage-limit)::after {
+    content:"";position:absolute;right:0;height:11px;width:1px;background:color-mix(in srgb,var(--cp-ink) 16%,transparent);
+  }
+  &:not(:has(.cp-usage-context)) .cp-usage-cache::after,
+  &:not(:has(.cp-usage-context,.cp-usage-cache)) .cp-usage-speed::after {display:none}
+  & .cp-vial {
+    display:block;flex:none;position:relative;width:13px;height:13px;border-radius:50%;
+    box-sizing:border-box; pointer-events:none;
+    background:conic-gradient(from -30deg,currentColor var(--cp-level,0%),color-mix(in srgb,currentColor 23%,transparent) 0);
+    mask:radial-gradient(closest-side,transparent 57%,#000 68%,#000 94%,transparent);
+    &:not([data-level]) {background:none;border:1px dashed currentColor;opacity:.68;mask:none;}
+  }
+  &[data-cp-fit="snug"] {
+    & > span {padding:0 5px;gap:3px}
+    & .cp-usage-cache > span {display:none}
+  }
+  &:is([data-cp-fit="tight"],[data-cp-fit="pair"],[data-cp-fit="one"]) {
+    & > span {padding:0 6px}
+    & .cp-usage-limit {display:none}
+    &[data-cp-fit="pair"]:has(.cp-usage-cache,.cp-usage-context) .cp-usage-speed {display:none}
+    &[data-cp-fit="one"] {
+      &:not([data-cp-priority="cache"]) .cp-usage-cache,
+      &:not([data-cp-priority="context"]) .cp-usage-context,
+      &:not([data-cp-priority="speed"]) .cp-usage-speed {display:none}
+      & > span {padding-inline:4px}
+      & > span::after {display:none}
+    }
+    & .cp-usage-cache > span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  }
+}
+html[data-codex-prism-enabled="1"] #codex-prism-window-details {
+  position:fixed; z-index:2147483638; user-select:none; cursor:default; -webkit-app-region:no-drag;
+  width:min(352px,calc(100vw - 16px)); max-height:calc(100vh - 16px); padding:17px 18px;
+  background:linear-gradient(125deg,color-mix(in srgb,var(--cp-load) 7%,transparent),transparent 55%),var(--cp-float);
+  color:var(--cp-ink);box-shadow:var(--cp-float-shadow);border-radius:17px;
+  font:500 12px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  text-align:start; direction:ltr; white-space:normal; letter-spacing:0; overflow-wrap:anywhere;
+  &, & * {box-sizing:border-box}
+  & [hidden], & .cp-window-model:empty, & .cp-window-tokens:empty {display:none!important}
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  & .cp-window-top {display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px}
+  & .cp-window-main {min-width:0}
+  & .cp-window-main > strong {font-size:15px;font-weight:680;letter-spacing:.15px}
+  & .cp-consumed {margin:7px 0;font-weight:600}
+  & .cp-meter-track {
+    flex:1; height:4px; border-radius:4px; overflow:hidden;
+    background:color-mix(in srgb,var(--cp-ink) 12%,transparent);
+    & i {display:block;background:linear-gradient(90deg,var(--cp-load),var(--cp-fluid));width:var(--cp-fill,0%);height:100%;border-radius:inherit}
+  }
+  & .cp-window-model {color:var(--cp-fluid);font-weight:610;margin-top:9px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  & .cp-window-tokens {color:var(--cp-muted,var(--cp-ink));font-size:11.5px;margin-top:2px}
+  & .cp-window-model:empty + .cp-window-tokens {margin-top:8px}
+  & .cp-window-tiles {display:flex;gap:7px;margin-top:11px}
+  & .cp-window-tiles > div {flex:1;min-width:0;padding:7px 9px;border-radius:10px;background:color-mix(in srgb,var(--cp-ink) 5%,transparent)}
+  & .cp-window-tiles span {display:block;font-size:11px;color:var(--cp-muted,var(--cp-ink));margin-bottom:2px}
+  & .cp-window-tiles strong {font-size:13px;font-weight:680}
+  & .cp-window-speed strong {color:var(--cp-time)}
+  & .cp-window-cache strong {color:var(--cp-hit)}
+  & .cp-window-quotas {margin-top:13px;border-top:1px solid var(--cp-line);padding-top:3px}
+  & .cp-window-quota {display:flex;gap:12px;margin-top:8px;align-items:center}
+  & .cp-window-quota > span {width:78px;font-size:11.5px;color:var(--cp-muted)}
+  & .cp-window-quota > strong {font-weight:600;min-width:44px;text-align:end}
+  & .cp-sample {
+    display:flex;flex-direction:column;align-items:center;gap:5px;
+    justify-content:center;border-right:1px solid var(--cp-line);padding-right:14px;
+    color:var(--cp-fluid);font-weight:760;letter-spacing:.12em;font-size:10px;
+  }
+  & .cp-tube {
+    position:relative;overflow:hidden;width:34px;flex:1;max-height:124px;min-height:76px;
+    border:1px solid color-mix(in srgb,var(--cp-fluid) 57%,transparent);
+    background:linear-gradient(90deg,var(--cp-glow),transparent 35%,transparent 74%,var(--cp-glow));
+    box-shadow:inset 0 1px 3px #ffffff6b, inset 0 -3px 8px var(--cp-glow),0 0 11px color-mix(in srgb,var(--cp-load) 10%,transparent);
+    border-radius:10px 10px 17px 17px;
+  }
+  & .cp-tube::after {
+    content:"";position:absolute;inset:1px;border-radius:inherit;
+    background:linear-gradient(90deg,transparent 5%,#ffffff59 13%,#ffffff0a 19%,transparent 31%,transparent 76%,#ffffff26 96%);
+  }
+  & .cp-grades {
+    position:absolute;inset:8% 0 8% auto;width:5px;
+    background:repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 15%);
+    opacity:.55;
+  }
+  & .cp-liquid {
+    position:absolute;bottom:0;left:0;right:0;height:var(--cp-fill);overflow:hidden;
+    border-radius:50% 50% 0 0 / 3px 3px 0 0;
+    background:
+      radial-gradient(circle at 31% 24%,#fffc .6px,transparent 1.2px) 0 0 / 100% 31px,
+      radial-gradient(circle at 76% 62%,#fffb .5px,transparent 1.1px) 0 0 / 100% 37px,
+      radial-gradient(circle at 53% 83%,#fffa .4px,transparent 1px) 0 0 / 100% 29px,
+      linear-gradient(90deg,#fff3,transparent 26%,transparent 77%,#fff2),
+      linear-gradient(180deg,color-mix(in srgb,var(--cp-load) 72%,white),
+        var(--cp-load) 18%,color-mix(in oklab,var(--cp-load) 46%,black));
+  }
+  & .cp-liquid::before {
+    content:"";position:absolute;inset:0 0 auto;height:5px;border-radius:50%;
+    background:radial-gradient(ellipse at 32% 26%,white,transparent 43%),linear-gradient(#ffffffbf,#ffffff29);
+    box-shadow:inset 0 1px 1px white,0 1px 3px #fff4;
+  }
+  /* Three small sprites. Their height is the available liquid depth, so a
+     percentage translation never needs a layout read or a JS animation loop.
+     Fixed offsets crop the outer flecks automatically in shallow liquid. */
+  & .cp-liquid[data-cp-flow] {
+    & > i, &::after {
+      content:"";pointer-events:none;position:absolute;top:4px;bottom:1px;width:12px;
+      left:calc(var(--lane) - 6px);
+      background:
+        radial-gradient(circle 1px at calc(50% - var(--r) * .33) calc(50% - var(--r) * .33),white 20%,transparent),
+        radial-gradient(circle var(--r),#ffffff14 25%,#fff4 58%,#fffffff0 79%,transparent 106%),
+        radial-gradient(circle 1px at 78% calc(50% + 7px),#fffe 25%,transparent),
+        radial-gradient(circle .8px at 22% calc(50% - 5px),#fffd 25%,transparent),
+        radial-gradient(circle 1.15px at 32% calc(50% + 11px),#fffd .3px,transparent),
+        radial-gradient(circle .9px at 82% calc(50% - 10px),#fffe .3px,transparent),
+        radial-gradient(circle .75px at 58% calc(50% + 17px),white .2px,transparent),
+        radial-gradient(circle 1.3px at 43% calc(50% - 13px),#fff2 .3px,#fffd .8px,transparent),
+        radial-gradient(circle 1px at 12% calc(50% + 22px),#fffd .3px,transparent),
+        radial-gradient(circle 1px at 18% calc(50% - 19px),white .35px,transparent),
+        radial-gradient(circle .8px at 65% calc(50% - 24px),#fffb .25px,transparent);
+    }
+    & > .cp-bubbles {--lane:27%;--r:2.45px;--drift:1.4px;transform:translateY(-18%)}
+    & > .cp-sparks {--lane:73%;--r:1.85px;--drift:-1.5px;transform:translateY(15%)}
+    &::after {--lane:50%;--r:1.4px;--drift:1px;transform:translateY(1%)}
+  }
+  &[data-empty] .cp-tube {border-style:dashed;opacity:.62}
+}
+@keyframes cp-meter-rise {
+  from {transform:translate(0,50%);opacity:0}
+  14%,78% {opacity:1}
+  30% {transform:translate(var(--drift),24%)}
+  66% {transform:translate(calc(-1 * var(--drift)),-13%)}
+  to {transform:translate(0,-50%);opacity:0}
+}
+/* A single highlight follows the actual filled area on entry. */
+@keyframes cp-meter-glint {
+  0% {transform:translateX(-54%);opacity:0}
+  24%,70% {opacity:.84}
+  100% {transform:translateX(54%);opacity:0}
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  html[data-codex-prism-enabled="1"]:is([data-codex-prism-motion="smooth"],[data-codex-prism-motion="ultra"]):not([data-codex-prism-reduce-codex-motion],[data-codex-prism-perf-mode],[data-codex-prism-fx-paused])
+  #codex-prism-window-details:not([data-empty]) {
+    & .cp-meter-track > i {
+      position:relative;overflow:hidden;
+      &::after {
+        content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+        background:linear-gradient(95deg,transparent 30%,#ffffff40 43%,white 50%,#ffffff60 57%,transparent 70%);
+        animation:cp-meter-glint 1140ms ease-in-out;
+      }
+    }
+    & .cp-window-quota .cp-meter-track > i::after {animation-delay:160ms}
+    & .cp-window-quota + .cp-window-quota .cp-meter-track > i::after {animation-delay:300ms}
+    & .cp-liquid[data-cp-flow] {
+      & > .cp-bubbles {animation:cp-meter-rise 2.18s -.89s linear infinite}
+      & > .cp-sparks {animation:cp-meter-rise 2.83s -.32s linear infinite}
+      &::after {animation:cp-meter-rise 3.23s -2.12s linear infinite}
+    }
+  }
+}
+@media(max-width:350px),(max-height:370px){
+  html[data-codex-prism-enabled="1"] #codex-prism-window-details {
+    padding:11px;
+    & .cp-window-top {grid-template-columns:40px minmax(0,1fr);gap:9px}
+    & .cp-sample {padding-right:8px}
+    & .cp-tube {width:25px}
+    & .cp-window-tiles > div {padding:6px}
+    & .cp-window-tiles strong {font-size:12px}
+    & .cp-window-quota {gap:5px}
+  }
+}

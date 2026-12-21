@@ -1,0 +1,30 @@
+/* Codex Prism · independent Mac edition · GPL-3.0-only · 2026-12-21
+ * Local paired palettes and the subset saved by visual presets.
+ * Each row holds canvas, sidebar, card, text, primary and secondary. */
+export const LOOKS = [
+  {id:'fjord', name:['冰川','Fjord'],
+    dark:['#0c1522','#09101c','#162437','#e5f3ff','#88c8ff','#7990f5'],
+    light:['#edf5fc','#dce9f5','#fafeff','#172c48','#195fa4','#4d66b0']},
+  {id:'grove', name:['松烟','Grove'],
+    dark:['#101a17','#0c1513','#1b2b25','#e4f2e8','#97d7b4','#ded288'],
+    light:['#f1f6ed','#dfeadd','#fbfdf7','#1c3126','#266549','#796931']},
+  {id:'sakura', name:['花信','Sakura'],
+    dark:['#21171f','#191219','#33242f','#ffedf4','#f9aec7','#dca6ff'],
+    light:['#fcf3f6','#f6e4ea','#fffafc','#442532','#9b385b','#884399']},
+  {id:'copper', name:['日暮','Copper'],
+    dark:['#201913','#18120f','#332820','#fff2e1','#ffb27b','#ed8669'],
+    light:['#fff4e8','#f5e4cf','#fffdf6','#40271a','#984619','#ae3935']},
+  {id:'iris', name:['星环','Orbit'],
+    dark:['#161426','#100f20','#26233d','#f2efff','#bdaaff','#e38ccd'],
+    light:['#f5f3ff','#e6e2f6','#fdfcff','#2e2748','#6147a7','#ac468e']},
+  {id:'tide', name:['潮汐','Tide'],
+    dark:['#091b21','#06151b','#112d36','#e0f8fa','#70daca','#599dea'],
+    light:['#edf9f8','#d7eeec','#fcffff','#123440','#096b70','#2863a5']},
+];
+export const PRESET_KEYS = [
+  'themeMode','darkPalette','lightPreset','accent','autoTint','liquidGlass','glassStrength','intensity',
+  'ripple','motionLevel','performanceMode','highRefresh','smartVideo','onDemand','freezeOnScroll',
+  'inputPriority','blurSaver','cornerStyle','bubbleStyle','ambientGlow','inkFlow','ambientAurora',
+  'statsLayout','contextVial','codeFolding','softDiff','wrapCode','turnNavigator','readingSize','readingLeading',
+  'reduceCodexMotion','smoothCaret','codeLigatures','adaptiveFps','deepSleep'
+];

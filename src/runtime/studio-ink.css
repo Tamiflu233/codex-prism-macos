@@ -1,0 +1,48 @@
+/* Codex Prism for macOS · GPL-3.0-only · New adaptation 2026-12-21
+ * Inspired by the ink and conversation aura in RMvdesi/obsidian-prism. */
+:root::highlight(cp-mac-ink-0) { color:color-mix(in srgb,var(--cp-ink) 62%,transparent); }
+:root::highlight(cp-mac-ink-1) { color:color-mix(in srgb,var(--cp-ink) 74%,transparent); }
+:root::highlight(cp-mac-ink-2) { color:color-mix(in srgb,var(--cp-ink) 84%,transparent); }
+:root::highlight(cp-mac-ink-3) { color:color-mix(in srgb,var(--cp-ink) 92%,transparent); }
+:root::highlight(cp-mac-ink-4) { color:color-mix(in srgb,var(--cp-ink) 97%,transparent); }
+
+/* Small independently composited edge lights. Neither the transcript nor
+   existing wallpaper needs a moving filter, blend mode or repaint loop. */
+.cp-studio-aurora {
+  position:absolute; inset:0; z-index:-1; contain:strict; overflow:hidden;
+  border-radius:inherit; pointer-events:none; user-select:none;
+  --cp-aurora-primary:var(--cp-tint);
+  --cp-aurora-secondary:var(--codex-prism-tone-2,color-mix(in oklab,var(--cp-tint) 58%,#ac86fa));
+  --cp-aurora-veil:1;
+  --cp-aurora-gain:.76;
+  opacity:calc(var(--cp-aurora-veil) * var(--cp-aurora-gain) * var(--codex-prism-intensity,1));
+  &[data-phase="working"] { --cp-aurora-gain:1; }
+  &[data-phase="approval"] { --cp-aurora-primary:#dc9741; --cp-aurora-gain:.92; }
+  &[data-phase="done"] { --cp-aurora-primary:#48bea2; --cp-aurora-gain:.96; }
+  &[data-phase="error"] { --cp-aurora-primary:#e07a76; }
+  &::before,&::after {
+    content:""; position:absolute; width:min(76%,900px); height:min(74%,720px);
+    animation:cp-mac-north 24s ease-in-out infinite alternate paused;
+  }
+  &::before {
+    top:-28%; left:-28%;
+    background:radial-gradient(ellipse at 52% 48%,color-mix(in srgb,var(--cp-aurora-primary) 21%,transparent),transparent 67%);
+  }
+  &::after {
+    bottom:-21%; right:-32%; animation-name:cp-mac-south; animation-duration:31s;
+    background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--cp-aurora-secondary) 19%,transparent),transparent 68%);
+  }
+  &[data-motion="live"] {
+    transition:opacity 1s ease;
+    &::before,&::after { animation-play-state:running; }
+  }
+}
+html[data-codex-prism-accent="mono"] .cp-studio-aurora { --cp-aurora-secondary:var(--cp-tint); }
+html[data-codex-prism-theme="light"] .cp-studio-aurora { --cp-aurora-veil:.72; }
+html[data-codex-prism-wallpaper="1"] .cp-studio-aurora { --cp-aurora-veil:.52; }
+@keyframes cp-mac-north { to { transform:translate3d(20%,12%,0) scale(.92); } }
+@keyframes cp-mac-south { to { transform:translate3d(-12%,-28%,0) scale(1.06); } }
+@media print, (forced-colors:active) { .cp-studio-aurora { display:none; } }
+@media (prefers-reduced-motion:reduce) {
+  .cp-studio-aurora::before,.cp-studio-aurora::after { animation:none!important; }
+}

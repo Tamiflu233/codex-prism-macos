@@ -1,0 +1,146 @@
+/* Codex Prism Mac Studio 703 · GPL-3.0-only · 2026-12-21
+ * Keep the host in charge of hit testing, ticks, focus and the range transform.
+ * Match component class tokens before or after host utility classes.
+ * Both the split-track and single-track pickers clip the selected segment. */
+html[data-codex-prism-enabled="1"] :is([role="menu"],[data-model-picker-view]) [data-model-picker-power-slider] {
+  & > [data-locked="true"] > :is([class^="Track-"],[class*=" Track-"]) {
+    background:repeating-linear-gradient(135deg,var(--cp-line) 0 1px,transparent 1px 4px)!important;
+  }
+  @media (forced-colors:none) and (prefers-contrast:no-preference) {
+    & > :is([data-css-animations],[data-pointer-down][data-dragging]):not([data-locked="true"],[data-disabled]:not([data-disabled="false"]),[aria-disabled="true"]) {
+      --cp-effort-edge:color-mix(in srgb,var(--cp-tint) 34%,var(--cp-line));
+      --cp-effort-halo:color-mix(in srgb,var(--cp-tint) 18%,transparent);
+      /* The reflection is neutral. The gem, rim and shadow resolve against
+         the active theme, including wallpaper and explicit accent overrides. */
+      --cp-effort-gem:var(--cp-tint);
+      --cp-effort-base:light-dark(var(--cp-ink),var(--cp-bg));
+      --cp-effort-shadow:color-mix(in oklab,var(--cp-effort-gem) 55%,var(--cp-effort-base));
+      --cp-effort-depth:color-mix(in srgb,var(--cp-effort-base) 28%,transparent);
+      --cp-effort-rim:color-mix(in oklab,var(--cp-effort-gem) 22%,white);
+      /* Resolve only the host's declared label on this rail. No assumptions
+         about numeric positions, the model's level count or visible prose. */
+      --cp-effort-pattern:
+        repeating-linear-gradient(168deg,transparent 0 16px,#ffffff4d 17px,transparent 18px 27px),
+        repeating-linear-gradient(51deg,transparent 0 31px,#ffffff17 36px,#ffffff82 37px,#ffffff1f 38px,transparent 46px);
+      --cp-effort-tail:14px;
+      --cp-effort-spark:15px;
+      &:has(:is([data-reasoning-slider],[role="slider"]):is([aria-valuetext="低"],[aria-valuetext="低等"],[aria-valuetext="Low" i],[aria-valuetext="Minimal" i],[aria-valuetext="Instant" i])) {
+        --cp-effort-pattern:linear-gradient(90deg,transparent 70%,#ffffff30);
+        --cp-effort-tail:5px;
+        --cp-effort-spark:8px;
+      }
+      &:has(:is([data-reasoning-slider],[role="slider"]):is([aria-valuetext="中"],[aria-valuetext="中等"],[aria-valuetext="Medium" i])) {
+        --cp-effort-pattern:
+          radial-gradient(ellipse 13px 1px at 35% 42%,#fffc,transparent) 0 0/91px 100%,
+          radial-gradient(ellipse 9px .9px at 68% 69%,#fffa,transparent) 0 0/117px 100%;
+        --cp-effort-tail:24px;
+        --cp-effort-spark:10px;
+      }
+      &:has(:is([data-reasoning-slider],[role="slider"]):is([aria-valuetext="高"],[aria-valuetext="高等"],[aria-valuetext="High" i])) {
+        --cp-effort-pattern:
+          radial-gradient(circle,#ffffff8c .45px,#ffffff3f 1.2px,transparent 1.65px) 0 0/4px 4px,
+          linear-gradient(90deg,var(--cp-effort-depth),transparent 72%);
+        --cp-effort-tail:19px;
+        --cp-effort-spark:12px;
+      }
+      & > :is([class^="Track-"],[class*=" Track-"]) {
+        background:linear-gradient(180deg,var(--cp-line),transparent 75%),var(--cp-bg)!important;
+        box-shadow:inset 0 0 0 1px var(--cp-line),0 0 0 2px var(--cp-float),0 0 0 3px var(--cp-effort-edge),0 0 11px var(--cp-effort-halo);
+      }
+      /* The host can overlay a second track just to position the fill. */
+      & > :is([class^="Visuals-"],[class*=" Visuals-"]) > :is([class^="Track-"],[class*=" Track-"])[aria-hidden="true"] {
+        background:transparent!important;
+        box-shadow:none;
+      }
+      & :is(:is([class^="Track-"],[class*=" Track-"]) > :is([class^="Range-"],[class*=" Range-"]),[data-model-picker-power-slider-orbit-field] > :is([class^="Fill-"],[class*=" Fill-"])) {
+        background:
+          radial-gradient(circle at 32% 72%,#ffff .6px,transparent 1.1px) 0 0/71px 100%,
+          radial-gradient(circle at 68% 43%,#fffd .5px,transparent 1.2px) 0 0/59px 100%,
+          var(--cp-effort-pattern),
+          linear-gradient(180deg,#fffffff2 0%,#ffffff5e 12%,transparent 47%,var(--cp-effort-depth) 84%,color-mix(in srgb,var(--cp-effort-rim) 52%,transparent) 100%),
+          linear-gradient(180deg,color-mix(in oklab,var(--cp-effort-gem) 66%,white),var(--cp-effort-gem) 35%,var(--cp-effort-shadow) 88%)!important;
+        box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px color-mix(in srgb,var(--cp-effort-rim) 80%,transparent);
+        /* Each constellation paints once per size / palette. Each group
+           has its own phase and spacing. Neither owns the range transform. */
+        &::before, &::after {
+          content:"";position:absolute;inset:0;pointer-events:none;
+        }
+        &::before {
+          background:
+            radial-gradient(ellipse 8px 1.3px at 20% 59%,white 12%,#fffd 25%,transparent 95%),
+            radial-gradient(ellipse 1.3px 8px at 20% 59%,white 12%,#fffd 25%,transparent 95%),
+            radial-gradient(circle at 20% 59%,white 1px,#ffffff8a 2px,transparent 7px),
+            radial-gradient(circle at 45% 21%,#fffe .7px,transparent 1.4px),
+            radial-gradient(circle at 91% 75%,#fffd .6px,transparent 1.1px);
+          background-size:113px 100%;
+        }
+        /* One traveling point with a tapered tail. A typographic four-point
+           star gives it a sharp silhouette even at small sizes. */
+        &::after {
+          content:"✦" / "";display:grid;place-items:center;
+          font:normal var(--cp-effort-spark)/1 system-ui,sans-serif;color:white;
+          background:
+            radial-gradient(ellipse var(--cp-effort-tail) .9px at calc(50% - var(--cp-effort-tail) * .66) 50%,#fffd,transparent),
+            radial-gradient(ellipse 10px 1px at center,white 15%,transparent),
+            radial-gradient(circle 8px at center,#ffffffd9,#ffffff40 60%,transparent),
+            radial-gradient(circle at calc(50% - 12px) 67%,#fffe .7px,transparent 1.25px),
+            radial-gradient(circle at calc(50% - 20px) 36%,#fffc .4px,transparent 1.1px),
+            linear-gradient(109deg,transparent 38%,#ffffff16 44%,#ffffff48 50%,#ffffff18 55%,transparent 62%);
+          opacity:0;
+        }
+      }
+      /* Only replace decorative fields inside native progress layers. */
+      & :is([class^="Range-"],[class*=" Range-"]) > :is(:is([class^="Field-"],[class*=" Field-"]),:is([class^="MaxEffects-"],[class*=" MaxEffects-"])),
+      & :is([class^="Track-"],[class*=" Track-"]) > :is([class^="FastParticleClip-"],[class*=" FastParticleClip-"]) {
+        display:none!important;
+      }
+      & :is([class^="Thumb-"],[class*=" Thumb-"]):not([data-reasoning-slider]) {
+        background:radial-gradient(ellipse at 30% 20%,white 12%,color-mix(in oklab,var(--cp-effort-gem) 6%,white) 45%,color-mix(in oklab,var(--cp-effort-gem) 32%,white) 91%,white)!important;
+        box-shadow:inset 0 0 0 1px #fffd,0 0 0 1.5px var(--cp-effort-gem),0 2px 6px var(--cp-effort-depth)!important;
+      }
+      &:is(:hover,:focus-within,[data-dragging="true"]) :is([class^="Thumb-"],[class*=" Thumb-"]):not([data-reasoning-slider]) {
+        box-shadow:inset 0 0 0 1px white,0 0 0 2px var(--cp-effort-gem),0 0 0 5px var(--cp-effort-halo),0 2px 7px var(--cp-effort-depth)!important;
+      }
+    }
+  }
+}
+
+/* One animation per pseudo-element. Keeping even a finished entry sweep
+   alongside the comet can force Chromium to recalculate styles each frame. */
+@keyframes cp-effort-twinkle {
+  0%,100% {opacity:.15;transform:translate(-1px,1px) scaleY(.58)}
+  27% {opacity:1;transform:translate(0,-.6px) scaleY(1.05)}
+  46% {opacity:.52;transform:translate(.8px,0) scaleY(.76)}
+  62% {opacity:.87;transform:translate(1.4px,-.2px) scaleY(.92)}
+  81% {opacity:.23;transform:translate(0,.5px) scaleY(.64)}
+}
+@keyframes cp-effort-reflection {
+  0% {transform:translateX(-49%);opacity:0}
+  6%,22% {opacity:1}
+  28%,100% {transform:translateX(49%);opacity:0}
+}
+@keyframes cp-effort-comet {
+  0%,16% {transform:translateX(-49%);opacity:0}
+  24% {opacity:.9}
+  38% {opacity:1}
+  54% {opacity:.92}
+  62%,100% {transform:translateX(49%);opacity:0}
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  html[data-codex-prism-enabled="1"]:is([data-codex-prism-motion="smooth"],[data-codex-prism-motion="ultra"]):not([data-codex-prism-reduce-codex-motion],[data-codex-prism-perf-mode],[data-codex-prism-fx-paused])
+  :is([role="menu"],[data-model-picker-view]) [data-model-picker-power-slider]:not(
+    [data-state="closed"] *,[data-app-shell-active-page="false"] *,[data-active="false"] *,
+    [role="menu"][aria-hidden="true"] *,[data-model-picker-view][aria-hidden="true"] *,
+    [inert] *,[aria-disabled="true"],[data-locked="true"],[data-disabled="true"],[data-reduced-motion="true"])
+  > :is([data-css-animations],[data-pointer-down][data-dragging]):not([data-reduced-motion="true"],[data-locked="true"],[data-disabled]:not([data-disabled="false"]),[aria-disabled="true"]) {
+    & :is(:is([class^="Track-"],[class*=" Track-"]) > :is([class^="Range-"],[class*=" Range-"]),[data-model-picker-power-slider-orbit-field] > :is([class^="Fill-"],[class*=" Fill-"])) {
+      &::before {animation:cp-effort-twinkle 2.36s -.54s ease-in-out infinite}
+      &::after {animation:cp-effort-comet 3.15s -.66s linear infinite}
+    }
+    /* Pointer and keyboard entry. Keep the small twinkles while dragging. */
+    &:not([data-dragging="true"]):is(:hover,:focus-within,[data-keyboard-focused="true"] > *)
+    :is(:is([class^="Track-"],[class*=" Track-"]) > :is([class^="Range-"],[class*=" Range-"]),[data-model-picker-power-slider-orbit-field] > :is([class^="Fill-"],[class*=" Fill-"]))::after {
+      animation:cp-effort-reflection 3.15s linear infinite;
+    }
+  }
+}

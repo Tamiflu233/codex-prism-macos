@@ -1,0 +1,73 @@
+/* Codex Prism Mac, local Studio gallery · 2026-12-21 · GPL-3.0-only */
+:host {
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+:host([data-studio="1"]) {
+  --dock-solid:var(--cp-bg);
+  --dock-bg:color-mix(in srgb,var(--cp-bg) 93%,transparent);
+  --rail-bg:var(--cp-side);
+  --group-bg:color-mix(in srgb,var(--cp-card) 94%,transparent);
+  --group-hover:color-mix(in srgb,var(--cp-card) 91%,var(--cp-tint));
+  --ink-primary:var(--cp-ink);
+  --ink-secondary:color-mix(in srgb,var(--cp-ink) 85%,var(--cp-card));
+  --ink-muted:color-mix(in srgb,var(--cp-ink) 73%,var(--cp-card));
+  --accent:var(--cp-tint);
+  --accent-edge:color-mix(in srgb,var(--accent) 78%,transparent);
+  --accent-soft:color-mix(in srgb,var(--accent) 14%,transparent);
+  --recessed:color-mix(in srgb,var(--cp-side) 65%,var(--cp-card));
+  --seg-active-bg:color-mix(in srgb,var(--cp-card) 89%,var(--cp-tint));
+  --seg-active-ink:var(--ink-primary);
+  --prism-top-sheen:var(--cp-edge);
+}
+.studio-choice {
+  display:grid;
+  grid-template-columns:minmax(max-content,1.3fr) minmax(max-content,1.5fr) repeat(2,minmax(max-content,1fr));
+}
+.studio-choice .segment {padding-inline:5px}
+.studio-variant,.studio-slot,.studio-sizes,.studio-dots,.studio-tag {display:flex;gap:6px;align-items:center}
+.studio-variant {font-size:11px;color:var(--ink-muted)}
+.studio-looks,.studio-kits {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.studio-look {
+  border-radius:12px;overflow:hidden;position:relative;text-align:start;box-shadow:0 0 0 1px var(--hairline);
+  background:var(--group-bg);min-width:0;display:block;padding:0;
+}
+.studio-cover {position:relative;aspect-ratio:2.25;overflow:hidden;display:block}
+.studio-cover img {display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s var(--ease-dock)}
+.studio-look:hover img {transform:scale(1.045)}
+.studio-look:hover {box-shadow:0 0 0 1px var(--accent-edge)}
+.studio-look[aria-pressed=true] {box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)}
+.studio-cover .checked {position:absolute;top:6px;right:6px;box-shadow:0 1px 6px #0004}
+.studio-tag {padding:7px 10px;justify-content:space-between;font-size:12px;font-weight:540}
+.studio-dots {gap:3px}
+.studio-dots i {height:10px;width:10px;border-radius:50%;box-shadow:inset 0 0 0 1px #8883}
+.studio-classic {font-size:12px}
+.studio-classic summary {cursor:pointer;user-select:none;color:var(--ink-secondary);padding:4px 0}
+.studio-classic .theme-grid {margin-top:7px}
+.studio-kits {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.studio-kit {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 2px 9px;gap:7px;
+  background:var(--group-bg);border:1px solid var(--hairline);border-radius:12px;font-size:12px;
+  &:hover {background:var(--accent-soft);border-color:var(--accent-edge)}
+  & svg {color:var(--accent)}
+  &[data-kit="spark"] svg {color:light-dark(#8e479a,#dba8fa)}
+  &[data-kit="leaf"] svg {color:light-dark(#2e7745,#99deab)}
+}
+.studio-slot b {font:11px var(--font-mono);color:var(--ink-muted)}
+.studio-slot svg {color:var(--accent)}
+.studio-sizes {gap:4px}
+.studio-sizes .metric {text-align:center;min-width:34px}
+.studio-sizes .chip {padding-inline:7px;min-width:26px;justify-content:center}
+.studio-type {padding:9px 11px;color:var(--ink-primary);background:var(--recessed);border-radius:9px}
+@container dock-main (width<300px) {
+  .studio-tag {padding:6px 7px}
+  .studio-looks {gap:7px}
+  .studio-dots i {width:8px;height:8px}
+  .studio-choice .segment {min-width:0;padding-inline:2px}
+  .studio-kits .studio-kit {font-size:11px}
+  .setting {flex-wrap:wrap}
+}
+@container dock-main (width<258px) {
+  .studio-choice {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .themes .section-head:has(.studio-variant) {flex-wrap:wrap;row-gap:3px}
+}

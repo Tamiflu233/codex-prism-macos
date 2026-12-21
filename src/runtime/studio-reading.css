@@ -1,0 +1,95 @@
+/* Codex Prism Mac · GPL-3.0-only · New port, 2026-12-21
+ * Reading controls inspired by Obsidian Prism (C) 2026 RMvdesi.
+ * Keep the native syntax colors, copy buttons and diff selections. */
+@media screen {
+  html[data-cp-wrap-code="1"] #root :is([data-turn-transcript],[data-app-action-timeline-scroll],.thread-scroll-container,[data-chatgpt-assistant-response])
+  [data-code-block] :is([data-code-block-source],pre,pre>code):not(
+    [contenteditable="true"] *,[data-composer-surface-variant] *,[data-user-message-bubble] *,[data-code-block-preview] *) {
+    white-space:pre-wrap!important;
+    overflow-wrap:anywhere!important;
+    max-inline-size:100%;
+  }
+  /* Native diffs-container inherits these variables into its own shadow tree. */
+  html[data-cp-soft-diff="1"] #root :is([data-inline-file-diff-review-viewport],[data-turn-transcript],[data-diff],diffs-container) {
+    --diffs-bg-addition-override:light-dark(#e9f6ee,#192b26);
+    --diffs-bg-deletion-override:light-dark(#fdf0ef,#302025);
+    --diffs-bg-addition-emphasis-override:light-dark(#bce9ce,#234c3d);
+    --diffs-bg-deletion-emphasis-override:light-dark(#f7cac8,#5c333e);
+    & [data-line-type="change-addition"] {--cp-change-bg:var(--diffs-bg-addition-override);--cp-change-rule:#36aa80;}
+    & [data-line-type="change-deletion"] {--cp-change-bg:var(--diffs-bg-deletion-override);--cp-change-rule:#d86871;}
+    & :is([data-line-type="change-addition"],[data-line-type="change-deletion"]):not(:hover,[aria-selected="true"],[data-selected],[data-highlight]) {
+      background-color:var(--cp-change-bg);
+      box-shadow:inset 2px 0 var(--cp-change-rule);
+    }
+  }
+  html[data-codex-prism-enabled="1"] #root {
+    & [data-cp-folded="1"] {display:none!important}
+    & [data-cp-code-header]:not([class*="FloatingActionBar"]), & .cp-code-fold-alone {
+      position:sticky;top:var(--thread-sticky-top,0px);z-index:3;
+      background-color:var(--cp-card);
+    }
+    & button.cp-code-fold {
+      padding:0 7px;min-height:24px;flex:none;display:inline-flex;align-items:center;gap:6px;
+      border-radius:7px;border:0;cursor:pointer;user-select:none;white-space:nowrap;
+      background:color-mix(in srgb,var(--cp-tint) 9%,var(--cp-card));color:var(--cp-ink);
+      font:500 11px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+      &:hover {background:color-mix(in srgb,var(--cp-tint) 18%,var(--cp-card))}
+      &:focus-visible {outline:2px solid var(--cp-tint)}
+      &::before {content:'';width:6px;height:6px;box-sizing:border-box;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -1px}
+      &[aria-expanded="false"]::before {rotate:-45deg;translate:0 0}
+      &::after {content:attr(data-caption)}
+      &.cp-code-fold-alone {margin:4px 8px}
+    }
+  }
+  @media (width<650px) {
+    html[data-codex-prism-enabled="1"] #root button.cp-code-fold:not(.cp-code-fold-alone)::after {display:none}
+  }
+  .cp-outline {
+    position:fixed;z-index:39;color:var(--cp-ink);font:13px/1.45 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;user-select:none;-webkit-app-region:no-drag;
+    &, & * {box-sizing:border-box}
+    &[hidden] {display:none!important}
+    & button {display:flex;align-items:center;justify-content:center;color:inherit;background:transparent;border:0;padding:0;font:inherit;cursor:pointer}
+    & button:disabled {opacity:.35;cursor:default}
+    & button:focus-visible {outline:2px solid var(--cp-tint);outline-offset:-2px}
+    & button:hover:enabled {background:color-mix(in srgb,var(--cp-tint) 12%,var(--cp-card))}
+    & .cp-outline-open {
+      width:26px;height:31px;border:1px solid var(--cp-line);border-radius:10px;opacity:.76;
+      background:color-mix(in srgb,var(--cp-card) 92%,transparent);
+      &:is(:hover,:focus-visible,[aria-expanded="true"]) {opacity:1;color:var(--cp-tint)}
+    }
+    &[data-compact] .cp-outline-open:not(:hover,:focus-visible,[aria-expanded="true"]) {
+      width:13px;opacity:.7;
+      & svg {width:11px}
+    }
+    & .cp-outline-panel {
+      position:absolute;right:0;top:var(--cp-outline-top);width:var(--cp-outline-width);max-height:var(--cp-outline-height);
+      display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:min(var(--cp-radius),16px);
+      background:var(--cp-card);border:1px solid var(--cp-line);
+      box-shadow:inset 0 1px var(--cp-sheen),0 12px 36px -8px var(--cp-shade);
+    }
+    & .cp-outline-head {display:flex;align-items:center;gap:2px}
+    & strong {font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    & .cp-outline-count {color:color-mix(in srgb,var(--cp-ink) 68%,transparent);font-size:11px;margin-inline:4px}
+    & .cp-outline-step {width:24px;height:24px;border-radius:7px}
+    & .cp-outline-step:nth-of-type(1) svg {rotate:-90deg}
+    & .cp-outline-step:nth-of-type(2) svg {rotate:90deg}
+    & .cp-outline-search {
+      width:100%;min-height:31px;padding:5px 9px;background:var(--cp-bg);color:inherit;font:inherit;
+      border:1px solid var(--cp-line);border-radius:8px;outline:none;
+      &:focus {border-color:var(--cp-tint)}
+    }
+    & .cp-outline-list {position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    & .cp-outline-list p {margin:10px;color:inherit;text-align:center}
+    & .cp-outline-row {
+      width:100%;padding:8px 6px;gap:10px;justify-content:flex-start;border-radius:8px;text-align:start;
+      & span {min-width:2.5ch;text-align:end;font-size:11px;opacity:.7}
+      & b {font-weight:400;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+      &[aria-current] {background:color-mix(in srgb,var(--cp-tint) 14%,var(--cp-card))}
+      &[aria-current] span {opacity:1;color:var(--cp-tint)}
+    }
+  }
+  body[data-scroll-locked] .cp-outline,
+  html:not([data-codex-prism-docked]) body:has(> #codex-prism-dock-host[data-dock-open="1"]) .cp-outline {display:none}
+}
+@media print { .cp-outline, .cp-code-fold {display:none!important} }
