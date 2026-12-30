@@ -1,3 +1,4 @@
+/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Obsidian Prism © 2026 RMvdesi · GPL-3.0-only · RMvdesi/obsidian-prism @ 7a8f205
  * Adapted for Codex Prism, 2026-12-14. Private renderer scope and Codex DOM bindings.
  * 2026-12-18: derive single-line caret height from the Codex editor paragraph.
@@ -217,9 +218,14 @@ const caretCore = (function (G) {
     }
 
     function mBox(doc, ed, ref, hasSel, range, isCol, hR, hCW, hCL, eG) {
-      const edR = eG ? eG.r : rectOf(ed), [padL, gh, emptyTop, , padR, lineHeight] = getMetrics(ed, ref), NO_BOX = { collapsed: false };
+      // DOM ranges are viewport pixels. Keep all bounds in that space
+      // until the final translation into the caret host's CSS coordinates.
+      const z=ed.currentCSSZoom || 1, metrics=getMetrics(ed,ref);
+      const padL=metrics[0]*z, gh=metrics[1]*z, emptyTop=metrics[2]*z;
+      const padR=metrics[4]*z, lineHeight=metrics[5]*z;
+      const edR=eG ? eG.r : rectOf(ed), NO_BOX={collapsed:false};
       const edCW = eG ? eG.cw : (ed.clientWidth || 0), edCH = eG ? eG.ch : (ed.clientHeight || 0), edSH = eG ? eG.sh : (ed.scrollHeight || 0);
-      const l0 = edR?.left ?? 0, rEd = edR ? l0 + (edCW || edR.width || edR.right - l0 || 0) : 0;
+      const l0 = edR?.left ?? 0, rEd = edR ? l0 + (edCW*z || edR.width || edR.right - l0 || 0) : 0;
       const h0 = hR?.left ?? l0, hL = h0 + (hCL || 0), hW = hCW || hR?.width || (hR ? hR.right - h0 : 0);
       const rH = (hR || hCW > 0) && hW > 4 ? (hCW ? hL + hCW : h0 + hW) : 0;
       const r0 = rEd > 0 && rH > 0 ? M.min(rEd, rH) : rEd || rH, lB = hR && hW > 4 ? M.max(l0, hL) : l0;
@@ -404,18 +410,19 @@ const caretCore = (function (G) {
         const pk = pn && pn !== ed && !isTxt(pn) ? cnLen(pn, 0) : 0;
         const pSig = !pn || pn === ed ? -1 : isTxt(pn) ? txtOf(pn).length : `${pk}:${!isBlockEl(pn) && (isDecoEl(pn) || pk <= 8) && typeof pn.textContent === 'string' ? pn.textContent.length : 0}`;
         const fpL = cnLen(fp), gpL = cnLen(gp);
-        const mkSig = () => [mE, sE, rE, rc, col ? 1 : 0, fo, cc, lLen, fpL, gpL, pSig].join(':');
+        const zoom=host.currentCSSZoom || 1;
+        const mkSig = () => [zoom, ed.currentCSSZoom, mE, sE, rE, rc, col ? 1 : 0, fo, cc, lLen, fpL, gpL, pSig].join(':');
         let sig = mkSig();
         const pv = sC.get(ed);
         const same = !ref && !!pv && (ed.hasAttribute?.(A_CARET) || pv[4]) && pv[0] === sig && pv[1] === fn && pv[2] === pn;
         if (same && !chkS) continue;
         const hsl = host.scrollLeft || 0, hst = host.scrollTop || 0, scK = `${ed.scrollLeft || 0},${ed.scrollTop || 0},${hsl},${hst}`;
         if (same) { if (pv[3] === scK) continue; scO = true; }
-        const cK = `${cc}:${fpL}:${gpL}`, now = pNow();
+        const cK = `${cc}:${fpL}:${gpL}:${zoom}:${ed.currentCSSZoom}`, now = pNow();
         let hG = rc > 0 && !col ? null : readGeo(host, doc, ref, scK, cK, 0, now);
         let eG = rc > 0 && !col ? null : readGeo(ed, doc, ref, scK, cK, 1, now);
         let hR = hG ? hG.r : null, hCL = hG ? hG.cl : 0;
-        let ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw : 0, hCL, eG);
+        let ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw*zoom : 0, hCL*zoom, eG);
         if (!ref && (hG?.hit || eG?.hit)) {
           const er = eG?.r, mc = ms?.collapsed;
           const oob = mc && er && (ms.left < er.left - 4 || ms.left > er.right + 4 || ms.top < er.top - 4 || ms.top > er.bottom + 6);
@@ -425,7 +432,7 @@ const caretCore = (function (G) {
             hG = readGeo(host, doc, true, scK, cK, 0, now);
             eG = readGeo(ed, doc, true, scK, cK, 1, now);
             hR = hG ? hG.r : null; hCL = hG ? hG.cl : 0;
-            ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw : 0, hCL, eG);
+            ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw*zoom : 0, hCL*zoom, eG);
           }
         }
         const eHR = ms?.collapsed ? hR : null;
@@ -434,12 +441,12 @@ const caretCore = (function (G) {
         // line being edited, without scrolling ancestors or moving the selection.
         let reveal = null;
         if (eHR && host.hasAttribute('data-composer-input-layout') && host.scrollHeight > host.clientHeight) {
-          const line = getMetrics(ed, false)[5];
-          const center = ms.top - eHR.top - hG.ct + hst + ms.height / 2;
+          const line = getMetrics(ed, false)[5]*(ed.currentCSSZoom || 1)/zoom;
+          const center = (ms.top - eHR.top + ms.height/2)/zoom - hG.ct + hst;
           if (center + line / 2 > hst + host.clientHeight + .5) reveal = center + line / 2 - host.clientHeight;
           else if (center - line / 2 < hst - .5) reveal = center - line / 2;
         }
-        list.push([ed, host, foc, ms, eHR, hCL, hG ? hG.ct : 0, hsl, hst, ms?.emptyHint || qEmp(ed, fn), scO, reveal]);
+        list.push([ed, host, foc, ms, eHR, hCL, hG ? hG.ct : 0, hsl, hst, ms?.emptyHint || qEmp(ed, fn), scO, reveal, zoom]);
       }
       return list;
     }
@@ -450,7 +457,7 @@ const caretCore = (function (G) {
       if (!sn?.length || !doc) return;
       gM(() => {
         const dpr = (typeof window < 'u' && +window.devicePixelRatio) || 1;
-        for (const [ed, host, foc, ms, hR, cl, ct, sl, st, emp, scO, reveal] of sn) {
+        for (const [ed, host, foc, ms, hR, cl, ct, sl, st, emp, scO, reveal, zoom] of sn) {
           sA(host, A_HOST, '1');
           let ctN = cN.get(host);
           if (!ctN || ctN.parentElement !== host) ctN = host.querySelector(S_CARET);
@@ -464,9 +471,9 @@ const caretCore = (function (G) {
           cN.set(host, ctN);
           if (!foc || !ms?.collapsed || !hR) { rmAttr(ctN, A_VIS); rmAttr(ed, A_CARET); continue; }
           if (isT && reveal != null) host.scrollTop = Math.max(0, Math.round(reveal));
-          const x = snapDevicePx(ms.left - hR.left - cl + sl, dpr);
-          const y = snapDevicePx(ms.top - hR.top - ct + st, dpr);
-          const h = snapDevicePx(ms.height, dpr);
+          const x = snapDevicePx((ms.left - hR.left)/zoom - cl + sl, dpr*zoom);
+          const y = snapDevicePx((ms.top - hR.top)/zoom - ct + st, dpr*zoom);
+          const h = snapDevicePx(ms.height/zoom, dpr*zoom);
           const pv = pS.get(ctN), cs = ctN.style, tr = `translate3d(${x}px, ${y}px, 0)`, hs = `${h}px`;
           const mv = !pv || pv[0] !== x || pv[1] !== y;
           // Snap across lines, mouse jumps and large deletions. Animating this

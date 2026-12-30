@@ -139,3 +139,22 @@ test('A detached title bar respects overlay coordinates, zoomed slots and no-dra
   await page.locator('[data-app-shell-header-slot]').evaluate(n=>n.remove());
   await page.waitForFunction(()=>document.getElementById('codex-prism-dock-host').getBoundingClientRect().right===innerWidth-80);
 });
+
+// Studio 706 · 2026-12-30 · GPL-3.0-only
+test('The preview close button owns the title corner until the viewer closes',async t=>{
+  const p=await fixture(t), trigger=p.locator(hostId+' .trigger');
+  await safe(p);
+  const rect=await trigger.boundingBox();
+  await p.evaluate(({x,y})=>{
+    const overlay=document.createElement('section');
+    overlay.id='preview';overlay.dataset.state='open';
+    overlay.innerHTML='<button data-image-preview-toolbar style="position:fixed;z-index:200;left:'+x+'px;top:'+y+'px">×</button>';
+    overlay.firstChild.onclick=()=>overlay.dataset.state='closed';
+    document.body.append(overlay);
+  },rect);
+  assert.equal(await trigger.isVisible(),false);
+  await p.locator('#preview button').click();
+  await safe(p);
+  await p.locator('#preview').evaluate(n=>{n.hidden=true;n.dataset.state='open'});
+  await safe(p);
+});

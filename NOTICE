@@ -221,6 +221,15 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 706 · Modified 2026-12-30
+Corresponding source: Codex-Prism-Mac-Studio-706-source.zip
+Adapted UI fixes from XiGuaOhh/codex-prism v0.4.1 through v0.4.8 and
+YZLSHAKE/codex-prism-mac v0.3.7 through v0.3.9. Thanks to contributors
+jjj-n and stone1524 for the original pet avoidance and switching ideas.
+Updated composer and caret geometry, activity layout, task feedback, mascot
+placement, previews, bubble contrast, wallpaper backing, macOS purpose
+strings, package checks, update guidance and tests. GPL-3.0-only.
+
 Independent Codex Prism macOS Studio build 705 · Modified 2026-12-22
 Local GPL-3.0-only revision of build 704. Matching source for this build
 is Codex-Prism-Mac-Studio-705-source.zip, including the installation manager.

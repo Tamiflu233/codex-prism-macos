@@ -1,3 +1,4 @@
+/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
  * The stage is a sibling of the clipped editor, never part of its editable DOM. */
 const petKinds = Object.freeze(['cat','clawd','dragon','whale']);
@@ -28,12 +29,80 @@ function mountMascotCompanion() {
     }
     if(box)alignDot();
   }
+  // Observe only the current composer rails and the last turn. Never measure
+  // the shifted stage as the baseline, or repeated scans would move it twice.
+  let scope,turn,field,prompt,rails=[],avoidFrame=0,dirty=false;
+  const obstacles='[data-composer-rail],[data-user-message-bubble]';
+  const sizes=new ResizeObserver(queueAvoid);
+  const tree=new MutationObserver(records=>{
+    for(const m of records){
+      if(m.type==='childList' && m.addedNodes.length<=1 && m.removedNodes.length<=1 &&
+         m.addedNodes[0]?.nodeType!==1 && m.removedNodes[0]?.nodeType!==1)continue;
+      if(m.type==='attributes' || [...m.addedNodes,...m.removedNodes].some(n=>
+          n.nodeType===1 && (n.matches(obstacles) || n.firstElementChild && n.querySelector(obstacles)))){
+        dirty=true;queueAvoid();break;
+      }
+    }
+  });
+  function stopAvoid(){
+    sizes.disconnect();tree.disconnect();cancelAnimationFrame(avoidFrame);avoidFrame=0;
+    scope=turn=field=prompt=null;rails=[];dirty=false;
+    if(stage){stage.style.removeProperty('margin-top');stage.removeAttribute('data-cp-no-room');}
+  }
+  listen(doc,'scroll',e=>{
+    if(prompt && (e.target===doc || e.target.contains?.(prompt)))queueAvoid();
+  },{capture:true,passive:true});
+  function queueAvoid(){
+    if(field && !avoidFrame)avoidFrame=requestAnimationFrame(avoid);
+  }
+  function avoid(){
+    avoidFrame=0;
+    if(!stage || !field?.isConnected || !scope)return;
+    if(dirty){
+      dirty=false;sizes.disconnect();
+      rails=[...scope.querySelectorAll('[data-composer-rail]:not([data-composer-rail-placement="below"])')];
+      prompt=Array.from(turn?.querySelectorAll('[data-user-message-bubble]')||[]).at(-1);
+      if(rails.length || prompt)for(const n of new Set([anchor,field,scope,...rails,prompt,turn]))
+        if(n)sizes.observe(n,{box:'border-box'});
+    }
+    if(!rails.length && !prompt){
+      stage.style.removeProperty('margin-top');stage.removeAttribute('data-cp-no-room');return;
+    }
+    const z=stage.currentCSSZoom || 1;
+    const box=field.getBoundingClientRect();
+    let top=box.top;
+    // Check the bottommost obstacle first, then any prompt immediately above.
+    const rects=[...rails,prompt].filter(n=>n?.isConnected && !inactiveSurface(n) &&
+      n.checkVisibility({visibilityProperty:true})).map(n=>n.getBoundingClientRect())
+      .sort((a,b)=>b.bottom-a.bottom);
+    for(const r of rects){
+      if(r.width && r.height && r.right>box.left && r.left<box.right &&
+         r.top<top && r.bottom>top-56*z)top=r.top-12*z;
+    }
+    const offset=Math.floor((top-anchor.getBoundingClientRect().top)/z)-anchor.clientTop+anchor.scrollTop;
+    const value=offset?offset+'px':'';
+    if(stage.style.marginTop!==value)stage.style.marginTop=value;
+    stage.toggleAttribute('data-cp-no-room',top<box.top && top<78*z);
+  }
+  function trackAvoid(box,last){
+    const root=box.closest('[data-codex-composer-root],[data-thread-composer-backdrop],[data-thread-find-composer]') || anchor;
+    if(field===box && turn===last && scope===root){
+      if(dirty || rails.length || prompt)queueAvoid();
+      return;
+    }
+    stopAvoid();field=box;turn=last;scope=root;dirty=true;
+    const options={childList:true,subtree:true,attributeFilter:['data-composer-rail','data-composer-rail-placement','data-user-message-bubble']};
+    tree.observe(root,options);
+    if(turn)tree.observe(turn,options);
+    queueAvoid();
+  }
   let stage, anchor, rig, sleepOnIdle, habitat, lastType = 0;
   let placementFrame;
   let previewTimer, preview, live='idle', station='';
   const species = { cat: 'k', clawd: 'c', whale: 'w', dragon: 'd' };
   const camps = { cat: 'gemini', clawd: 'claude', whale: 'deepseek', dragon: 'gpt' };
   function release() {
+    stopAvoid();
     trackDot(null);
     cancelAnimationFrame(placementFrame);
     clearTimeout(previewTimer);
@@ -85,6 +154,7 @@ function mountMascotCompanion() {
   let idle=false, scrolling=false;
   function scrollHold(value){
     scrolling=value;
+    if(!value && prompt)queueAvoid();
     if(!rig || stage.hasAttribute('data-cp-scroll-hold')===value)return;
     setAttr(stage,'data-cp-scroll-hold',value?'':null);
     rig.scrollHold(value);
@@ -97,10 +167,23 @@ function mountMascotCompanion() {
     setAttr(stage,'data-cp-resting',hold?'':null);
     rig.rest(hold);
   }
-  function apply(composer, task, activity, demo=false) {
+  function apply(composer, task, activity, demo=false, last=null) {
     const pet = config.mascot;
     const target = composer?.parentElement;
     if (!config.enabled || !pet.enabled || !target) return release();
+    // Preserve the canvas and idle state on cached lightweight thread switches.
+    // A disconnected stage, drag, preview or Dot transition needs a fresh rig.
+    if(lightweight() && anchor!==target && stage?.isConnected && rig && !preview &&
+       sleepOnIdle===pet.sleepOnIdle && !stage.matches(':active') &&
+       !dotBox && !studioDotComposer(composer) &&
+       target.closest('[data-composer-placement="thread"],[data-thread-scroll-footer]') &&
+       anchor.closest('[data-composer-placement="thread"],[data-thread-scroll-footer]')){
+      stopAvoid();
+      anchor.removeAttribute('data-cp-stage-parent');
+      anchor=target;
+      if(getComputedStyle(anchor).position==='static')anchor.setAttribute('data-cp-stage-parent','');
+      anchor.append(stage);
+    }
     if (anchor !== target || sleepOnIdle !== pet.sleepOnIdle || !stage?.isConnected) {
       release();
       anchor = target;
@@ -117,7 +200,10 @@ function mountMascotCompanion() {
       if (getComputedStyle(anchor).position === 'static') anchor.setAttribute('data-cp-stage-parent', '');
       anchor.append(stage);
     }
-    trackDot(studioDotComposer(composer)?composer:null);
+    const dot=studioDotComposer(composer);
+    if(dot && field)stopAvoid();
+    trackDot(dot?composer:null);
+    if(!dot)trackAvoid(composer,last);
     const nextTask=moving() && pet.taskReactions ? task : 'idle';
     if (live!==nextTask || !moving() || !pet.taskReactions) {
       clearTimeout(previewTimer); preview=null;
@@ -125,7 +211,7 @@ function mountMascotCompanion() {
     live=nextTask;
     station=config.petWorkbench && moving() && task==='working' ? (activity||'working') : '';
     setAttr(stage,'data-workbench',station||null);
-    stage.dataset.size = pet.size;
+    setAttr(stage,'data-size',pet.size);
     const lineup=petLineup(pet);
     const roster = { minis:pet.minis };
     for(const kind of lineup)roster[species[kind]]=1;

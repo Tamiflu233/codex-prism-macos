@@ -1,3 +1,4 @@
+/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · modified for macOS 2026-12-17
  * Observe controls and state attributes in the active conversation only.
  * A disappearing Stop button alone is not evidence of a successful reply. */
@@ -94,7 +95,7 @@ function mountTaskSignals(rescan) {
     const waiting=!cancelled && has(last,taskApproval) && !has(last,[taskStop,taskError,taskDone].join(','));
     const busy=running || waiting || !!owner.querySelector(taskApproval) ||
       [...owner.querySelectorAll(stopControl)].some(b=>b.offsetWidth && !inactiveSurface(b));
-    if (!busy && !wasBusy && !pending) return {busy,phase,...details};
+    if (!busy && !wasBusy && !pending) return {busy,phase,...details,lastPromptTurn:last};
     if (busy) {
       if (!wasBusy && !pending) {
         reset();
@@ -124,7 +125,7 @@ function mountTaskSignals(rescan) {
         settle=setTimeout(()=>{reset();rescan();},1100);
       }
     }
-    return {busy,phase,...details,turn:tracking};
+    return {busy,phase,...details,turn:tracking,lastPromptTurn:last};
   }
   return {read,destroy(){reset();owner=null;}};
 }

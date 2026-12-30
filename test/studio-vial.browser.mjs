@@ -577,3 +577,21 @@ test('Unrelated or ambiguous rings never supply context, a lone legacy percentag
   await p.locator('#ring').evaluate(r=>{r.remove();document.querySelector('#quota').hidden=false;});
   await expectUnknown();
 });
+
+// Mac Studio 706 · 2026-12-30 · GPL-3.0-only
+test('Scaled popovers stay within the viewport and above the draft at both zoom levels',async t=>{
+  const p=await statsFixture(t);
+  for(const scale of [1.25,.8]){
+    await p.evaluate(z=>{document.body.style.zoom=z;window.dispatchEvent(new Event('resize'))},scale);
+    for(const [trigger,popover] of [[chip,card],['.cp-usage-cache','#codex-prism-cache-details']]){
+      await p.locator(trigger).hover();
+      await p.locator(popover).waitFor();
+      await p.waitForTimeout(230);
+      const b=await p.locator(popover).boundingBox(), editor=await p.locator('[data-composer-surface-variant]').boundingBox();
+      assert.ok(b.x>=0 && b.x+b.width<=791 && b.y>=0 && Math.abs(b.y+b.height-editor.y+8)<3,JSON.stringify({scale,b,editor}));
+      await p.mouse.move(1,1);
+      await p.keyboard.press('Escape');
+      await p.locator(popover).waitFor({state:'detached'});
+    }
+  }
+});

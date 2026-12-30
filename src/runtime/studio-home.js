@@ -1,3 +1,4 @@
+/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Mac Studio 705 · 2026-12-22 · GPL-3.0-only
  * New-chat activity. Insert beside the native composer, never inside its editor.
  * The only data crossing the bridge are calendar-day labels and counts. */
@@ -55,7 +56,9 @@ function mountStudioHome(rescan) {
     track(null);
     unmount();
   }
+  const placementSize=new ResizeObserver(rescan);
   function unmount() {
+    placementSize.disconnect();
     cancel();
     panel?.remove();
     anchor=panel=series=detail=grid=period=null;
@@ -256,15 +259,23 @@ function mountStudioHome(rescan) {
       panel?.remove(); language=lang; build();
     }
     if(!panel.isConnected || anchor!==target || panel.nextElementSibling!==target){
+      placementSize.disconnect();
       target.before(panel);anchor=target;
+      placementSize.observe(target,{box:'border-box'});
     }
     const {width,height}=box.getBoundingClientRect();
     // Use the viewport, not the height of a content-sized parent. Toggling
     // a compact layout must not feed back into its own size decision.
-    const limit=innerHeight-(config.mascot.enabled?36:0);
-    panel.style.setProperty('--home-w',Math.floor(width)+'px');
-    panel.toggleAttribute('data-short',limit-height<515);
-    panel.toggleAttribute('data-tiny',limit-height<287);
+    // The attachment tray and project picker can be siblings of the box.
+    // Measure their common wrapper, never the calendar or its parent.
+    const scale=panel.currentCSSZoom || 1;
+    const space=(innerHeight-Math.max(height,target.getBoundingClientRect().height))/scale
+      -(config.mascot.enabled?36:0);
+    const w=Math.floor(width/scale);
+    if(panel.style.getPropertyValue('--home-w')!==w+'px')panel.style.setProperty('--home-w',w+'px');
+    panel.toggleAttribute('data-short',space<490);
+    panel.toggleAttribute('data-tiny',space<280);
+    panel.toggleAttribute('hidden',space<(w<400?254:224));
     panel.toggleAttribute('data-pets',config.mascot.enabled);
     if(refresh && !pending && (!latest || Date.now()-receivedAt>=120000 ||
         new Date().toDateString()!==new Date(receivedAt).toDateString()))load();

@@ -419,6 +419,11 @@ test('26.1212 probe distinguishes layout failures from intentional opt-outs',asy
 test('wallpaper shows through the backing and the conversation, then restores the shell',async t => {
   const page = await fixture(t,{wallpaper:{enabled:true,scene:'aurora'}});
   await page.locator('.cp-wp-media').evaluate(img=>img.decode());
+  await page.addStyleTag({content:'[data-app-shell-surface-backing]::before{content:"";position:absolute;inset:0;background:#101822;border:1px solid red}'});
+  const backing=()=>page.locator('[data-app-shell-surface-backing]').evaluate(n=>{
+    const css=getComputedStyle(n,'::before');return [css.backgroundColor,css.borderTopWidth];
+  });
+  assert.deepEqual(await backing(),[transparent,'1px']);
   // Compare rendered pixels to catch an opaque sibling even if the main
   // element's computed background looks correct.
   async function sample() {
@@ -447,6 +452,7 @@ test('wallpaper shows through the backing and the conversation, then restores th
   await page.evaluate(cfg=>window.__codexPrismApplyHostState(cfg,false),normalizeConfig({mascot:{enabled:false}}));
   assert.equal((await paint())[0],'rgb(14, 14, 17)');
   assert.equal(await page.locator('#codex-prism-wallpaper-layer').count(),0);
+  assert.deepEqual(await backing(),['rgb(16, 24, 34)','1px']);
   const plain=await sample();
   painted.forEach((sample,i)=>{
     const delta=sample.reduce((sum,channel,k)=>sum+Math.abs(channel-plain[i][k]),0);
@@ -2262,6 +2268,10 @@ test('update card distinguishes local preview from released UI and explains lega
     assert.equal(await card.evaluate(c=>c.scrollWidth<=c.clientWidth+1),true);
     return card.innerText();
   };
+  assert.match(await report('incompatible'),/完整安装包/);
+  const link=page.getByRole('link',{name:'Studio 发布页'});
+  assert.equal(await link.getAttribute('href'),'https://github.com/Tamiflu233/codex-prism-macos/releases/latest');
+  assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
   const local=await report('current',{published:'0.2.2',base:BASE_VERSION});
   assert.match(local,/本机.*高于.*0\.2\.2/);
   assert.doesNotMatch(local,/正在使用最新正式版/);
@@ -3583,4 +3593,25 @@ test('macOS voice and dictation controls do not inherit send or stop actions',as
   await page.waitForTimeout(160);
   assert.equal(await page.locator('[data-composer-voice-start]').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
   assert.equal(await page.locator('#codex-prism-task-island').count(),0);
+});
+
+// Mac Studio 706 · 2026-12-30 · GPL-3.0-only
+test('Scaled caret follows the actual Chinese range at both smaller and larger UI zoom',async t=>{
+  const p=await editor(t);
+  for(const scale of [1.3,0.8,1]){
+    await p.evaluate(z=>{
+      document.querySelector('[data-composer-surface-variant]').style.zoom=z;
+      window.dispatchEvent(new Event('resize'));
+    },scale);
+    await p.keyboard.insertText('界面缩放测试');
+    await p.waitForTimeout(210);
+    const pos=await caret(p);
+    assert.ok(Math.abs(pos.target-pos.x)<2,JSON.stringify({scale,pos}));
+    const dy=await p.evaluate(()=>{
+      const r=getSelection().getRangeAt(0).getBoundingClientRect();
+      const c=document.querySelector('.cp-smooth-caret').getBoundingClientRect();
+      return (r.top+r.bottom-c.top-c.bottom)/2;
+    });
+    assert.ok(Math.abs(dy)<3,JSON.stringify({scale,dy}));
+  }
 });

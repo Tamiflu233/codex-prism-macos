@@ -284,3 +284,92 @@ test('Delayed home read keeps the editor anchored and account updates invalidate
   await p.setViewportSize({width:358,height:490});
   await layout(p);
 });
+
+// Studio 706 · 2026-12-30 · GPL-3.0-only
+test('A tall attachment tray yields the calendar space and removal restores it without refetch',async t=>{
+  const p=await fixture(t,{height:610});
+  await layout(p);
+  await p.locator(composer).evaluate(n=>{
+    const tray=document.createElement('div');tray.id='tray';tray.style.height='340px';
+    n.parentElement.prepend(tray);
+  });
+  await paintFrames(p);await paintFrames(p);
+  assert.equal(await p.locator(card).isVisible(),false);
+  await p.locator('#send').click({trial:true});
+  await p.locator('#tray').evaluate(n=>n.remove());
+  await layout(p);
+  assert.equal(await p.evaluate(()=>requests.length),1);
+});
+
+test('Dark theme Markdown inherits bubble ink without changing explicit links or classic text',async t=>{
+  const p=await fixture(t,{placement:'thread'});
+  await p.evaluate(()=>{
+    document.querySelector('h1').outerHTML='<div data-user-message-bubble><p style="color:var(--color-text-user-message,rgb(8,12,30))">正文<a style="color:rgb(45,145,250)">链接</a></p></div>';
+  });
+  const ink=s=>p.locator(s).evaluate(n=>getComputedStyle(n).color);
+  for(const bubbleStyle of ['prism','aura','classic']){
+    await p.evaluate(bubbleStyle=>sync({bubbleStyle}),bubbleStyle);
+    await paintFrames(p);
+    assert.equal(await ink('p'),bubbleStyle==='classic'?'rgb(8, 12, 30)':await ink('[data-user-message-bubble]'));
+    assert.equal(await ink('p a'),'rgb(45, 145, 250)');
+  }
+});
+
+test('Queued instructions and the last prompt clear pets without shifting the composer',async t=>{
+  const p=await fixture(t,{placement:'thread',settings:{mascot:{enabled:true,group:'quad'}}});
+  const pets=p.locator('#codex-prism-mascot-host');
+  await pets.waitFor();await paintFrames(p);
+  const old=await p.locator(composer).boundingBox();
+  await p.evaluate(()=>{
+    const rail=document.createElement('div');rail.dataset.composerRail='';rail.id='queued';
+    rail.style.cssText='position:absolute;bottom:100%;right:0;height:38px;width:300px';
+    document.querySelector('[data-codex-composer-root]').prepend(rail);
+  });
+  const check=async()=>{
+    await paintFrames(p);await paintFrames(p);
+    const r=await p.locator('#queued').boundingBox(), s=await pets.boundingBox();
+    assert.ok(s && s.y+s.height<=r.y+1,JSON.stringify({s,r}));
+    assert.deepEqual(await p.locator(composer).boundingBox(),old);
+  };
+  await check();
+  await p.locator('#queued').evaluate(n=>n.style.height='76px');
+  await check();
+  await p.locator('#queued').evaluate(n=>{
+    const turn=document.createElement('article');turn.dataset.turnTranscript='';
+    turn.style.cssText='position:absolute;inset:0;pointer-events:none';
+    document.querySelector('main').prepend(turn);
+    const y=n.getBoundingClientRect().y-turn.getBoundingClientRect().y;
+    delete n.dataset.composerRail;n.dataset.userMessageBubble='';n.style.bottom='auto';n.style.top=y+'px';
+    turn.append(n);
+  });
+  await check();
+  await p.locator('#queued').evaluate(n=>n.remove());
+  await paintFrames(p);await paintFrames(p);
+  assert.ok(Math.abs((await pets.boundingBox()).y+75-old.y)<2);
+});
+
+test('Lightweight switches reuse the same pet canvases across mounted threads',async t=>{
+  const p=await fixture(t,{placement:'thread',settings:{performanceMode:true,mascot:{enabled:true,group:'quad'}}});
+  const stage='#codex-prism-mascot-host';
+  await p.locator(stage+' canvas').first().waitFor({state:'attached'});
+  await p.evaluate(()=>{
+    const first=document.querySelector('[data-composer-placement]');
+    first.dataset.appShellActivePage='true';
+    window.initialCanvas=document.querySelector('#codex-prism-mascot-host canvas');
+    const second=first.cloneNode(true);
+    second.querySelector('#codex-prism-mascot-host').remove();
+    second.dataset.appShellActivePage='false';second.hidden=true;
+    first.after(second);
+  });
+  for(let i=0;i<6;i++){
+    await p.evaluate(()=>{
+      for(const n of document.querySelectorAll('[data-composer-placement]')){
+        n.hidden=!n.hidden;n.dataset.appShellActivePage=String(!n.hidden);
+      }
+    });
+    await paintFrames(p);
+    assert.equal(await p.locator(stage).count(),1);
+    assert.ok(await p.evaluate(()=>initialCanvas.isConnected &&
+      initialCanvas.closest('[data-composer-placement]').dataset.appShellActivePage==='true'));
+  }
+});

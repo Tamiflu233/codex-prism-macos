@@ -1,4 +1,4 @@
-/* Modified 2026-12-22 · Codex Prism Mac Studio 705 · GPL-3.0-only */
+/* Modified 2026-12-30 · Codex Prism Mac Studio 706 · GPL-3.0-only */
 /* macOS port · modified 2026-12-17 · GPL-3.0-only */
 /* Codex Prism Dock · GPL-3.0-only · 2026-12-14
  * Only trusted paths go into SVG. Filenames and labels are always text nodes. */
@@ -646,7 +646,7 @@ function updateCard(ui) {
   if(previous && !busy)confirm('rollback',previous,text('回退到 v','Restore v')+previous,
     text('离线恢复到 v'+previous+'？当前更新将被移除。','Restore v'+previous+' offline? The current update will be removed.'));
   const badge=el('span','update-version',el('i'),'v'+current);
-  const group=card(heading(text('界面热更新','Live UI updates'),badge),detail,actions);
+  const group=card(heading(text('上游界面热更新','Upstream UI updates'),badge),detail,actions);
   group.classList.add('update-card');
   group.dataset.phase=phase;
   return group;
@@ -698,7 +698,7 @@ function shortcutCard(ui) {
   group.append(heading(title,fix),detail);
   return group;
 }
-// Studio 705 · one local snapshot, structure only. Never inspect content,
+// Studio 706 · one local snapshot, structure only. Never inspect content,
 // labels, selected model, account identifiers, URLs or application state.
 function compatibilityCard() {
   const results=el('div','compat-results');
@@ -755,9 +755,12 @@ function systemView(ui) {
       line(lang,segments(lang,[['auto',text('自动','Auto')],['zh-CN','中文'],['en','EN']],config.language,v=>patchConfig({language:v}))),
       line(text('面板宽度','Dock width'),button('chip',config.dockWidth+' px',()=>patchConfig({dockWidth:424}),config.dockWidth+' px',icon('reload',13)))),
     compatibilityCard(),
+    card(heading(text('Studio 整包升级','Studio upgrades'),'706'),
+      note(text('下载新版管理器，保存工作并按 ⌘Q 退出客户端，再安装并从 Prism 启动。设置和壁纸会保留。','Download the new manager, save your work and quit with ⌘Q. Install and reopen Prism. Settings and wallpapers are preserved.')),
+      Object.assign(el('a','source',text('Studio 发布页','Studio releases')),{href:'https://github.com/Tamiflu233/codex-prism-macos/releases/latest',target:'_blank',rel:'noopener noreferrer'}),
+      note(text('下方仅检查原 Mac 项目，无法升级 Studio 或修复启动器。','The upstream check below cannot upgrade Studio or replace the launcher.'))),
     updateCard(ui),
-    note(text('更新检查面向原 Mac 项目。Studio 705 请使用完整安装包，旧版界面包与新增模块不兼容。','Update checks target the original Mac project. Use a full Studio build. Older UI packages lack Studio modules.')),
-    card(heading('Prism · macOS', 'Studio 705 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
+    card(heading('Prism · macOS', 'Studio 706 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
     supportCard(ui),
     card(heading(text('显示页签','Visible tabs')),...tabInfo().slice(0,-1).map(([id,label])=>line(label,toggle(label,!config.hiddenTabs.includes(id),v=>ui.hide(id,!v),text('在面板右侧显示这个页签。隐藏后可在这里恢复。','Show this tab on the right. You can restore hidden tabs here.')))),
       note(text('右键点击右侧页签也可以隐藏。','Right-click a tab to hide it.'))),
@@ -769,7 +772,7 @@ function systemView(ui) {
         {href:'https://github.com/XiGuaOhh/codex-prism',target:'_blank',rel:'noopener noreferrer'}),
       note(text('非官方移植，原作来自 RMvdesi / Obsidian Prism。','Unofficial port of Obsidian Prism by RMvdesi.')),
       Object.assign(el('a','source','github.com/RMvdesi/obsidian-prism'),{href:'https://github.com/RMvdesi/obsidian-prism',target:'_blank',rel:'noopener noreferrer'}),
-      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 705 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 705 is an independent local build.')),
+      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 706 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 706 is an independent local build.')),
       note('0DNANCY · AG Pulse · LLYSH-HANNARI · yiheng8023 · chimney'),
       el('code','source',VERSION)),
     button('upload',text('重置界面设置','Reset appearance'),()=>ui.ask(text('恢复初始设置？保留壁纸图库、收藏和搭配。','Restore defaults and keep the gallery and saved looks?'),text('重置','Reset'),preferences.reset)),

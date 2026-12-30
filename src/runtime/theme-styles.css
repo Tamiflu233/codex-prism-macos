@@ -1,3 +1,4 @@
+/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Rendering optimizations by wmy5555 (#13). */
 /* Codex Prism — Optical surfaces. GPL-3.0-only · 2026-12-14 · Modified 2026-12-18.
@@ -161,6 +162,7 @@ html[data-codex-prism-enabled="1"] #root [data-composer-surface-variant]:focus-w
 }
 .cp-prism-rim-cv { z-index:14; border-radius:inherit; pointer-events:none; }
 html:is([data-codex-prism-bubble="aura"],[data-codex-prism-bubble="prism"]) #root :is([data-user-message-bubble],.bg-user-message) {
+  --color-text-user-message:var(--cp-ink)!important;
   --user-message-text-color:var(--cp-ink)!important;
   color:var(--cp-ink)!important;
   background:linear-gradient(122deg,color-mix(in srgb,var(--cp-tint) 10%,transparent),transparent 78%),var(--cp-bubble)!important;
@@ -216,7 +218,8 @@ html[data-codex-prism-enabled="1"][data-codex-prism-wallpaper="1"] {
     background:linear-gradient(var(--cp-side) 0,color-mix(in srgb,var(--cp-side) 74%,transparent) 20px,transparent 52px)!important;
   }
   /* This is a sibling behind main, not an ancestor of it. Keep its outline. */
-  & #root [data-app-shell-surface-backing] { background:transparent!important; }
+  & #root [data-app-shell-surface-backing],
+  & #root [data-app-shell-surface-backing]::before { background:transparent!important; }
   & #root [data-app-shell-main-surface] [data-app-shell-fade] {
     background:transparent!important;
     backdrop-filter:blur(7px);
@@ -536,3 +539,11 @@ html[data-codex-prism-title-style="veil"] #root [data-app-shell-frame] {
     html[data-codex-prism-leading="relaxed"] & {line-height:1.9!important}
   }
 }
+
+/* Native preview portals live outside the titlebar. Only suppress the opener. */
+body:has(:is([data-image-preview-toolbar],[data-image-preview-navigation]):not(
+  [hidden],[aria-hidden="true"],[data-state="closed"],[inert],[data-app-shell-active-page="false"],
+  :is([hidden],[aria-hidden="true"],[data-state="closed"],[inert],[data-app-shell-active-page="false"]) *)) #codex-prism-dock-host {
+  --cp-viewer-trigger:none;
+}
+#codex-prism-mascot-host[data-cp-no-room] {visibility:hidden}

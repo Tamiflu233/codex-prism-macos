@@ -1,3 +1,4 @@
+/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-22
  * Mac Studio 703 · Context vial and cache scope inspired by RMvdesi/obsidian-prism.
  * Keep native editing, removal, slider and model actions. Observe only the
@@ -148,14 +149,16 @@ function mountUsageCapsule(schedule) {
     const bottom=outer?bounds.bottom:r.bottom;
     const above=top>=innerHeight-bottom;
     const room=Math.max(1,Math.floor((above?top:innerHeight-bottom)-16));
-    panel.style.maxHeight=room+'px';
-    const w=panel.offsetWidth,h=panel.offsetHeight;
+    const z=panel.currentCSSZoom || 1;
+    panel.style.maxHeight=room/z+'px';
+    panel.style.maxWidth=Math.max(1,innerWidth-16)/z+'px';
+    const w=panel.offsetWidth*z,h=panel.offsetHeight*z;
     const start=bounds.width>=w?Math.max(8,Math.min(innerWidth-w-8,bounds.left)):8;
     const end=bounds.width>=w?Math.min(innerWidth-8,bounds.right):innerWidth-8;
     const align=details.update?bar.getBoundingClientRect():r;
     panel.dataset.side=above?'top':'bottom';
-    panel.style.left=Math.max(start,Math.min(align.left+(align.width-w)/2,end-w))+'px';
-    panel.style.top=Math.max(8,Math.min(above?top-h-8:bottom+8,innerHeight-h-8))+'px';
+    panel.style.left=Math.max(start,Math.min(align.left+(align.width-w)/2,end-w))/z+'px';
+    panel.style.top=Math.max(8,Math.min(above?top-h-8:bottom+8,innerHeight-h-8))/z+'px';
   }
   function updateDetails(){
     if(!details)return;
@@ -177,8 +180,10 @@ function mountUsageCapsule(schedule) {
     }
     for(const [scope,row] of Object.entries(details.rows)){
       const data=displayed?.[scope];
-      row.value.textContent=format(data?.rate);
-      row.tokens.textContent=data ? data.cached.toLocaleString('en-US')+' / '+data.input.toLocaleString('en-US') : '— / —';
+      const value=format(data?.rate);
+      const tokens=data ? data.cached.toLocaleString('en-US')+' / '+data.input.toLocaleString('en-US') : '— / —';
+      if(row.value.textContent!==value)row.value.textContent=value;
+      if(row.tokens.textContent!==tokens)row.tokens.textContent=tokens;
       row.fill.style.width=(data?.rate??0)+'%';
       setAttr(row.item,'data-current',config.cacheScope===scope?'true':null);
     }

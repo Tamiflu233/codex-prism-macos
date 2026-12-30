@@ -15,6 +15,12 @@ export SWIFT_MODULE_CACHE_PATH="$PWD/work/swift-cache"
 swiftc -module-cache-path "$SWIFT_MODULE_CACHE_PATH" -O -target arm64-apple-macos13.0 mac/Launcher.swift -o "$app/Contents/MacOS/PrismLauncher"
 (cd "$build" && swift -module-cache-path "$SWIFT_MODULE_CACHE_PATH" "$OLDPWD/mac/Icon.swift" && iconutil -c icns Prism.iconset -o "$resources/Prism.icns")
 plutil -lint "$app/Contents/Info.plist"
+# Studio 706 · 2026-12-30 · Check the actual packaged launcher before signing.
+for purpose in Microphone SpeechRecognition AudioCapture Camera AppleEvents DesktopFolder Location Calendars CalendarsFullAccess Reminders RemindersFullAccess LocalNetwork; do
+  key="NS${purpose}UsageDescription"
+  value=$(plutil -extract "$key" raw -expect string "$app/Contents/Info.plist")
+  [[ "$value" =~ [^[:space:]] ]] || { echo "Missing $key" >&2; exit 1; }
+done
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 ditto -c -k --norsrc --keepParent "$app" "$build/Codex-Prism-Mac.zip"

@@ -1,3 +1,4 @@
+/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only
  * One passive view of the current turn. No click handlers on the app's
  * controls, no reading messages, no simulated sends or approvals. */
@@ -80,7 +81,8 @@ function mountTaskFeedback() {
   }
   function tick(){
     const secs=Math.max(0,Math.floor((performance.now()-started)/1000));
-    if(clock)clock.textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+    const value=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+    if(clock && clock.textContent!==value)clock.textContent=value;
   }
   function updateIsland(state) {
     if(!config.taskIsland || !pane || doc.hidden || state.phase==='idle'){
@@ -153,7 +155,7 @@ function mountTaskFeedback() {
       lastPhase=phase;
     }
     if(!config.taskFlow||!moving())stopFlow();
-    mascot.apply(box,phase,state.activity,!!demo);
+    mascot.apply(box,phase,state.activity,!!demo,live.lastPromptTurn);
     updateIsland(state);
   }
   let demoTimer;
