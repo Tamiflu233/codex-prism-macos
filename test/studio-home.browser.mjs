@@ -373,3 +373,49 @@ test('Lightweight switches reuse the same pet canvases across mounted threads',a
       initialCanvas.closest('[data-composer-placement]').dataset.appShellActivePage==='true'));
   }
 });
+
+test('706 visible cached threads keep bottom and history offsets through sidebar scroll',async t=>{
+ const p=await fixture(t,{placement:'thread',settings:{performanceMode:true,motionLevel:'smooth',taskIsland:true,longChat:true,mascot:{enabled:true}}});
+ await p.waitForSelector('#codex-prism-mascot-host canvas',{state:'attached'});
+ await p.evaluate(()=>{
+  const nav=document.createElement('nav');
+  nav.dataset.appActionSidebarScroll='';
+  nav.style.cssText='position:absolute;height:120px;overflow:auto';
+  nav.innerHTML='<div style="height:20000px;width:40px"></div>';
+  document.querySelector('#root').prepend(nav);
+  const main=document.querySelector('main');
+  const first=document.querySelector('[data-composer-placement]');
+  window.pet=document.querySelector('#codex-prism-mascot-host canvas');
+  for(let i=0;i<2;i++){
+   const page=document.createElement('div');page.dataset.appShellActivePage=String(!i);
+   page.style.cssText='position:absolute;top:10px;width:720px;left:'+(i?'-2000px':'0');
+   const timeline=document.createElement('div');timeline.dataset.appActionTimelineScroll='';
+   timeline.style.cssText='height:420px;overflow:auto';
+   timeline.innerHTML='<div data-turn-transcript style="height:100px">test</div>'.repeat(80);
+   page.append(timeline);
+   const el=i?first.cloneNode(true):first;
+   if(i){el.querySelector('#codex-prism-mascot-host')?.remove();el.querySelector('#send').dataset.stopResponse='';}
+   page.append(el);main.append(page);
+   timeline.scrollTop=i?1070:timeline.scrollHeight;
+  }
+ });
+ await paintFrames(p);
+ for(let i=0;i<6;i++){
+  await p.evaluate(()=>{
+   for(const n of document.querySelectorAll('[data-app-shell-active-page]')){
+    const on=n.dataset.appShellActivePage==='false';n.dataset.appShellActivePage=String(on);n.style.left=on?'0':'-2000px';
+   }
+   const nav=document.querySelector('nav');
+   nav.scrollTop+=20;
+   window.spin=setInterval(()=>{nav.scrollTop+=20},12);
+  });
+  await p.waitForTimeout(100);
+  const result=await p.evaluate(()=>{
+    clearInterval(spin);
+    const rail=document.querySelector('[data-app-shell-active-page=true] [data-app-action-timeline-scroll]');
+    return [!!pet.closest('[data-app-shell-active-page=true]'),document.querySelector('#codex-prism-task-island')?.dataset.phase||'idle',rail.scrollTop,rail.scrollHeight-rail.clientHeight];
+  });
+  assert.ok(result[3]>1070);
+  assert.deepEqual(result.slice(0,3),[true,i%2?'idle':'working',i%2?result[3]:1070]);
+ }
+});
