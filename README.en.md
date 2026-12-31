@@ -1,30 +1,32 @@
-# Codex Prism for macOS · Studio 707
+# Codex Prism for macOS · Studio 708
 
 An unofficial launcher for the ChatGPT / Codex desktop client on Apple Silicon. Customize themes, wallpapers, pixel companions, code reading and usage indicators without changing the installed client bundle.
 
-[**Download the installer**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.7/Codex-Prism-Manager-707.zip) · [Releases](https://github.com/Tamiflu233/codex-prism-macos/releases) · [Checksums](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.7/SHA256SUMS.txt) · [Report a problem](https://github.com/Tamiflu233/codex-prism-macos/issues) · [中文](README.md)
+[**Download the installer**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.8/Codex-Prism-Manager-708.zip) · [Releases](https://github.com/Tamiflu233/codex-prism-macos/releases) · [Checksums](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.8/SHA256SUMS.txt) · [Report a problem](https://github.com/Tamiflu233/codex-prism-macos/issues) · [中文](README.md)
 
 ![Light theme and activity calendar with simulated data](docs/studio/home-light.png)
 
-Studio 707 adds slow, theme-colored light to the four classic palettes. It pauses during typing and scrolling and when the window loses focus. Toggle **Classic background motion** under **Appearance → Theme gallery → Classic palettes**. Switching between mounted conversations can reuse the horizon and pixel companions without rereading unchanged code blocks. Returning to New Chat can show the last same-day activity grid while it refreshes, with a 15-minute limit.
+Studio 708 includes a new activity dashboard with Overview, Daily and Account views. Switching views reuses the current calendar and makes no additional requests. On supported New Chat layouts, device and project controls now sit above the editor with room for pets.
+
+Studio 707 introduced slow, theme-colored light to the four classic palettes. It pauses during typing and scrolling and when the window loses focus. Toggle **Classic background motion** under **Appearance → Theme gallery → Classic palettes**. Switching between mounted conversations can reuse the horizon and pixel companions without rereading unchanged code blocks. Returning to New Chat can show the last same-day activity grid while it refreshes, with a 15-minute limit.
 
 ## Install
 
 You need an Apple Silicon Mac running macOS 13 or later, [Node.js 22+](https://nodejs.org/) and a compatible official client in `/Applications` or `~/Applications`. The installer and many controls use Chinese. The apps are ad hoc signed and have no Apple notarization. macOS may block them on first launch. Check the download against the release checksums or review and build the source yourself.
 
-1. Extract **Codex-Prism-Manager-707.zip**, open **Codex Prism Manager.app** and choose **安装**. The manager includes the full app.
+1. Extract **Codex-Prism-Manager-708.zip**, open **Codex Prism Manager.app** and choose **安装**. The manager includes the full app.
 2. Save your work, wait for active tasks to finish, quit the official client with **⌘Q** and open `~/Applications/Codex Prism.app`.
-3. Press **⌥⇧P** to open the panel. Look for **Studio 707** under **系统**. To return to the native interface, quit and launch the official client directly.
+3. Press **⌥⇧P** to open the panel. Look for **Studio 708** under **系统**. To return to the native interface, quit and launch the official client directly.
 
 The manager supports reinstallation, restoring one previous valid build and uninstalling. Uninstalling leaves preferences, wallpapers and backups intact. Use this repository’s releases for Studio upgrades. The in-app update check and sponsorship links still refer to the upstream Mac project.
 
 ## What runs locally
 
-The launcher loads interface scripts through a local process pipe. Client updates can change the layout and break features. Settings live in `~/.codex-prism`. The new-chat heatmap requests daily totals via the bundled Codex CLI using its signed-in account. It does not scan local conversation files. Turn off **外观 → 新聊天 → 活动热力图** to disable these requests. Studio 707 keeps the heatmap out of Dot and anchors companions to the composer.
+The launcher loads interface scripts through a local process pipe. Client updates can change the layout and break features. Settings live in `~/.codex-prism`. The new-chat heatmap requests daily totals via the bundled Codex CLI using its signed-in account. It does not scan local conversation files. Turn off **外观 → 新聊天 → 活动热力图** to disable these requests. Studio 708 keeps the heatmap out of Dot and anchors companions to the composer.
 
 ## Build
 
-Download the [matching source](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.7/Codex-Prism-Mac-Studio-707-source.zip) or check out `v0.7.7`. With Node.js and the Xcode Command Line Tools installed, run these commands in the project root.
+Download the [matching source](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.8/Codex-Prism-Mac-Studio-708-source.zip) or check out `v0.7.8`. With Node.js and the Xcode Command Line Tools installed, run these commands in the project root.
 
 ```sh
 npm test

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Local Studio build 707 · Modified 2026-12-31 -->
+<!-- Local Studio build 708 · Modified 2026-12-31 -->
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Codex Prism</string>
 <key>CFBundleDisplayName</key><string>Codex Prism</string>
@@ -9,7 +9,7 @@
 <key>CFBundleIdentifier</key><string>local.codexprism.mac.launcher</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>0.3.6</string>
-<key>CFBundleVersion</key><string>707</string>
+<key>CFBundleVersion</key><string>708</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSMicrophoneUsageDescription</key><string>通过 Codex Prism 启动的 ChatGPT / Codex 需要使用麦克风进行语音转写、语音对话和会议录音。</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>ChatGPT / Codex 使用语音识别将你说的话转成文字。</string>

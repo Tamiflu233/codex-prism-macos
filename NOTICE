@@ -221,6 +221,12 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 708 · Modified 2026-12-31
+Corresponding source: Codex-Prism-Mac-Studio-708-source.zip
+Activity dashboard layout inspired by RMvdesi's Obsidian Prism. Local
+implementation includes overview, daily and account views, home selector
+placement, pet clearance, previews and offline tests. GPL-3.0-only.
+
 Independent Codex Prism macOS Studio build 707 · Modified 2026-12-31
 Corresponding source: Codex-Prism-Mac-Studio-707-source.zip
 Classic palette motion inspired by RMvdesi's Obsidian Prism conversation

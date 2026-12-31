@@ -1,3 +1,4 @@
+/* Mac Studio 708 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Mac Studio 705 · 2026-12-22 · GPL-3.0-only
@@ -9,14 +10,14 @@ function studioDotComposer(box) {
   return !!box?.closest('.messaging-root,.messaging-embedded,.conversation-footer,.composer-wrap,[data-codex-window-type="dot" i]');
 }
 function mountStudioHome(rescan) {
-  let editor, blocked=false;
+  let editor, toolbar, blocked=false;
   // Observe only the current home candidate's ancestor chain. No global
   // class observer and no sidebar or transcript scans during typing.
   const routeChanges=new MutationObserver(()=>{
     const next=studioDotComposer(editor);
     if(!editor || next===blocked)return;
     blocked=next;
-    if(blocked)unmount();
+    if(blocked){markToolbar(null);unmount();}
     rescan();
   });
   function track(box) {
@@ -42,7 +43,7 @@ function mountStudioHome(rescan) {
   // One window, one calendar. Only a successful same-day snapshot can
   // bridge a refresh. Never store account data on disk or in another tab.
   const freshMs=120000, previewMs=900000;
-  let painted=null, stamp;
+  let painted=null, stamp, view='overview', offset=0;
   function reusable(){
     if(!latest)return false;
     const age=Date.now()-receivedAt;
@@ -62,7 +63,14 @@ function mountStudioHome(rescan) {
     deadline=0;
     pending=0;
   }
+  function markToolbar(next) {
+    if(toolbar===next)return;
+    toolbar?.removeAttribute('data-cp-home-placement');
+    toolbar=next;
+    toolbar?.setAttribute('data-cp-home-placement','');
+  }
   function clear() {
+    markToolbar(null);
     track(null);
     unmount();
   }
@@ -148,6 +156,57 @@ function mountStudioHome(rescan) {
     grid.append(field);
     painted={span,end:series.end,language,entries,field};
   }
+  // Only the six visible cards change when switching views. The calendar,
+  // its keyboard focus, and the usage request stay independent of the tabs.
+  function metricsView(){
+    const values=panel.querySelector('.cp-totals');
+    const account=latest?.summary;
+    const info=panel.querySelector('.cp-home-info');
+    const show=series.reported || status==='loading'?view:'account';
+    panel.dataset.view=show;
+    for(const b of panel.querySelectorAll('[data-view-key]')){
+      b.setAttribute('aria-pressed',String(b.dataset.viewKey===show));
+      b.disabled=!series.reported;
+    }
+    const paging=panel.querySelector('.cp-home-paging');
+    paging.hidden=show!=='daily';
+    let metrics;
+    if(show==='daily' && series.reported){
+      // End-aligned, newest first. Skip the null week padding in O(1).
+      const start=series.cells.findIndex(Boolean);
+      const count=Math.min(span-offset,6);
+      const end=start+span-offset;
+      metrics=series.cells.slice(end-count,end).reverse().map(day=>[day.date.slice(5).replace('-','/'),day.tokens]);
+      info.textContent=text('每日 Token','Daily tokens')+' · '+(offset+1)+'–'+(offset+count)+' / '+span;
+      paging.firstChild.disabled=offset+count>=span;
+      paging.lastChild.disabled=offset===0;
+    }else if(show==='account'){
+      metrics=[
+        [text('账户累计 Token','Lifetime tokens'),account?.lifetimeTokens],
+        [text('单日峰值','Peak day'),account?.peakDailyTokens],
+        [text('当前连续天数','Current streak'),account?.currentStreakDays],
+        [text('最长连续天数','Best streak'),account?.longestStreakDays]
+      ];
+      info.textContent=text('CLI 账户 · 全部时间','CLI account · All time');
+    }else{
+      metrics=[
+        [text('区间 Token','Period tokens'),series.total],
+        [text('今日 Token','Today'),series.today],
+        [text('单日峰值','Peak day'),series.peak],
+        [text('活跃天数','Active days'),series.active],
+        [text('日均 Token','Daily average'),!series.reported || series.total===null?null:Math.round(series.total/series.reported)],
+        [text('已报告天数','Reported days'),series.reported]
+      ];
+      info.textContent=text('日均按已报告天数计算','Average over reported days');
+    }
+    values.hidden=status==='error' || (!series.reported && status!=='loading' && !metrics.some(([,n])=>Number.isSafeInteger(n)));
+    values.replaceChildren(...metrics.map(([label,n])=>{
+      const v=el('strong','',compact(n));
+      if(Number.isSafeInteger(n))v.title=number.format(n);
+      else v.title=text('未报告','Not reported');
+      return el('div','',el('span','',label),v);
+    }));
+  }
   function render() {
     if(!panel)return;
     series=latest?studioDays(latest,span):{reported:0};
@@ -157,30 +216,13 @@ function mountStudioHome(rescan) {
     panel.setAttribute('aria-busy',String(!!pending));
     for(const b of period.children)b.setAttribute('aria-pressed',String(Number(b.dataset.span)===span));
     panel.querySelector('[data-refresh]').disabled=!!pending;
-    const values=panel.querySelector('.cp-totals');
     const mini=panel.querySelector('.cp-mini');
     const note=panel.querySelector('.cp-home-note');
-    const summary=latest?.summary;
     const stale=state==='refreshing' || state==='stale';
     const time=stale?new Date(receivedAt).toTimeString().slice(0,5):'';
     stamp.textContent=stale ? (state==='refreshing'?text('更新中','Updating'):text('刷新失败','Failed'))+' · '+time :
       text('活动热力图','Activity');
-    const metrics=[
-      [text('区间 Token','Period tokens'),series.total],
-      [text('活跃天数','Active days'),series.active],
-      [text('今日 Token','Today'),series.today],
-      [text('最长连续','Best streak'),summary?.longestStreakDays]
-    ];
-    if(!series.reported){
-      metrics[0]=[text('账户累计','Lifetime'),summary?.lifetimeTokens];
-      metrics[1]=[text('单日峰值','Peak day'),summary?.peakDailyTokens];
-      metrics[2]=[text('当前连续','Current streak'),summary?.currentStreakDays];
-    }
-    values.replaceChildren(...metrics.map(([label,n])=>{
-      const v=el('strong','',compact(n));
-      if(Number.isSafeInteger(n))v.title=number.format(n);
-      return el('div','',el('span','',label),v);
-    }));
+    metricsView();
     const message=state==='loading'?text('正在读取每日用量…','Loading daily usage…'):
       state==='error'?text('暂时无法读取用量。请检查 Codex CLI 登录后刷新。','Usage unavailable. Check the Codex CLI sign-in and refresh.'):
       state==='empty'?text('这段时间没有每日用量数据','No daily usage reported for this period'):'';
@@ -190,7 +232,6 @@ function mountStudioHome(rescan) {
     // Reserve the final grid height during the first read. Otherwise the
     // focused editor would move underneath a pointer as the result arrives.
     const waiting=state==='loading';
-    values.hidden=state==='error'||(state==='empty'&&!metrics.some(([,v])=>Number.isSafeInteger(v)));
     grid.hidden=!series.reported && !waiting;
     panel.querySelector('.cp-home-foot').hidden=!series.reported && !waiting;
     days();
@@ -240,14 +281,25 @@ function mountStudioHome(rescan) {
     const heading=el('strong','cp-activity-title',icon('motion',17),stamp);
     period=el('div','cp-home-period');
     for(const [i,label] of [text('26 周','26w'),text('30 天','30d'),text('7 天','7d')].entries()){
-      const b=button('',label,()=>{if(span!==ranges[i]){span=ranges[i];render();}});
+      const b=button('',label,()=>{if(span!==ranges[i]){span=ranges[i];offset=0;render();}});
       b.dataset.span=ranges[i];period.append(b);
     }
     const reload=button('cp-home-action',text('刷新用量','Refresh usage'),load,icon('reload',15));
     reload.dataset.refresh='';reload.title=text('刷新本机 Codex CLI 账户用量','Refresh local Codex CLI account usage');
     const fold=button('cp-home-action','',()=>{folded=!folded;setFold();},icon('arrow',13));
     fold.dataset.fold='';
-    const top=el('div','cp-home-head',heading,el('span','cp-mini'),period,reload,fold);
+    const tabs=el('div','cp-home-tabs');
+    for(const [key,label] of [['overview',text('总览','Overview')],['daily',text('每日明细','Daily')],['account',text('账户','Account')]]){
+      const b=button('',label,()=>{
+        if(view!==key){view=key;offset=0;metricsView();}
+      });
+      b.dataset.viewKey=key;tabs.append(b);
+    }
+    const paging=el('div','cp-home-paging',
+      button('',text('更早的日期','Earlier dates'),()=>{offset+=6;metricsView();},'‹'),
+      button('',text('更新的日期','Later dates'),()=>{offset=Math.max(0,offset-6);metricsView();},'›'));
+    const top=el('div','cp-home-head',tabs,heading,el('span','cp-mini'),reload,fold);
+    const line=el('div','cp-home-tools',period,el('span','cp-home-info'),paging);
     detail=el('span','cp-day-detail');
     const legend=el('div','cp-key',text('少','Less'),...[0,1,2,3,4,5].map(n=>{
       const dot=el('i');dot.dataset.level=n;return dot;
@@ -255,7 +307,7 @@ function mountStudioHome(rescan) {
     grid??=el('div','cp-home-grid');
     const note=el('div','cp-home-note');
     note.setAttribute('role','status');
-    panel=el('section','',top,el('div','cp-home-body',el('div','cp-totals'),grid,note,
+    panel=el('section','',top,line,el('div','cp-home-body',el('div','cp-totals'),grid,note,
       el('div','cp-home-foot',detail,legend)));
     panel.id='codex-prism-activity';
     panel.setAttribute('aria-label',title);
@@ -285,14 +337,15 @@ function mountStudioHome(rescan) {
     return null;
   }
   function sync(box,pane) {
-    const place=config.enabled && config.homeActivity && pane && placement(box);
+    const place=config.enabled && pane && placement(box);
     if(!place){
-      if(editor || panel || latest && (!config.enabled || !config.homeActivity))clear();
+      if(editor || panel || toolbar || latest && (!config.enabled || !config.homeActivity))clear();
       return;
     }
     track(box);
-    if(studioDotComposer(box)){
-      if(panel)unmount();
+    markToolbar(studioDotComposer(box)?null:place);
+    if(!toolbar || !config.homeActivity){
+      if(panel || latest && !config.homeActivity)unmount();
       return;
     }
     if(doc.hidden)return;
@@ -322,17 +375,19 @@ function mountStudioHome(rescan) {
       -(config.mascot.enabled?36:0);
     const w=Math.floor(width/scale);
     if(panel.style.getPropertyValue('--home-w')!==w+'px')panel.style.setProperty('--home-w',w+'px');
-    panel.toggleAttribute('data-short',space<490);
-    panel.toggleAttribute('data-tiny',space<280);
+    panel.toggleAttribute('data-dense',space<590);
+    panel.toggleAttribute('data-short',space<500);
+    panel.toggleAttribute('data-tiny',space<340);
     panel.toggleAttribute('hidden',space<(w<400?254:224));
     panel.toggleAttribute('data-pets',config.mascot.enabled);
+    panel.toggleAttribute('data-wide-rail',w>=675 && !!target.querySelector('[data-composer-utility-rail] [data-composer-navigation-target]'));
     if(refresh && !pending && (!latest || status!=='ready' || Date.now()-receivedAt>=freshMs))load();
     else if(!panel.dataset.state)render();
   }
   listen(win,'message',e=>{
     if(e.source!==win || e.origin!==win.location.origin || e.data?.type!=='mcp-notification' ||
        e.data.method!=='account/updated')return;
-    latest=null;receivedAt=0;clear();
+    view='overview';offset=0;latest=null;receivedAt=0;clear();
     if(!doc.hidden && config.homeActivity)rescan();
   });
   return {sync,clear,wasRemoved:nodes=>!!panel && [...nodes].includes(panel)};

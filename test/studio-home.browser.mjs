@@ -55,8 +55,8 @@ const host=`<!doctype html><html lang="zh-CN" data-theme="dark">
       </div></div>
       <div data-composer-utility-rail data-composer-rail-placement="below">
         <div data-responsive-home-utility-bar><div data-composer-utility-bar-scroll-area>
-          <button data-composer-navigation-target="environment">此计算机 ﹀</button>
-          <button id="project" data-composer-navigation-target="project">选择项目 ﹀</button>
+          <button data-composer-navigation-target="environment"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 4h14v10H3zM6 17h8M10 14v3"/></svg><span data-composer-dropdown-foreground="tertiary">此计算机</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4l4 4 4-4"/></svg></button>
+          <button id="project" data-composer-navigation-target="project"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 5h6l2 2h8v10H2z"/></svg><span data-composer-dropdown-foreground="tertiary">选择项目</span><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4l4 4 4-4"/></svg></button>
         </div></div>
       </div>
     </div>
@@ -571,4 +571,81 @@ test('Activity never carries a prior calendar day or disabled snapshot into a ne
   await p.evaluate(()=>{sync({homeActivity:false});sync({homeActivity:true});});
   await p.waitForFunction(()=>requests.length===3);
   assert.equal(await p.locator(card+' .cp-day').count(),0);
+});
+
+// Studio 708 · 2026-12-31 · GPL-3.0-only
+test('Dashboard switches only the metric cards, paginates days and preserves the 182-day grid',async t=>{
+  const p=await fixture(t,{mode:'small'});
+  await layout(p);
+  const panel=p.locator(ready);
+  const tab=k=>panel.locator('[data-view-key="'+k+'"]');
+  const values=()=>panel.locator('.cp-totals strong').allTextContents();
+  const editor=await p.locator(composer).boundingBox();
+  await p.evaluate(()=>window.originalGrid=[...document.querySelectorAll('.cp-day')]);
+  assert.deepEqual(await values(),['602','123','305','4','120','5']);
+  await tab('daily').click();
+  assert.deepEqual(await values(),['123','106','0','—','—','—']);
+  const prev=panel.locator('.cp-home-paging button').first();
+  const next=panel.locator('.cp-home-paging button').last();
+  assert.ok(await next.isDisabled());
+  await prev.click();
+  assert.deepEqual(await values(),['—','—','68','—','—','—']);
+  await next.click();
+  await tab('account').click();
+  assert.deepEqual(await values(),['965','305','2','6']);
+  await picture(p,'home-account');
+  await tab('overview').click();
+  assert.deepEqual(await p.locator(composer).boundingBox(),editor);
+  assert.ok(await p.evaluate(()=>originalGrid.length===182 && originalGrid.every(n=>n.isConnected)));
+  await panel.locator('[data-span="7"]').click();
+  await tab('daily').click();
+  await prev.click();
+  assert.deepEqual(await values(),['—']);
+  assert.ok(await prev.isDisabled());
+  await panel.locator('[data-span="30"]').click();
+  assert.ok(await next.isDisabled());
+  await picture(p,'home-daily');
+  assert.equal(await p.evaluate(()=>requests.length),1);
+});
+
+test('Home device and project buttons stay above the editor, clear of pets and clickable at different zooms',async t=>{
+  const p=await fixture(t,{settings:{mascot:{enabled:true,group:'quad'},darkPalette:'warm'}});
+  await layout(p);
+  await p.evaluate(()=>{
+    window.hits=[];
+    document.querySelectorAll('[data-composer-navigation-target]').forEach(b=>b.onclick=()=>hits.push(b.dataset.composerNavigationTarget));
+  });
+  const rail=p.locator('[data-composer-utility-rail]');
+  const device=p.locator('[data-composer-navigation-target="environment"]');
+  const project=p.locator('#project');
+  const verify=async()=>{
+    await paintFrames(p);await paintFrames(p);
+    const [a,b,d,e]=await Promise.all([device.boundingBox(),project.boundingBox(),rail.boundingBox(),p.locator(composer).boundingBox()]);
+    assert.ok(a.width>25 && b.width>25 && a.x+a.width<=b.x+1 && b.x+b.width<=d.x+d.width+1,JSON.stringify({a,b,d}));
+    assert.ok(Math.max(a.y+a.height,b.y+b.height)<=e.y && Math.abs(d.width-e.width)<=1,JSON.stringify({a,b,d,e}));
+    assert.equal(await rail.evaluate(n=>getComputedStyle(n).backgroundImage),'none');
+    assert.equal(await project.evaluate(n=>getComputedStyle(n).borderRadius),'99px');
+    if(p.viewportSize().width===960){
+      const stage=await p.locator('#codex-prism-mascot-host').boundingBox();
+      assert.ok(Math.abs(stage.y+stage.height-e.y-9)<=2,JSON.stringify({stage,e}));
+    }
+    await device.click({timeout:1500});await project.click({timeout:1500});
+    assert.deepEqual(await p.evaluate(()=>hits.slice(-2)),['environment','project']);
+    assert.equal(await p.locator('#codex-prism-mascot-host').count(),1);
+  };
+  await verify();
+  await picture(p,'home-warm');
+  await p.locator('#project span').evaluate(n=>n.textContent='Long project 开发项目 '.repeat(8));
+  for(const [width,height,zoom] of [[480,820,1],[375,770,1.15],[680,820,.85],[960,860,1]]){
+    await p.setViewportSize({width,height});
+    await p.evaluate(z=>document.documentElement.style.zoom=z,zoom);
+    await verify();
+  }
+  await p.evaluate(()=>sync({homeActivity:false}));
+  await verify();
+  assert.equal(await p.locator(card).count(),0);
+  await p.evaluate(()=>document.querySelector('[data-codex-composer-root]').append(document.querySelector('[data-composer-utility-rail]')));
+  await verify();
+  await p.evaluate(()=>route('thread'));await paintFrames(p);
+  assert.equal(await p.locator('[data-cp-home-placement]').count(),0);
 });

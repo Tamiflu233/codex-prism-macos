@@ -2474,14 +2474,15 @@ test('new chat utility bar follows palette and focus without changing the native
     return {face:css('.mock-rail').backgroundImage,inside:css('[data-responsive-home-utility-bar]').backgroundImage,
       icon:css('#device svg').color,text:css('#device').color,project:css('#project').backgroundColor};
   });
+  // Studio 708 · verify the active home layout after route reconciliation.
+  await page.locator('#codex-prism-activity[data-state]').waitFor({state:'attached'});
   const start=await state();
-  assert.match(start.face,/gradient/);
+  assert.equal(start.face,'none');
   assert.equal(start.inside,'none');
+  assert.notEqual(start.project,'rgba(0, 0, 0, 0)');
+  assert.equal(await project.evaluate(n=>getComputedStyle(n).borderRadius),'99px');
   assert.equal(await page.locator('#other-project').evaluate(n=>getComputedStyle(n).backgroundImage),'none');
   assert.notEqual(start.icon,start.text);
-  // Studio 707 · 2026-12-31 · sample the baseline after the dynamically
-  // inserted home surface has reserved the calendar's space.
-  await page.locator('#codex-prism-activity[data-state]').waitFor({state:'attached'});
   const dims=await project.boundingBox();
   await project.hover();
   await page.waitForTimeout(260);
@@ -2493,7 +2494,7 @@ test('new chat utility bar follows palette and focus without changing the native
   assert.deepEqual(await project.boundingBox(),dims);
   await hostPatch(page,{themeMode:'light',accent:'iris',performanceMode:true});
   const light=await state();
-  assert.notEqual(light.face,start.face);assert.notEqual(light.icon,start.icon);
+  assert.equal(light.face,'none');assert.notEqual(light.project,start.project);assert.notEqual(light.icon,start.icon);
   assert.equal(await bar.evaluate(b=>getComputedStyle(b).backdropFilter),'none');
   await page.setViewportSize({width:674,height:680});
   assert.ok(await project.isVisible());

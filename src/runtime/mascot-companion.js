@@ -1,4 +1,4 @@
-/* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
+/* Mac Studio 708 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
  * The stage is a sibling of the clipped editor, never part of its editable DOM. */
 const petKinds = Object.freeze(['cat','clawd','dragon','whale']);
@@ -32,7 +32,13 @@ function mountMascotCompanion() {
   // Observe only the current composer rails and the last turn. Never measure
   // the shifted stage as the baseline, or repeated scans would move it twice.
   let scope,turn,field,prompt,rails=[],avoidFrame=0,dirty=false;
-  const obstacles='[data-composer-rail],[data-user-message-bubble]';
+  let leftReserve=8;
+  function reserve(value){
+    if(value===leftReserve)return;
+    leftReserve=value;
+    rig?.setState({leftReserveWidth:value});
+  }
+  const obstacles='[data-composer-rail],[data-user-message-bubble],[data-composer-utility-rail],[data-composer-navigation-target]';
   const sizes=new ResizeObserver(queueAvoid);
   const tree=new MutationObserver(records=>{
     for(const m of records){
@@ -46,7 +52,7 @@ function mountMascotCompanion() {
   });
   function stopAvoid(){
     sizes.disconnect();tree.disconnect();cancelAnimationFrame(avoidFrame);avoidFrame=0;
-    scope=turn=field=prompt=null;rails=[];dirty=false;
+    scope=turn=field=prompt=null;rails=[];dirty=false;leftReserve=8;
     if(stage){stage.style.removeProperty('margin-top');stage.removeAttribute('data-cp-no-room');}
   }
   listen(doc,'scroll',e=>{
@@ -60,38 +66,53 @@ function mountMascotCompanion() {
     if(!stage || !field?.isConnected || !scope)return;
     if(dirty){
       dirty=false;sizes.disconnect();
-      rails=[...scope.querySelectorAll('[data-composer-rail]:not([data-composer-rail-placement="below"])')];
+      const railSelector='[data-composer-rail]:not([data-composer-rail-placement="below"])';
+      rails=[...scope.querySelectorAll(railSelector)];
+      if(scope.hasAttribute('data-cp-home-placement')){
+        for(const rail of scope.querySelectorAll('[data-composer-utility-rail]')){
+          if(rail.matches('[data-composer-rail]'))rails=rails.filter(n=>n!==rail);
+          rails.push(rail.querySelector('[data-composer-utility-bar-scroll-area]') || rail);
+        }
+      }
       prompt=Array.from(turn?.querySelectorAll('[data-user-message-bubble]')||[]).at(-1);
       if(rails.length || prompt)for(const n of new Set([anchor,field,scope,...rails,prompt,turn]))
         if(n)sizes.observe(n,{box:'border-box'});
     }
     if(!rails.length && !prompt){
+      reserve(8);
       stage.style.removeProperty('margin-top');stage.removeAttribute('data-cp-no-room');return;
     }
     const z=stage.currentCSSZoom || 1;
     const box=field.getBoundingClientRect();
-    let top=box.top;
+    let top=box.top, reserveLeft=8;
     // Check the bottommost obstacle first, then any prompt immediately above.
     const rects=[...rails,prompt].filter(n=>n?.isConnected && !inactiveSurface(n) &&
-      n.checkVisibility({visibilityProperty:true})).map(n=>n.getBoundingClientRect())
-      .sort((a,b)=>b.bottom-a.bottom);
-    for(const r of rects){
+      n.checkVisibility({visibilityProperty:true})).map(n=>({node:n,r:n.getBoundingClientRect()}))
+      .sort((a,b)=>b.r.bottom-a.r.bottom);
+    for(const {node,r} of rects){
+      if(scope.hasAttribute('data-cp-home-placement') && node.matches('[data-composer-utility-bar-scroll-area]') &&
+         r.width && r.top<box.top && box.right-r.right>=294*z){
+        // Leave the normal walk cycle on the rim, clear of the last chip.
+        reserveLeft=Math.max(reserveLeft,Math.ceil((r.right-box.left)/z)+14);
+        continue;
+      }
       if(r.width && r.height && r.right>box.left && r.left<box.right &&
          r.top<top && r.bottom>top-56*z)top=r.top-12*z;
     }
+    reserve(reserveLeft);
     const offset=Math.floor((top-anchor.getBoundingClientRect().top)/z)-anchor.clientTop+anchor.scrollTop;
     const value=offset?offset+'px':'';
     if(stage.style.marginTop!==value)stage.style.marginTop=value;
     stage.toggleAttribute('data-cp-no-room',top<box.top && top<78*z);
   }
   function trackAvoid(box,last){
-    const root=box.closest('[data-codex-composer-root],[data-thread-composer-backdrop],[data-thread-find-composer]') || anchor;
+    const root=box.closest('[data-cp-home-placement]') || box.closest('[data-codex-composer-root],[data-thread-composer-backdrop],[data-thread-find-composer]') || anchor;
     if(field===box && turn===last && scope===root){
       if(dirty || rails.length || prompt)queueAvoid();
       return;
     }
     stopAvoid();field=box;turn=last;scope=root;dirty=true;
-    const options={childList:true,subtree:true,attributeFilter:['data-composer-rail','data-composer-rail-placement','data-user-message-bubble']};
+    const options={childList:true,subtree:true,attributeFilter:['data-composer-rail','data-composer-utility-rail','data-composer-rail-placement','data-user-message-bubble']};
     tree.observe(root,options);
     if(turn)tree.observe(turn,options);
     queueAvoid();
@@ -224,7 +245,7 @@ function mountMascotCompanion() {
       lineup:pet.customTeam ? lineup : [],
       winterPets:pet.winterPets,
       reducedMotion: !moving(), winter: pet.winter, rightReserveWidth: 55, popoverRightWidth:avoidDock(),
-      leftReserveWidth: 8, sleepOnIdle, streaming: preview ? preview==='working' : !!station || live==='working', streamTier:3, workbench:preview?'':station,
+      leftReserveWidth:leftReserve, sleepOnIdle, streaming: preview ? preview==='working' : !!station || live==='working', streamTier:3, workbench:preview?'':station,
     };
     if (!rig) {
       rig = mascotRig.mountDualMascotStage(stage, state);
