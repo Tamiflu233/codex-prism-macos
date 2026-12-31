@@ -224,6 +224,10 @@ const flowState=p=>p.locator(flow).evaluate(n=>['::before','::after'].map(part=>
   const css=getComputedStyle(n,part);
   return [css.animationName,css.animationPlayState,css.transform];
 }));
+const dotsState=p=>p.locator('.cp-halftone').evaluate(el=>['::before','::after'].map(part=>{
+  const style=getComputedStyle(el,part);
+  return [style.animationName,style.animationPlayState,style.transform];
+}));
 const flowFrames=p=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
 test('Classic colors drift over the sleeping horizon, keep their palette and preserve input geometry',async t=>{
   const p=await pageFor(t,{darkPalette:'warm',accent:'follow',ripple:'off',liquidGlass:false,onDemand:true});
@@ -237,6 +241,7 @@ test('Classic colors drift over the sleeping horizon, keep their palette and pre
     await flowFrames(p);
     const state=await flowState(p);
     assert.deepEqual(state.map(x=>x.slice(0,2)),[['cp-ebb','running'],['cp-tide','running']]);
+    assert.deepEqual((await dotsState(p)).map(x=>x.slice(0,2)),[['cp-dot-wave','running'],['cp-dot-return','running']]);
     seen.add(await p.locator(flow).evaluate(n=>getComputedStyle(n,'::after').backgroundImage));
     await p.waitForTimeout(200);
     assert.notDeepEqual(await flowState(p),state);
@@ -260,9 +265,21 @@ test('Classic colors drift over the sleeping horizon, keep their palette and pre
     }
   });
   await p.waitForTimeout(5300);
+  // Isolate the dots after the idle timeout. Neither glow nor the horizon
+  // canvas can account for a visible change between the sampled frames.
+  await p.addStyleTag({content:`
+    main section,.cp-atmosphere canvas{visibility:hidden!important}
+    .cp-atmosphere::before,.cp-atmosphere::after{background:none!important}
+  `});
+  const frame=()=>p.screenshot({clip:{x:90,y:635,width:345,height:145}});
+  const dots=await dotsState(p), first=await frame();
   const idle=await flowState(p);
   await p.waitForTimeout(450);
   assert.notDeepEqual(await flowState(p),idle);
+  const next=await dotsState(p);
+  dots.forEach((d,i)=>assert.notEqual(d[2],next[i][2]));
+  const second=await frame();
+  assert.ok(!first.equals(second),'isolated dot texture is stationary');
   assert.equal(await p.evaluate(()=>repaints),0);
   assert.deepEqual(await draft.boundingBox(),box);
 });
@@ -273,6 +290,7 @@ test('Classic motion pauses on composition, scroll, blur and hiding and respects
   const expect=async state=>{
     await p.waitForFunction(state=>getComputedStyle(document.querySelector('.cp-atmosphere'),'::before').animationPlayState===state,state);
     assert.deepEqual((await flowState(p)).map(x=>x[1]),[state,state]);
+    assert.deepEqual((await dotsState(p)).map(x=>x[1]),[state,state]);
   };
   await editor.focus();await editor.dispatchEvent('compositionstart');await expect('paused');
   await editor.dispatchEvent('compositionend');await expect('running');
@@ -294,6 +312,7 @@ test('Classic motion pauses on composition, scroll, blur and hiding and respects
       {classicFlow:false},{darkPalette:'fjord-dark'},{darkPalette:'host'},{wallpaper:{enabled:true,scene:'ember'}}]){
     await p.evaluate(cfg=>sync(cfg),cfg);
     assert.equal((await flowState(p))[0][0],'none',JSON.stringify(cfg));
+    assert.equal(await p.locator('.cp-halftone').count(),0,JSON.stringify(cfg));
   }
   await p.evaluate(()=>sync({}));
   await p.emulateMedia({reducedMotion:'reduce'});

@@ -1,3 +1,4 @@
+/* Mac Studio 709 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 708 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
  * The stage is a sibling of the clipped editor, never part of its editable DOM. */
@@ -33,6 +34,10 @@ function mountMascotCompanion() {
   // the shifted stage as the baseline, or repeated scans would move it twice.
   let scope,turn,field,prompt,rails=[],avoidFrame=0,dirty=false;
   let leftReserve=8;
+  const chipSelector='button,[role="button"],[class*="ComposerUtilityBarStaticLabel-"]';
+  const utility='[data-composer-utility-rail]';
+  const excluded='[role="menu"],[role="listbox"],[role="dialog"],[role="tooltip"]';
+  const chips=new Set();
   function reserve(value){
     if(value===leftReserve)return;
     leftReserve=value;
@@ -44,7 +49,8 @@ function mountMascotCompanion() {
     for(const m of records){
       if(m.type==='childList' && m.addedNodes.length<=1 && m.removedNodes.length<=1 &&
          m.addedNodes[0]?.nodeType!==1 && m.removedNodes[0]?.nodeType!==1)continue;
-      if(m.type==='attributes' || [...m.addedNodes,...m.removedNodes].some(n=>
+      if(m.type==='attributes' || (m.target.closest?.(utility) && [...m.addedNodes,...m.removedNodes].some(n=>
+          n.nodeType===1 && (n.matches(chipSelector) || n.querySelector(chipSelector)))) || [...m.addedNodes,...m.removedNodes].some(n=>
           n.nodeType===1 && (n.matches(obstacles) || n.firstElementChild && n.querySelector(obstacles)))){
         dirty=true;queueAvoid();break;
       }
@@ -52,7 +58,8 @@ function mountMascotCompanion() {
   });
   function stopAvoid(){
     sizes.disconnect();tree.disconnect();cancelAnimationFrame(avoidFrame);avoidFrame=0;
-    scope=turn=field=prompt=null;rails=[];dirty=false;leftReserve=8;
+    if(scope?.hasAttribute('data-cp-home-placement'))doc.getElementById('codex-prism-activity')?.removeAttribute('data-pet-row');
+    scope=turn=field=prompt=null;rails=[];chips.clear();dirty=false;leftReserve=8;
     if(stage){stage.style.removeProperty('margin-top');stage.removeAttribute('data-cp-no-room');}
   }
   listen(doc,'scroll',e=>{
@@ -68,17 +75,34 @@ function mountMascotCompanion() {
       dirty=false;sizes.disconnect();
       const railSelector='[data-composer-rail]:not([data-composer-rail-placement="below"])';
       rails=[...scope.querySelectorAll(railSelector)];
+      chips.clear();
       if(scope.hasAttribute('data-cp-home-placement')){
-        for(const rail of scope.querySelectorAll('[data-composer-utility-rail]')){
-          if(rail.matches('[data-composer-rail]'))rails=rails.filter(n=>n!==rail);
-          rails.push(rail.querySelector('[data-composer-utility-bar-scroll-area]') || rail);
+        // A responsive rail and its scroll viewport often both span the
+        // editor. Only the visible buttons occupy horizontal walking space.
+        const extra=[];
+        rails=rails.filter(n=>{
+          if(n.closest(utility))return false;
+          if(!n.querySelector(utility))return true;
+          for(const item of n.querySelectorAll('[data-composer-rail-item]')){
+            if(!item.closest(utility) && !item.querySelector(utility))extra.push(item);
+          }
+          return false;
+        });
+        rails.push(...extra);
+        for(const rail of scope.querySelectorAll(utility)){
+          for(const control of rail.querySelectorAll(chipSelector)){
+            if(!control.closest(excluded))chips.add(control);
+          }
         }
+        rails.push(...chips);
       }
       prompt=Array.from(turn?.querySelectorAll('[data-user-message-bubble]')||[]).at(-1);
       if(rails.length || prompt)for(const n of new Set([anchor,field,scope,...rails,prompt,turn]))
         if(n)sizes.observe(n,{box:'border-box'});
     }
+    const panel=scope.hasAttribute('data-cp-home-placement') && doc.getElementById('codex-prism-activity');
     if(!rails.length && !prompt){
+      if(panel)panel.removeAttribute('data-pet-row');
       reserve(8);
       stage.style.removeProperty('margin-top');stage.removeAttribute('data-cp-no-room');return;
     }
@@ -90,8 +114,7 @@ function mountMascotCompanion() {
       n.checkVisibility({visibilityProperty:true})).map(n=>({node:n,r:n.getBoundingClientRect()}))
       .sort((a,b)=>b.r.bottom-a.r.bottom);
     for(const {node,r} of rects){
-      if(scope.hasAttribute('data-cp-home-placement') && node.matches('[data-composer-utility-bar-scroll-area]') &&
-         r.width && r.top<box.top && box.right-r.right>=294*z){
+      if(chips.has(node) && r.width && r.height && r.top<box.top && box.right-r.right>=294*z){
         // Leave the normal walk cycle on the rim, clear of the last chip.
         reserveLeft=Math.max(reserveLeft,Math.ceil((r.right-box.left)/z)+14);
         continue;
@@ -99,7 +122,8 @@ function mountMascotCompanion() {
       if(r.width && r.height && r.right>box.left && r.left<box.right &&
          r.top<top && r.bottom>top-56*z)top=r.top-12*z;
     }
-    reserve(reserveLeft);
+    if(panel)panel.toggleAttribute('data-pet-row',top<box.top);
+    reserve(top<box.top?8:reserveLeft);
     const offset=Math.floor((top-anchor.getBoundingClientRect().top)/z)-anchor.clientTop+anchor.scrollTop;
     const value=offset?offset+'px':'';
     if(stage.style.marginTop!==value)stage.style.marginTop=value;

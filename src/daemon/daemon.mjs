@@ -1,3 +1,4 @@
+/* macOS · 2026-12-31 · independent window appearance checks · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism · daemon adapted for macOS private pipe, 2026-12-17 · GPL-3.0-only */
@@ -84,14 +85,15 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
     entry.pushedMediaKey = mKey;
   }
   async function broadcastState(cfg, { forceMedia = false, skipEntry = null } = {}) {
-    for (const entry of sessions.values()) {
-      if (entry === skipEntry || entry.session.closed || !entry.ready) continue;
+    // Keep each renderer's media queue ordered, without waiting on other windows.
+    await Promise.all(Array.from(sessions.values(),async entry=>{
+      if (entry === skipEntry || entry.session.closed || !entry.ready) return;
       try {
         await pushStateToSession(entry, cfg, forceMedia);
       } catch (err) {
         appendLog(`Broadcast sync warning: ${err?.message || err}`, homeDir);
       }
-    }
+    }));
   }
   // Trusted local request, fixed operation. Reply only to the originating
   // main window. Daily counts never enter settings, logs or other windows.
@@ -270,7 +272,9 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
     lastPoll = now;
     try {
       const pages = (await pipe.targets()).filter(isEligibleCodexTarget);
-      const ready = [];
+      // Deduplicate target IDs before starting work. Keep the update barrier
+      // and deterministic window order for install/rollback.
+      const targets=[...new Map(pages.map(page=>[page.targetId,page])).values()];
       let complete = true;
       if (failures) appendLog('Window discovery recovered',homeDir);
       failures = 0;
@@ -281,8 +285,8 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
           sessions.delete(id);
         }
       }
-      for (const {targetId,url} of pages) {
-        if (pipe.closed || signal?.aborted) break;
+      const ready=await Promise.all(targets.map(async ({targetId,url})=>{
+        if (pipe.closed || signal?.aborted) return;
         let entry = sessions.get(targetId);
         try {
           if (!entry) {
@@ -300,7 +304,7 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
           if (live === 'skip' || live === 'pending') {
             if (live === 'pending') complete=false;
             entry.ready=false;
-            continue;
+            return;
           }
           const cfg = readConfig(homeDir);
           if (!entry.ready || live !== entry.version || live !== compileRuntimeBundle(cfg,updater.ui).version) {
@@ -309,7 +313,7 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
           } else if (entry.pushedRevision !== computeConfigRev(cfg) || entry.pushedMediaKey !== currentMediaKey(cfg)) {
             await pushStateToSession(entry,cfg);
           }
-          ready.push(entry);
+          return entry;
         } catch (err) {
           complete = false;
           const retired = entry?.session?.closed;
@@ -318,9 +322,9 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
           sessions.delete(targetId);
           if (!pipe.closed && !retired) appendLog('Mount: '+err.message,homeDir);
         }
-      }
+      }));
       if (updater.pending) {
-        const entries = complete && !signal?.aborted ? ready : [];
+        const entries = complete && !signal?.aborted ? ready.filter(Boolean) : [];
         for (const item of entries) {
           item.reopen = await item.session.evaluate(`(() => {const h=document.getElementById('codex-prism-dock-host');return h?.dataset.dockOpen==='1' && h.shadowRoot?.querySelector('#prism-panel')?.dataset.activeTab==='system';})()`).catch(()=>false);
         }

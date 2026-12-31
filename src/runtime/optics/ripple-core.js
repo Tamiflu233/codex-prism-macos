@@ -1,3 +1,4 @@
+/* Studio 709 · 2026-12-31 · GPL-3.0-only · Allow independent compositor dots. */
 /* Obsidian Prism © 2026 RMvdesi · GPL-3.0-only · RMvdesi/obsidian-prism @ 7a8f205
  * Adapted for Codex Prism, 2026-12-14. Private renderer scope and Codex DOM bindings. */
 const rippleCore = (function (G) {
@@ -1522,7 +1523,7 @@ gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 precision mediump float;
 uniform highp vec2 uRes;
 uniform highp float uTime;
-uniform float uDpr,uDark,uIntensity,uPresence;
+uniform float uDpr,uDark,uIntensity,uPresence,uSeparateDots;
 uniform float uReach;
 uniform float uPrism;
 uniform float uSurge;
@@ -1710,7 +1711,7 @@ fd *= topFeather; dB *= topFeather;
 float dotMsk = cl((cv
 ? ss(.18, .44, fd) * (1. - ss(.74, .99, fd)) * (.88 * (.45 + .55 * fc)) * (.34 + .66 * ss(-.1, .24, -jut))
 : ss(.3, .55, fd) * (1. - ss(.7, .98, fd)) * .8 * ss(.12, .32, -jut)) + dB);
-float dA = dotMsk > 0.001 ? halftone(px,res,uv.y,t,cv?10.5:7.,dotMsk) : 0.;
+float dA = uSeparateDots < .5 && dotMsk > 0.001 ? halftone(px,res,uv.y,t,cv?10.5:7.,dotMsk) : 0.;
 float gr = hash(px + fract(t * 7.) * 91.) - .5, a, da;
 vec3 c, dc;
 if (cv) {
@@ -1844,7 +1845,7 @@ outColor = clamp(vec4(premulRgb, outAlpha), 0., 1.);
     const free = () => { if (prog) gl.deleteProgram(prog); prog = null; };
     function build() {
       free();
-      const built = linkGlProgram(gl, GLOW_VERT_SHADER, HORIZON_FRAGMENT_SHADER, 'uRes,uDpr,uTime,uDark,uReach,uIntensity,uPresence,uPrism,uSurge,uSpeed,uSpectrum,uSemantic,uPre0,uPre1,uSpecModes'.split(',').concat(_HG3.map(_uCap)));
+      const built = linkGlProgram(gl, GLOW_VERT_SHADER, HORIZON_FRAGMENT_SHADER, 'uRes,uDpr,uTime,uDark,uReach,uIntensity,uPresence,uSeparateDots,uPrism,uSurge,uSpeed,uSpectrum,uSemantic,uPre0,uPre1,uSpecModes'.split(',').concat(_HG3.map(_uCap)));
       prog = built.prog; u = built.u;
     }
     try { build(); } catch { try { free(); } catch {} return null; }
@@ -1854,12 +1855,13 @@ outColor = clamp(vec4(premulRgb, outAlpha), 0., 1.);
     return {
       mode: 'webgl2', build, isContextLost: () => !!(gl.isContextLost?.()),
       clear() { if (!prog || gl.isContextLost?.()) return; gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); },
-      draw(w, h, dpr, timeSec, dark, intensity, presence, reach = DEFAULT_HORIZON_AURA.reach, prism = 0, surge = 0, speed = 1, spectrumCode = 0, semanticCode = 0) {
+      draw(w, h, dpr, timeSec, dark, intensity, presence, reach = DEFAULT_HORIZON_AURA.reach, prism = 0, surge = 0, speed = 1, spectrumCode = 0, semanticCode = 0, flags) {
         if (!prog || gl.isContextLost?.()) return;
         const hu = computeHorizonUniforms(dark, presence, prism, surge, speed, spectrumCode, semanticCode);
         gl.viewport(0, 0, w, h); gl.useProgram(prog);
         gl.uniform2f(u.uRes, w, h); u1(u.uDpr, dpr); u1(u.uTime, timeSec);
         u1(u.uDark, dark ? 1 : 0); u1(u.uReach, reach); u1(u.uIntensity, intensity);
+        u1(u.uSeparateDots, flags?.separateDots ? 1 : 0);
         u1(u.uPresence, presence); u1(u.uPrism, prism); u1(u.uSurge, surge);
         u1(u.uSpeed, speed); u1(u.uSpectrum, spectrumCode); u1(u.uSemantic, semanticCode);
         u4(u.uPre0, hu.pre0); u4(u.uPre1, hu.pre1); u4(u.uSpecModes, hu.modes);
@@ -1902,7 +1904,7 @@ outColor = clamp(vec4(premulRgb, outAlpha), 0., 1.);
         if (typeof ctx.clearRect === 'function') ctx.clearRect(0, 0, canvas.width || 0, canvas.height || 0);
         else if (canvas.width > 0 && canvas.height > 0) { ensureImage(canvas.width, canvas.height); pixels.fill(0); ctx.putImageData(image, 0, 0); }
       },
-      draw(w, h, dpr, tS, dk, it, pr, rch = DEFAULT_HORIZON_AURA.reach, pm = 0, sg = 0, spd = 1, sC = 0, seC = 0) {
+      draw(w, h, dpr, tS, dk, it, pr, rch = DEFAULT_HORIZON_AURA.reach, pm = 0, sg = 0, spd = 1, sC = 0, seC = 0, flags) {
         if (!w || !h) return;
         ensureImage(w, h); pixels.fill(0);
         const { max, min, sin, exp, pow, round, abs, floor, sqrt, log } = M;
@@ -1969,7 +1971,7 @@ outColor = clamp(vec4(premulRgb, outAlpha), 0., 1.);
             if (dk ? fd < .008 : fd * ePL < .008) continue;
             const gx = (cX0 - cW * .5) * ps, gy = gB + 10 * sin(gx * .007 + tS * .42) - tS * 1.4;
             const cX = gx / 7 - floor(gx / 7) - .5, cY = gy / 7 - floor(gy / 7) - .5, dt0 = sqrt(cX * cX + cY * cY);
-            const bd = min(1, smooth((fd - .25) / .25) * (1 - smooth((fd - .72) / .26)) + dBt);
+            const bd = flags?.separateDots ? 0 : min(1, smooth((fd - .25) / .25) * (1 - smooth((fd - .72) / .26)) + dBt);
             let fA, dA, R, G, B;
             if (dk) {
               dA = dt0 < .26 ? (1 - smooth((dt0 - .12) / .14)) * bd * .65 : 0; fA = fd * .48;
@@ -2038,7 +2040,7 @@ outColor = clamp(vec4(premulRgb, outAlpha), 0., 1.);
     let aSpec = bSpec || 'default', aSem = bSem, aAmb = bAmb;
     let hasCust = !!extRen || opts.reach !== U || opts.prism !== U || opts.surge !== U || opts.speed !== U;
     let startMs = null, lastClk = null, lastRaw = null, flowSec = 0, lastDraw = -Infinity;
-    let lDark = null, lStr = -1, lReach = -1, lPrism = -1, lSurge = -9, lSpeed = -1, lConv = null;
+    let lDark = null, lStr = -1, lReach = -1, lPrism = -1, lSurge = -9, lSpeed = -1, lConv = null, lSeparateDots = false;
     let lSpec = -1, lSem = -1, lPal = '', semMix = 0, holdSem = 0, clrZ = false, stale = true, slp = false;
     const onCL = (e) => { e?.preventDefault?.(); try { opts?.onContextLost?.(e); } catch {} };
     const onCR = () => { try { ren?.build?.(); } catch {} stale = true; };
@@ -2115,7 +2117,8 @@ outColor = clamp(vec4(premulRgb, outAlpha), 0., 1.);
       const ramp = still || fStatic || ext ? 1 : -(M.cos(M.PI * _c01(realSec / 1.4)) - 1) * .5;
       const baseP = mx(.22, ramp);
       const isConv = ex?.conv !== U ? !!ex.conv : (opts.conv !== U ? !!opts.conv : /\bcp-conv-glow\b/.test(String(canvas.className || '')));
-      const dirty = fStatic || dark !== lDark || isConv !== lConv || specC !== lSpec || semC !== lSem || pk !== lPal || M.abs((semC > 0 ? 1 : 0) - semMix) > .005 || M.abs(str - lStr) >= .005 || M.abs(reach - lReach) >= .002 || M.abs(prism - lPrism) >= .002 || M.abs(surge - lSurge) >= .001 || M.abs(speed - lSpeed) >= .005;
+      const separateDots = !!ex?.separateDots;
+      const dirty = fStatic || separateDots !== lSeparateDots || dark !== lDark || isConv !== lConv || specC !== lSpec || semC !== lSem || pk !== lPal || M.abs((semC > 0 ? 1 : 0) - semMix) > .005 || M.abs(str - lStr) >= .005 || M.abs(reach - lReach) >= .002 || M.abs(prism - lPrism) >= .002 || M.abs(surge - lSurge) >= .001 || M.abs(speed - lSpeed) >= .005;
       const gap = ren.mode === 'webgl2' || extRen ? 0 : ext ? 14 : baseP < 1 ? 33 : 42;
       if (!extRen && !stale && !dirty && (still || (gap > 0 && M.abs(nowMs - lastDraw) < gap))) { if (fStatic) slp = true; return false; }
       let dt = 0;
@@ -2135,10 +2138,10 @@ outColor = clamp(vec4(premulRgb, outAlpha), 0., 1.);
       const pres = baseP * (str <= 0 ? 0 : str >= .999 ? 1 : M.pow(str, .78));
       const pWp = _wp, pCv = _convMode;
       _wp = wp; _convMode = isConv;
-      try { ren.draw(canvas.width || 0, canvas.height || 0, dpr, 12 + flowSec, dark, inten, pres, reach, prism, surge, speed, specC, effSem, { still: !!still, continuous: !!ex?.continuous }); }
+      try { ren.draw(canvas.width || 0, canvas.height || 0, dpr, 12 + flowSec, dark, inten, pres, reach, prism, surge, speed, specC, effSem, { still: !!still, continuous: !!ex?.continuous, separateDots }); }
       finally { _wp = pWp; _convMode = pCv; }
       clrZ = stale = false;
-      lastDraw = nowMs; lDark = dark; lConv = isConv; lStr = str; lReach = reach; lPrism = prism; lSurge = surge; lSpeed = speed; lSpec = specC; lSem = semC; lPal = pk;
+      lastDraw = nowMs; lSeparateDots = separateDots; lDark = dark; lConv = isConv; lStr = str; lReach = reach; lPrism = prism; lSurge = surge; lSpeed = speed; lSpec = specC; lSem = semC; lPal = pk;
       return true;
     }
     return {

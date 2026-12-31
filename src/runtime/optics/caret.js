@@ -306,8 +306,16 @@ const caretCore = (function (G) {
         if (empty) {
           const line = rectOf(row);
           if (line?.width > 0) {
-            const start = getComputedStyle(row).direction === 'rtl' ? line.right - 2 : line.left;
-            return { ...mkB(start, line.top, lineHeight), emptyHint: true };
+            // Studio 709 · 2026-12-31. Only the decorative stem can use
+            // the host gutter. Never move a hint, selection or IME anchor.
+            const rtl = getComputedStyle(row).direction === 'rtl';
+            const start = rtl ? line.right - 2*z : line.left;
+            const box = mkB(start, line.top, lineHeight);
+            if (box.collapsed && hR && hW > 4*z) {
+              if (rtl && rH - line.right >= 2*z) box.left = line.right;
+              if (!rtl && line.left - hL >= 2*z) box.left = line.left - 2*z;
+            }
+            return { ...box, emptyHint: true };
           }
         }
       }
@@ -479,7 +487,7 @@ const caretCore = (function (G) {
           // Snap across lines, mouse jumps and large deletions. Animating this
           // distance makes a cursor streak across the entire composer.
           const jump = pv && (M.abs(pv[1] - y) > h * .6 || M.abs(pv[0] - x) > 72);
-          if (ctN.getAttribute(A_VIS) !== '1' || (pv && !pv[3] && emp) || scO || jump) {
+          if (ctN.getAttribute(A_VIS) !== '1' || ms.emptyHint || (pv && !pv[3] && emp) || scO || jump) {
             cs.transition = 'none'; cs.transform = tr; cs.setProperty('height', hs, 'important');
             if (!rAF(() => { if (ctN.isConnected) cs.transition = ''; })) cs.transition = '';
           } else {

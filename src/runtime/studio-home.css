@@ -96,7 +96,7 @@ html[data-codex-prism-enabled="1"] #codex-prism-activity {
   &[data-short]:not([data-state="empty"]) .cp-totals{display:none}
   &[data-short] .cp-home-foot{margin-top:7px}
   &[data-short] .cp-week{font-size:8px}
-  &[data-pets][data-wide-rail]:not([data-folded]){margin-bottom:26px}
+  &[data-pets][data-wide-rail]:not([data-folded],[data-pet-row]){margin-bottom:26px}
   &[data-tiny] .cp-home-grid{--row:5px;margin-top:7px}
   &[data-tiny]{padding-block:7px}
   &[data-tiny][data-pets]{margin-bottom:38px}
@@ -133,3 +133,6 @@ html[data-codex-prism-enabled="1"] #codex-prism-activity {
     & .cp-totals span{font-size:10px}
   }
 }
+
+/* Studio 709 · 2026-12-31 · Leave a full row only for lifted pets. */
+html[data-codex-prism-enabled="1"] #codex-prism-activity[data-pets][data-pet-row]{margin-bottom:56px}

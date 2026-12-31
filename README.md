@@ -1,8 +1,8 @@
 # Codex Prism for macOS
 
-**Studio 708** 为 Apple Silicon Mac 上的 ChatGPT / Codex 桌面客户端提供主题、动态壁纸、像素伙伴和用量视图。通过独立启动器加载，保留官方应用包和原生模型菜单。
+**Studio 709** 为 Apple Silicon Mac 上的 ChatGPT / Codex 桌面客户端提供主题、动态壁纸、像素伙伴和用量视图。通过独立启动器加载，保留官方应用包和原生模型菜单。
 
-[**下载 macOS 安装管理器**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.8/Codex-Prism-Manager-708.zip) · [全部版本](https://github.com/Tamiflu233/codex-prism-macos/releases) · [使用手册](STUDIO.md) · [反馈问题](https://github.com/Tamiflu233/codex-prism-macos/issues) · [English](README.en.md)
+[**下载 macOS 安装管理器**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.9/Codex-Prism-Manager-709.zip) · [全部版本](https://github.com/Tamiflu233/codex-prism-macos/releases) · [使用手册](STUDIO.md) · [反馈问题](https://github.com/Tamiflu233/codex-prism-macos/issues) · [English](README.en.md)
 
 | 深色主题 · 热力图与桌宠 | 浅色主题 · 26 周用量 |
 | --- | --- |
@@ -10,21 +10,23 @@
 
 *预览使用模拟窗口和示例数据。实际读数取决于客户端和账户。*
 
-## 708 更新
+## 709 更新
+
+修复了平滑光标出现时提示文字右移 3 像素的问题。设备按钮和项目按钮在悬停与菜单展开时都保持胶囊形。桌宠按按钮的实际宽度避让。多个窗口可以并行同步 Prism 外观，会话任务仍由官方客户端调度。
 
 新聊天热力图提供「总览」「每日明细」「账户」三个视图。总览展示六项指标，每日明细可翻页。切换视图保留日期格，不重复请求用量。在支持的新聊天布局中，左上方两枚胶囊分别选择设备和项目，桌宠在输入框右上沿活动。
 
-暖炭、黑曜、冷晶和暖白都有缓慢流动的底部光晕。输入、滚动或切到后台时暂停。按 **⌥⇧P**，在「外观 → 主题画廊 → 经典配色」可关闭「经典动态背景」。已打开的会话之间切换时复用桌宠和背景画布，避免重复读取未改动的代码块。重新打开新聊天时，热力图可以先显示近期快照，刷新时只更新变化的格子。[查看适用条件和测试方法](STUDIO.md)
+暖炭、黑曜、冷晶和暖白的点阵与底光现在各自流动。输入、滚动或切到后台时暂停。按 **⌥⇧P**，在「外观 → 主题画廊 → 经典配色」可关闭「经典动态背景」。已打开的会话之间切换时复用桌宠和背景画布，避免重复读取未改动的代码块。重新打开新聊天时，热力图可以先显示近期快照，刷新时只更新变化的格子。[查看适用条件和测试方法](STUDIO.md)
 
 ## 第一次使用
 
 需要 **Apple Silicon、macOS 13 或更高版本、[Node.js 22+](https://nodejs.org/)**，以及安装在系统或个人「应用程序」目录的兼容官方客户端。安装包不含 Node.js 或官方客户端。Intel Mac 暂无预编译版本。
 
-1. 下载并解压 [Codex-Prism-Manager-708.zip](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.8/Codex-Prism-Manager-708.zip)。打开 **Codex Prism Manager.app**，点「安装」。管理器已包含完整应用。
+1. 下载并解压 [Codex-Prism-Manager-709.zip](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.9/Codex-Prism-Manager-709.zip)。打开 **Codex Prism Manager.app**，点「安装」。管理器已包含完整应用。
 2. 保存工作，待任务结束后按 **⌘Q** 完全退出 ChatGPT / Codex。打开个人应用程序目录中的 `~/Applications/Codex Prism.app`。
-3. 按 **⌥⇧P**（Option + Shift + P）或点标题栏的棱镜，在「系统」中确认 **Studio 708**。进入「外观 → 主题画廊」选配色，在「工坊 → 我的搭配」保存常用组合。
+3. 按 **⌥⇧P**（Option + Shift + P）或点标题栏的棱镜，在「系统」中确认 **Studio 709**。进入「外观 → 主题画廊」选配色，在「工坊 → 我的搭配」保存常用组合。
 
-本版采用本地临时签名，**未经 Apple 公证**，macOS 可能拦截首次打开。可先核对 [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.8/SHA256SUMS.txt) 或审阅源码后自行构建。在下载目录运行 `shasum -a 256 Codex-Prism-Manager-708.zip`，对照同名文件一行。
+本版采用本地临时签名，**未经 Apple 公证**，macOS 可能拦截首次打开。可先核对 [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.9/SHA256SUMS.txt) 或审阅源码后自行构建。在下载目录运行 `shasum -a 256 Codex-Prism-Manager-709.zip`，对照同名文件一行。
 
 ## 可以试试
 
@@ -51,7 +53,7 @@ Prism 通过本机进程管道连接它启动的客户端，在运行时加载�
 
 ## 从源码构建
 
-[Studio 708 对应源码](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.8/Codex-Prism-Mac-Studio-708-source.zip) 与 [v0.7.8 标签](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.8) 一致。版本标签沿用管理器版本，启动器的基础版本号仍为 0.3.6。解压后在源码根目录运行以下命令。构建还需要 Xcode 命令行工具。
+[Studio 709 对应源码](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.9/Codex-Prism-Mac-Studio-709-source.zip) 与 [v0.7.9 标签](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.9) 一致。版本标签沿用管理器版本，启动器的基础版本号仍为 0.3.6。解压后在源码根目录运行以下命令。构建还需要 Xcode 命令行工具。
 
 ```sh
 npm test

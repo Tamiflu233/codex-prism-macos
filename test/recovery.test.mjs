@@ -231,3 +231,40 @@ test('Home activity failures return only a null reading and never log provider e
     if (fs.existsSync(file)) assert.doesNotMatch(fs.readFileSync(file,'utf8'),/PRIVATE_FIXTURE/);
   }
 });
+
+// 2026-12-31 · GPL-3.0-only · Synthetic renderer delays, no live tasks.
+test('A slow first window does not delay appearance recovery in its sibling',async t=>{
+  const {windows,advance,pipe}=harness(t);
+  await tick();
+  const [main,aux]=windows;
+  const original=main.evaluate.bind(main),gate=Promise.withResolvers();
+  main.evaluate=code=>code===WINDOW_STATUS ? gate.promise : original(code);
+  aux.live='';
+  pipe.pages.push('detached');
+  try {
+    await advance(2500);
+    assert.equal(main.states,1);
+    assert.equal(aux.states,2);
+    assert.equal(windows.length,2);
+    assert.equal(pipe.ready,1);
+  }finally{gate.resolve(main.live);await tick();}
+});
+
+test('A blocked theme delivery keeps its queue while other renderers update immediately',async t=>{
+  const {windows}=harness(t,{pages:['main','other','detached']});
+  await tick();
+  const [slow,fast,source]=windows;
+  const original=slow.evaluate.bind(slow),gate=Promise.withResolvers();
+  slow.evaluate=async code=>{
+    if(code.startsWith('window.__codexPrismApplyHostState'))await gate.promise;
+    return original(code);
+  };
+  try {
+    setAppearance(source,{accent:'mono'});await tick();
+    setAppearance(source,{accent:'amber'});await tick();
+    assert.equal(fast.states,3);
+    assert.equal(slow.states,1);
+    assert.equal(source.states,1);
+  }finally{gate.resolve();await tick();}
+  assert.equal(slow.states,3);
+});

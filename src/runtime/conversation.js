@@ -1,3 +1,4 @@
+/* Studio 709 · 2026-12-31 · GPL-3.0-only */
 /* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · modified for macOS 2026-12-21
@@ -153,9 +154,14 @@ function mountConversation() {
     flowBudget();
     if (lightweight()) return;
     const w = pane.clientWidth, h = pane.clientHeight;
-    const key=[w,h,devicePixelRatio,home,field,config.ambientGlow].join('/');
+    const drift=layer.hasAttribute('data-cp-flow');
+    const key=[w,h,devicePixelRatio,home,field,config.ambientGlow,drift].join('/');
     if (!w || !h || skyKey===key) return;
     skyKey=key;
+    // Separate the moving halftone from the cached horizon. No frame loop.
+    const dots=layer.querySelector('.cp-halftone');
+    if(drift && !dots)layer.append(el('div','cp-halftone'));
+    if(!drift)dots?.remove();
     if (config.ambientGlow && !sky) {
       const cv = doc.createElement('canvas');
       cv.className = 'cp-horizon';
@@ -285,6 +291,7 @@ function mountConversation() {
     const lift = streaming ? .16 : focused ? .12 : 0;
     sky?.draw(now, {
       dark, still, conv: !home, ambientIntensity: intensity, spectrum: spectrumKey,
+      separateDots:layer.hasAttribute('data-cp-flow'),
       wpPalette: colors.colors || studioGlow, wpPaletteKey: colors.colors?.join('') || (studioGlow && palette()),
       reach: (home ? .8 : .64) + lift, strength: (home ? .96 : .69) + lift,
       prism: .42 + lift, surge: finishAt ? complete*.58 : 0, speed: streaming ? 1.45 : .85,

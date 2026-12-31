@@ -649,3 +649,91 @@ test('Home device and project buttons stay above the editor, clear of pets and c
   await p.evaluate(()=>route('thread'));await paintFrames(p);
   assert.equal(await p.locator('[data-cp-home-placement]').count(),0);
 });
+
+// Studio 709 · GPL-3.0-only · 2026-12-31
+test('Wrapped location without a navigation marker stays pill-shaped and pets ignore full-width rail shells',async t=>{
+  const p=await fixture(t,{settings:{mascot:{enabled:true,group:'quad'},darkPalette:'warm',motionLevel:'smooth',intensity:81}});
+  await layout(p);
+  await p.evaluate(()=>{
+    const strip=document.querySelector('[data-composer-utility-rail]');
+    const shell=document.createElement('div');
+    shell.dataset.composerRail='';
+    shell.dataset.composerRailPlacement='responsive';
+    strip.closest('[data-composer-placement]').prepend(shell);shell.append(strip);
+    strip.dataset.composerRailItem='utility';
+    strip.dataset.composerRailPlacement='responsive';
+    const viewport=strip.querySelector('[data-composer-utility-bar-scroll-area]');
+    viewport.style.cssText='width:100%!important;max-width:none!important';
+    const device=viewport.querySelector('button');
+    device.id='machine';
+    device.removeAttribute('data-composer-navigation-target');
+    const wrap=document.createElement('span');device.before(wrap);wrap.append(device);
+    device.setAttribute('aria-haspopup','menu');
+    device.querySelector('svg:last-child')?.remove();
+    document.querySelector('#project').dataset.composerNavigationTarget='workspace-project';
+    device.onclick=()=>device.setAttribute('aria-expanded','true');
+  });
+  const device=p.locator('#machine'),project=p.locator('#project');
+  const paint=btn=>btn.evaluate(n=>{
+    const css=getComputedStyle(n);
+    return [css.backgroundColor,css.borderTopLeftRadius,css.borderBottomRightRadius,css.borderTopWidth];
+  });
+  const check=async()=>{
+    await paintFrames(p);await paintFrames(p);
+    const stage=await p.locator('#codex-prism-mascot-host').boundingBox();
+    const input=await p.locator(composer).boundingBox();
+    const heat=await p.locator(card).boundingBox();
+    assert.ok(Math.abs(stage.y+stage.height-input.y-9)<2,JSON.stringify({stage,input}));
+    assert.ok(heat.y+heat.height<input.y-42);
+    for(const btn of [device,project]){
+      assert.ok(await btn.evaluate(n=>{
+        const r=n.getBoundingClientRect();
+        return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }));
+    }
+  };
+  await check();
+  const idle=await paint(device);
+  assert.deepEqual(idle,await paint(project));
+  assert.notEqual(idle[0],'rgba(0, 0, 0, 0)');
+  assert.deepEqual(idle.slice(1),['99px','99px','1px']);
+  await picture(p,'location');
+  const initial=await device.boundingBox();
+  await device.hover();await p.waitForTimeout(320);
+  const over=await paint(device);
+  assert.notEqual(over[0],idle[0]);assert.deepEqual(over.slice(1),idle.slice(1));
+  await picture(p,'location-hover');
+  await device.click();await p.mouse.move(5,5);await check();
+  assert.deepEqual(await device.boundingBox(),initial);
+  await device.evaluate(n=>{n.parentElement.dataset.composerNavigationTarget='run-location';n.removeAttribute('aria-haspopup');n.removeAttribute('aria-expanded');});
+  await project.hover();
+  await project.evaluate(n=>{
+    const tip=document.createElement('span');tip.role='tooltip';tip.textContent='选择一个项目来运行聊天';
+    tip.style.cssText='position:absolute;top:-32px;left:90px';n.after(tip);
+  });
+  await check();
+  assert.deepEqual((await paint(device)).slice(1),idle.slice(1));
+  await p.evaluate(()=>document.querySelector('[role=tooltip]').remove());
+  await p.setViewportSize({width:450,height:870});await paintFrames(p);await paintFrames(p);
+  const stage=await p.locator('#codex-prism-mascot-host').boundingBox();
+  const heat=await p.locator(card).boundingBox();
+  assert.ok(heat.y+heat.height<=stage.y+38,JSON.stringify({heat,stage}));
+  await p.setViewportSize({width:960,height:860});await check();
+  await p.evaluate(()=>document.documentElement.dataset.theme='light');
+  await p.mouse.move(5,5);await p.waitForTimeout(320);
+  assert.deepEqual(await paint(device),await paint(project));
+  // Clients without a location menu may replace the button with a label.
+  await device.evaluate(btn=>{
+    const label=document.createElement('span');
+    label.className='ComposerUtilityBarStaticLabel-local';
+    label.textContent=btn.textContent;
+    btn.parentElement.replaceWith(label);
+  });
+  {
+    await paintFrames(p);await paintFrames(p);
+    const label=p.locator('.ComposerUtilityBarStaticLabel-local');
+    assert.deepEqual(await paint(label),await paint(project));
+    const stage=await p.locator('#codex-prism-mascot-host').boundingBox();
+    assert.ok(Math.abs(stage.y+stage.height-(await p.locator(composer).boundingBox()).y-9)<2);
+  }
+});

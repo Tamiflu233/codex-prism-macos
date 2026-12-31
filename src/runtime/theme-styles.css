@@ -252,13 +252,6 @@ html[data-codex-prism-enabled="1"] :is([role="menu"],[role="listbox"]) {
 :is(#root,body) [contenteditable="true"][data-codex-prism-smooth-caret="1"] :not([contenteditable="false"]) {
   caret-color:transparent!important;
 }
-/* Reserve a narrow gap for the stem on hints only. The editable paragraph
-   never moves, so the first typed glyph still starts at its normal origin. */
-:is(#root,body) [data-codex-prism-smooth-caret="1"] > p:is([data-placeholder],.placeholder,[data-empty-paragraph="true"]):only-child::before,
-:is(#root,body) [data-codex-prism-smooth-caret="1"] > p:is([data-placeholder],.placeholder,[data-empty-paragraph="true"]):only-child [data-cumberbatch] {
-  box-sizing:border-box;
-  padding-inline-start:3px;
-}
 /* The rich-text frame gives *all* direct children a two-line minimum.
    This decoration must never contribute a second line to scrollHeight. */
 :is(#root,body) [data-codex-prism-caret-host] > .cp-smooth-caret {
@@ -555,7 +548,7 @@ body:has(:is([data-image-preview-toolbar],[data-image-preview-navigation]):not(
   .cp-atmosphere[data-cp-flow] {
     --flow-primary:var(--cp-tint);
     --flow-return:var(--cp-tint);
-    --flow-gain:var(--codex-prism-intensity);
+    --flow-gain:calc(.55 * var(--codex-prism-intensity));
     --flow-play:running;
     &[data-cp-flow="paused"] { --flow-play:paused; }
     &::before,&::after {
@@ -583,7 +576,7 @@ body:has(:is([data-image-preview-toolbar],[data-image-preview-navigation]):not(
     &[data-codex-prism-skin="alabaster"] .cp-atmosphere { --flow-return:#edaa47; }
   }
   html[data-codex-prism-theme="light"] .cp-atmosphere[data-cp-flow] {
-    --flow-gain:calc(.66 * var(--codex-prism-intensity));
+    --flow-gain:calc(.4 * var(--codex-prism-intensity));
   }
   html[data-codex-prism-fx-paused] .cp-atmosphere[data-cp-flow],
   [data-app-shell-active-page="false"] .cp-atmosphere[data-cp-flow] { --flow-play:paused; }
@@ -600,3 +593,45 @@ body:has(:is([data-image-preview-toolbar],[data-image-preview-navigation]):not(
 }
 html[data-codex-prism-classic-flow] #codex-prism-dock-host { --cp-preview-content:""; --cp-classic-preview:cp-card-ebb; }
 html[data-codex-prism-fx-paused] #codex-prism-dock-host { --cp-preview-play:paused; }
+
+/* Studio 709 · 2026-12-31 · GPL-3.0-only
+   Two projected screens of ink dots. Keep the masks static and animate
+   only the transforms of the two textures. The horizon can sleep. */
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  .cp-atmosphere[data-cp-flow] {
+    --dot-ink:color-mix(in srgb,var(--cp-tint) 82%,var(--cp-ink));
+    --dot-tile:10px;
+    --dot-gain:calc(.36 * var(--codex-prism-intensity));
+    &[data-home="1"] { --dot-tile:8px; --dot-gain:calc(.31 * var(--codex-prism-intensity)); }
+    & .cp-halftone {
+      position:absolute;inset:auto 0 0;height:min(68%,310px);
+      pointer-events:none;overflow:hidden;contain:strict;
+      mask-image:linear-gradient(transparent 0%,#000 44%,#000 87%,#0004);
+      &::before,&::after{
+        content:"";position:absolute;bottom:-7%;height:104%;width:74%;
+        background:radial-gradient(ellipse 1.55px 1.8px at center,var(--dot-ink) 17%,transparent 99%)
+          0 0/var(--dot-tile) var(--dot-tile);
+        opacity:var(--dot-gain);transform-origin:center 80%;
+        mask-image:radial-gradient(ellipse 49% 48% at 50% 59%,#000 8%,#000b 45%,transparent 100%);
+        animation:cp-dot-wave 12s ease-in-out -2.6s infinite;
+        animation-play-state:var(--flow-play);
+      }
+      &::before{left:-9%}
+      &::after{right:-9%;animation-name:cp-dot-return;animation-duration:15s;animation-delay:-8.5s}
+    }
+    &[data-home="1"] .cp-halftone{height:min(72%,405px)}
+  }
+  html[data-codex-prism-theme="light"] .cp-atmosphere[data-cp-flow] {
+    --dot-gain:calc(.27 * var(--codex-prism-intensity));
+  }
+}
+@keyframes cp-dot-wave{
+  0%,100%{transform:perspective(640px) rotateX(41deg) translate3d(-10px,8px,0) skewY(3deg)}
+  32%{transform:perspective(640px) rotateX(32deg) translate3d(4px,-13px,0) skewY(-1deg)}
+  67%{transform:perspective(640px) rotateX(39deg) translate3d(14px,3px,0) skewY(-3deg)}
+}
+@keyframes cp-dot-return{
+  0%,100%{transform:perspective(650px) rotateX(35deg) translate3d(16px,-6px,0) skewY(-2deg)}
+  37%{transform:perspective(650px) rotateX(43deg) translate3d(-4px,13px,0) skewY(3deg)}
+  72%{transform:perspective(650px) rotateX(31deg) translate3d(-16px,-9px,0) skewY(1deg)}
+}

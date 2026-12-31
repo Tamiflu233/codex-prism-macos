@@ -1,4 +1,4 @@
-/* Studio 708 · modified 2026-12-31 · GPL-3.0-only */
+/* Studio 709 · modified 2026-12-31 · GPL-3.0-only */
 /* Independent Mac adaptation · 2026-12-21 · GPL-3.0-only
  * Local paired gallery inspired by RMvdesi / Obsidian Prism. No DLC, remote
  * images or account requests. Restore points hold display properties only. */
@@ -84,7 +84,7 @@ function studioGallery(ui,classic) {
   const hint=!config.ambientGlow || !config.intensity ? text('请开启环境光并调高光效强度。','Enable ambient light and raise its intensity.') :
     config.wallpaper.enabled ? text('正在使用壁纸。关闭壁纸后恢复流光。','Disable wallpaper to reveal the lights.') :
     !moving() || lightweight() || config.reduceCodexMotion ? text('当前动效或节能设置会暂停流光。','Motion or power settings currently pause the lights.') :
-    text('前台静置时缓慢流动，输入和滚动时暂停。','Drift while idle in the foreground. Pause for typing and scrolling.');
+    text('点阵与柔光独立流动，输入和滚动时暂停。','Dots and light move independently. Pause for typing and scrolling.');
   fold.append(line(flow,toggle(flow,config.classicFlow,v=>patchConfig({classicFlow:v}),hint)));
   if(config.classicFlow)fold.append(note(hint));
   section.append(fold);
@@ -153,7 +153,7 @@ function studioView(ui) {
   sample.style.fontSize=(config.readingSize||15)+'px';
   sample.style.lineHeight=({compact:1.45,relaxed:1.9})[config.readingLeading]||1.65;
   return [
-    el('section','themes',heading(text('快速调整','Quick settings'),el('span','metric','MAC · 708')),quick,
+    el('section','themes',heading(text('快速调整','Quick settings'),el('span','metric','MAC · 709')),quick,
       note(text('每个按钮只调整相关设置，应用后可撤销。','Adjust only related settings, with undo.'))),
     card(heading(text('对话与代码','Conversation & code')),
       opt('turnNavigator','对话目录','Turn outline','从对话右侧搜索已加载的提问，回车跳转。','Search loaded prompts at the right edge. Press Return to jump.'),

@@ -1857,10 +1857,33 @@ test('an empty composer aligns the caret with the first line on either side of a
   };
   for(const [offset,tall] of [[0,false],[1,false],[0,true],[null,false]]){
     const pos=await hint(offset,tall);
-    assert.ok(pos.x===0 && pos.y===3 && pos.h===14 && pos.height===40,JSON.stringify(pos));
+    assert.ok(pos.x===-2 && pos.y===3 && pos.h===14 && pos.height===40,JSON.stringify(pos));
     assert.equal(pos.offset,offset??0);
-    assert.ok(pos.gap>=2 && pos.gap<=4,JSON.stringify(pos));
+    assert.ok(pos.gap===0,JSON.stringify(pos));
   }
+  // Both the regular placeholder and the floating suggestion must stay
+  // at their unfocused origin across focus and blur.
+  const origin=()=>ed.evaluate(el=>{
+    const row=el.firstElementChild,hint=row.querySelector('[data-cumberbatch]');
+    if(hint){
+      const range=document.createRange();
+      range.selectNodeContents(hint.querySelector('p'));
+      return range.getBoundingClientRect().left;
+    }
+    return row.getBoundingClientRect().left+parseFloat(getComputedStyle(row,'::before').paddingInlineStart);
+  });
+  for(const offset of [0,null]){
+    await hint(offset);
+    const focused=await origin();
+    await ed.blur();
+    await page.waitForSelector('.cp-smooth-caret',{state:'detached'});
+    assert.equal(await origin(),focused);
+    await ed.focus();
+    await ed.evaluate(el=>getSelection().collapse(el.firstElementChild,0));
+    await caret(page);
+    assert.equal(await origin(),focused);
+  }
+  const hintStart=await origin();
   // During IME composition the placeholder attributes may survive a commit.
   await ed.evaluate(el=>{
     const row=el.firstElementChild;
@@ -1870,9 +1893,14 @@ test('an empty composer aligns the caret with the first line on either side of a
   });
   await page.waitForTimeout(190);
   const typed=await snap();
+  assert.equal(await ed.evaluate(el=>{
+    const range=document.createRange();
+    range.selectNodeContents(el.firstElementChild.firstChild);
+    return range.getBoundingClientRect().left;
+  }),hintStart);
   assert.ok(typed.x>20 && Math.abs(typed.y-3)<=1,JSON.stringify(typed));
   const cleared=await hint(0);
-  assert.equal(cleared.x,0);
+  assert.equal(cleared.x,-2);
   assert.equal(cleared.y,3);
   await hint(null);
   const ime=await page.context().newCDPSession(page);
@@ -1883,7 +1911,7 @@ test('an empty composer aligns the caret with the first line on either side of a
   await ime.send('Input.imeSetComposition',{text:'',selectionStart:0,selectionEnd:0});
   const cancelled=await snap();
   assert.equal(await ed.textContent(),'');
-  assert.ok(cancelled.x===0 && cancelled.y===3 && cancelled.h===14,JSON.stringify(cancelled));
+  assert.ok(cancelled.x===-2 && cancelled.y===3 && cancelled.h===14,JSON.stringify(cancelled));
 });
 
 const workSettings={language:'zh-CN',darkPalette:'warm',accent:'amber',reduceCodexMotion:true,motionLevel:'ultra',
