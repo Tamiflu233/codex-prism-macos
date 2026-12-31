@@ -1,3 +1,4 @@
+/* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism Mac Studio 704 · GPL-3.0-only · 2026-12-22
  * Account activity only, via the documented Codex app-server stdio protocol.
  * https://learn.chatgpt.com/docs/app-server#7-token-usage-chatgpt */
@@ -50,7 +51,7 @@ export async function readActivity(executable,{signal,timeoutMs=12000}={}) {
   } catch { throw unavailable(); }
 
   return new Promise((resolve,reject) => {
-    let response, grace, force;
+    let grace, force, delivered=false;
     let expected = 0, bytes = 0, partial = '', done = false;
     const fail = () => finish(null);
     const deadline = setTimeout(fail,timeoutMs);
@@ -61,7 +62,9 @@ export async function readActivity(executable,{signal,timeoutMs=12000}={}) {
     function finish(value) {
       if (done) return;
       done = true;
-      response = value;
+      // Display a validated reply immediately. Reap the child independently
+      // with the same bounded EOF/TERM/KILL cleanup, even if it stalls.
+      if(value){delivered=true;resolve(value);}
       clear();
       // EOF ends a normal stdio session. Bound cleanup if the CLI stalls.
       child.stdin.end();
@@ -78,8 +81,7 @@ export async function readActivity(executable,{signal,timeoutMs=12000}={}) {
       clear();
       clearTimeout(grace);
       clearTimeout(force);
-      if (response) resolve(response);
-      else reject(unavailable());
+      if (!delivered) reject(unavailable());
     });
     signal?.addEventListener('abort',fail,{once:true});
 

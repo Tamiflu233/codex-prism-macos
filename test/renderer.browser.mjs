@@ -2479,6 +2479,9 @@ test('new chat utility bar follows palette and focus without changing the native
   assert.equal(start.inside,'none');
   assert.equal(await page.locator('#other-project').evaluate(n=>getComputedStyle(n).backgroundImage),'none');
   assert.notEqual(start.icon,start.text);
+  // Studio 707 · 2026-12-31 · sample the baseline after the dynamically
+  // inserted home surface has reserved the calendar's space.
+  await page.locator('#codex-prism-activity[data-state]').waitFor({state:'attached'});
   const dims=await project.boundingBox();
   await project.hover();
   await page.waitForTimeout(260);

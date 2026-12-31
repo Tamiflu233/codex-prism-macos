@@ -547,3 +547,56 @@ body:has(:is([data-image-preview-toolbar],[data-image-preview-navigation]):not(
   --cp-viewer-trigger:none;
 }
 #codex-prism-mascot-host[data-cp-no-room] {visibility:hidden}
+
+/* Studio 707 · 2026-12-31 · GPL-3.0-only
+   Two independent periods inspired by Obsidian Prism's idle conversation aura.
+   Keep each radial completely feathered inside its own bounded surface. */
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  .cp-atmosphere[data-cp-flow] {
+    --flow-primary:var(--cp-tint);
+    --flow-return:var(--cp-tint);
+    --flow-gain:var(--codex-prism-intensity);
+    --flow-play:running;
+    &[data-cp-flow="paused"] { --flow-play:paused; }
+    &::before,&::after {
+      content:""; position:absolute; pointer-events:none;
+      bottom:0; left:50%; width:min(86%,1060px); height:min(60%,365px);
+      transform-origin:50% 100%;
+      animation:cp-ebb 12.3s ease-in-out -2s infinite;
+      animation-play-state:var(--flow-play);
+    }
+    &::before {
+      background:
+        radial-gradient(ellipse 34% 26% at 51% 99%,color-mix(in srgb,var(--flow-primary) calc(18% * var(--flow-gain)),transparent),transparent),
+        radial-gradient(ellipse 49% 94% at 50% 100%,color-mix(in srgb,var(--flow-primary) calc(26% * var(--flow-gain)),transparent),transparent);
+    }
+    &::after {
+      width:min(76%,940px); height:min(53%,310px);
+      background:radial-gradient(ellipse 49% 96% at 50% 102%,color-mix(in srgb,var(--flow-return) calc(31% * var(--flow-gain)),transparent),transparent);
+      animation-name:cp-tide; animation-duration:7.5s; animation-delay:-4.2s;
+    }
+  }
+  html[data-codex-prism-accent="follow"] {
+    &[data-codex-prism-skin="warm"] .cp-atmosphere { --flow-return:#e37b49; }
+    &[data-codex-prism-skin="obsidian"] .cp-atmosphere { --flow-return:#9384ed; }
+    &[data-codex-prism-skin="crystal"] .cp-atmosphere { --flow-return:#32b3cb; }
+    &[data-codex-prism-skin="alabaster"] .cp-atmosphere { --flow-return:#edaa47; }
+  }
+  html[data-codex-prism-theme="light"] .cp-atmosphere[data-cp-flow] {
+    --flow-gain:calc(.66 * var(--codex-prism-intensity));
+  }
+  html[data-codex-prism-fx-paused] .cp-atmosphere[data-cp-flow],
+  [data-app-shell-active-page="false"] .cp-atmosphere[data-cp-flow] { --flow-play:paused; }
+}
+@keyframes cp-ebb {
+  0%,100% { transform:translate3d(-74%,0,0) scale(.93,.76); opacity:.63; }
+  40% { transform:translate3d(-37%,0,0) scale(1.08,1); opacity:1; }
+  69% { transform:translate3d(-29%,0,0) scale(.89,.67); opacity:.52; }
+}
+@keyframes cp-tide {
+  0%,100% { transform:translate3d(-20%,0,0) scale(.87,.86); opacity:.83; }
+  34% { transform:translate3d(-57%,0,0) scale(1.12,.68); opacity:.41; }
+  68% { transform:translate3d(-78%,0,0) scale(.91,1); opacity:.84; }
+}
+html[data-codex-prism-classic-flow] #codex-prism-dock-host { --cp-preview-content:""; --cp-classic-preview:cp-card-ebb; }
+html[data-codex-prism-fx-paused] #codex-prism-dock-host { --cp-preview-play:paused; }

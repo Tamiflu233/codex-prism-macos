@@ -1,3 +1,4 @@
+/* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /**
@@ -97,6 +98,7 @@ export function createDefaultConfig() {
     cornerStyle: 'balanced',
     bubbleStyle: 'prism',
     ambientGlow: true,
+    classicFlow: true,
     uiFont: 'default',
     codeFont: 'default',
     codeLigatures: true,
@@ -261,6 +263,7 @@ export function normalizeConfig(raw) {
     smoothCaret: typeof src.smoothCaret === 'boolean' ? src.smoothCaret : def.smoothCaret,
     cornerStyle: pickEnum(src.cornerStyle, CORNER_STYLES, def.cornerStyle),
     bubbleStyle: pickEnum(src.bubbleStyle, BUBBLE_STYLES, def.bubbleStyle),
+    classicFlow: src.classicFlow !== false,
     ambientGlow: typeof src.ambientGlow === 'boolean' ? src.ambientGlow : def.ambientGlow,
     uiFont: sanitizeFontValue(src.uiFont),
     codeFont: sanitizeFontValue(src.codeFont),

@@ -1,4 +1,4 @@
-/* Modified 2026-12-30 · Codex Prism Mac Studio 706 · GPL-3.0-only */
+/* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* macOS port · modified 2026-12-17 · GPL-3.0-only */
 /* Codex Prism Dock · GPL-3.0-only · 2026-12-14
  * Only trusted paths go into SVG. Filenames and labels are always text nodes. */
@@ -372,7 +372,7 @@ function motionView(ui) {
         text('窗口隐藏或最小化后，暂停视频并释放光效和桌宠占用的显存。返回时自动恢复。','Pause video and free graphics memory for lighting and pets while hidden or minimized. Restore them when visible.'))),
     card(heading(text('智能节能','Smart power saving'),icon('motion',16)),
       option('onDemand',text('空闲时暂停装饰','Pause idle effects'),
-        text('约 5 秒没有操作时，光晕和闲置桌宠会定格。新对话的字符波纹仍会缓慢变化。','After about 5 seconds of inactivity, pause the glow and idle pets. New chat ripples keep moving slowly.')),
+        text('约 5 秒后暂停交互光晕和闲置桌宠。经典动态背景与新聊天字符波纹可单独关闭。','Pause interactive glow and idle pets after 5 seconds. Classic background motion and new chat ripples have separate controls.')),
       option('smartVideo',text('阅读时降低视频帧率','Lower video FPS when idle'),
         text('静置时极光流光降至 30 帧，导入视频也会尝试降帧。播放速度不变。','When idle, Spectrum drops from 60 to 30 fps. Prism also tries to limit high-FPS imports. Playback speed stays the same.')),
       option('freezeOnScroll',text('滚动时暂停视频','Pause video while scrolling'),
@@ -698,7 +698,7 @@ function shortcutCard(ui) {
   group.append(heading(title,fix),detail);
   return group;
 }
-// Studio 706 · one local snapshot, structure only. Never inspect content,
+// Studio 707 · one local snapshot, structure only. Never inspect content,
 // labels, selected model, account identifiers, URLs or application state.
 function compatibilityCard() {
   const results=el('div','compat-results');
@@ -755,12 +755,12 @@ function systemView(ui) {
       line(lang,segments(lang,[['auto',text('自动','Auto')],['zh-CN','中文'],['en','EN']],config.language,v=>patchConfig({language:v}))),
       line(text('面板宽度','Dock width'),button('chip',config.dockWidth+' px',()=>patchConfig({dockWidth:424}),config.dockWidth+' px',icon('reload',13)))),
     compatibilityCard(),
-    card(heading(text('Studio 整包升级','Studio upgrades'),'706'),
+    card(heading(text('Studio 整包升级','Studio upgrades'),'707'),
       note(text('下载新版管理器，保存工作并按 ⌘Q 退出客户端，再安装并从 Prism 启动。设置和壁纸会保留。','Download the new manager, save your work and quit with ⌘Q. Install and reopen Prism. Settings and wallpapers are preserved.')),
       Object.assign(el('a','source',text('Studio 发布页','Studio releases')),{href:'https://github.com/Tamiflu233/codex-prism-macos/releases/latest',target:'_blank',rel:'noopener noreferrer'}),
       note(text('下方仅检查原 Mac 项目，无法升级 Studio 或修复启动器。','The upstream check below cannot upgrade Studio or replace the launcher.'))),
     updateCard(ui),
-    card(heading('Prism · macOS', 'Studio 706 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
+    card(heading('Prism · macOS', 'Studio 707 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
     supportCard(ui),
     card(heading(text('显示页签','Visible tabs')),...tabInfo().slice(0,-1).map(([id,label])=>line(label,toggle(label,!config.hiddenTabs.includes(id),v=>ui.hide(id,!v),text('在面板右侧显示这个页签。隐藏后可在这里恢复。','Show this tab on the right. You can restore hidden tabs here.')))),
       note(text('右键点击右侧页签也可以隐藏。','Right-click a tab to hide it.'))),
@@ -772,7 +772,7 @@ function systemView(ui) {
         {href:'https://github.com/XiGuaOhh/codex-prism',target:'_blank',rel:'noopener noreferrer'}),
       note(text('非官方移植，原作来自 RMvdesi / Obsidian Prism。','Unofficial port of Obsidian Prism by RMvdesi.')),
       Object.assign(el('a','source','github.com/RMvdesi/obsidian-prism'),{href:'https://github.com/RMvdesi/obsidian-prism',target:'_blank',rel:'noopener noreferrer'}),
-      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 706 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 706 is an independent local build.')),
+      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 707 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 707 is an independent local build.')),
       note('0DNANCY · AG Pulse · LLYSH-HANNARI · yiheng8023 · chimney'),
       el('code','source',VERSION)),
     button('upload',text('重置界面设置','Reset appearance'),()=>ui.ask(text('恢复初始设置？保留壁纸图库、收藏和搭配。','Restore defaults and keep the gallery and saved looks?'),text('重置','Reset'),preferences.reset)),

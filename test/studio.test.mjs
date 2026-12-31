@@ -46,3 +46,15 @@ test('Presets store only validated settings and never recursively accumulate oth
   assert.deepEqual(normalizeConfig(cfg),cfg);
   assert.deepEqual(normalizeConfig({presets:{},statsLayout:'garbage'}),normalizeConfig({}));
 });
+
+// Studio 707 · 2026-12-31 · GPL-3.0-only
+test('Classic motion defaults on for legacy configs and survives preference and preset round trips',()=>{
+  const dir=mkdtempSync(join(realpathSync(tmpdir()),'classic-'));
+  try{
+    assert.equal(normalizeConfig({darkPalette:'warm'}).classicFlow,true);
+    updateConfigPatch({classicFlow:false,presets:[{themeMode:'dark',classicFlow:false}]},dir);
+    const cfg=readConfig(dir);
+    assert.equal(cfg.classicFlow,false);
+    assert.equal(cfg.presets[0].classicFlow,false);
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});

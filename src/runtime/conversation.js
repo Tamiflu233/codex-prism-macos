@@ -1,3 +1,4 @@
+/* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · modified for macOS 2026-12-21
  * Share task state and idle scheduling with the optional Studio ink and aurora.
@@ -129,6 +130,15 @@ function mountConversation() {
     sky = glyphs = waves = layer = gridKey = pointer = null;
     skyKey=''; needsPaint=false; wakeUntil=last=0;
   }
+  // Reuse the atmosphere. Two cached light shapes can move independently
+  // while the horizon canvas sleeps. No extra animation clock or GPU context.
+  function flowBudget(hold=paused()){
+    if(!layer)return;
+    const enabled=de.hasAttribute('data-codex-prism-classic-flow') &&
+      ['warm','obsidian','crystal','alabaster'].includes(palette()) &&
+      !studioDotComposer(composer) && !config.wallpaper.enabled;
+    setAttr(layer,'data-cp-flow',enabled?(hold?'paused':'live'):null);
+  }
   function syncSky() {
     const field = !lightweight() && (config.ripple === 'all' || (home && config.ripple === 'home'));
     if (lightweight() && (sky || glyphs)) releaseSky();
@@ -140,6 +150,7 @@ function mountConversation() {
       pane.prepend(layer);
     }
     setAttr(layer,'data-home',+home);
+    flowBudget();
     if (lightweight()) return;
     const w = pane.clientWidth, h = pane.clientHeight;
     const key=[w,h,devicePixelRatio,home,field,config.ambientGlow].join('/');
@@ -180,6 +191,7 @@ function mountConversation() {
   // Input must not start a WebGL burst. Only defer decorative work. Native
   // events, IME composition, scroll position and the caret stay synchronous.
   function suspendPaint() {
+    flowBudget(true);
     if (frameId && !last) needsPaint=true;
     cancelAnimationFrame(frameId); frameId=0; wakeUntil=0;
     rim?.cancelPendingRaf();
@@ -198,6 +210,7 @@ function mountConversation() {
     if(inChat)controls.turnChanged();
     scrolled=false;
     scrollingList=false;
+    flowBudget();
     syncDrift();
     if(inChat){
       inChat=false;
@@ -215,6 +228,7 @@ function mountConversation() {
     const remaining=holdUntil-performance.now();
     if(remaining>1){idleTimer=setTimeout(resume,remaining);return;}
     studioInk.budget();
+    flowBudget();
     if(paused()) return;
     if(pendingScan) scheduleScan();
     else if(rimDirty) syncRim();
@@ -345,14 +359,30 @@ function mountConversation() {
     const main = next?.closest('[data-app-shell-main-surface],main') || next?.closest('[data-app-shell-main-pane]');
     const same = next && composer === next;
     pendingScan=false;
-    if (composer !== next) { endTyping(); endScroll(); releaseRim(); composer = next; rimDirty=true;pickerOpen=false; }
-    if (pane !== main) { releaseSky(); pane = main; }
+    const nextHome=!!next && !next.closest('[data-composer-placement="thread"],[data-thread-find-composer],[data-thread-scroll-footer]');
+    // Move only decorative surfaces between mounted, regular conversations.
+    // A field has its own pointer history and must never follow the user.
+    const reuse=pane!==main && main && !home && !nextHome && layer?.isConnected &&
+      !glyphs && !studioDotComposer(composer) && !studioDotComposer(next);
+    if (composer !== next) {
+      endTyping(); endScroll(); releaseRim(); composer = next; rimDirty=true;pickerOpen=false;
+      finishAt=wakeUntil=0;
+    }
+    if (pane !== main) {
+      if(reuse){
+        if(main.moveBefore)main.moveBefore(layer,main.firstChild);
+        else main.prepend(layer);
+        needsPaint=true;
+      }else releaseSky();
+      pane = main;
+    }
     const targets = new Set([...candidates, ...(pane ? [pane] : [])]);
     for (const el of observed) if (!targets.has(el)) { resize.unobserve(el); observed.delete(el); }
     for (const el of targets) if (!observed.has(el)) { observed.add(el); resize.observe(el); }
-    home = !!composer && !composer.closest('[data-composer-placement="thread"],[data-thread-find-composer],[data-thread-scroll-footer]');
+    home = nextHome;
     activity.sync(home ? composer : null,pane);
-    if(historyWindow.sync(pane)) rimDirty=true;
+    const page=composer?.closest('[data-app-shell-active-page="true"]');
+    if(historyWindow.sync(page && pane?.contains(page) ? page : pane)) rimDirty=true;
     const task=tasks.read(composer,pane,historyWindow.last());
     const running=task.busy;
     const finished = same && streaming && !running;
@@ -366,6 +396,7 @@ function mountConversation() {
     studioInk.sync(pane,task,home);
     syncRim();
     syncSky();
+    if(reuse && needsPaint && !lightweight())wake();
     if (start) {
       glyphs?.triggerLiftoffBurst();
       wake(1420);
@@ -415,7 +446,10 @@ function mountConversation() {
       }
       if (change.type === 'attributes') {
         if(['data-content-search-turn-key','data-turn-id','data-app-shell-active-page'].includes(change.attributeName))controls.turnChanged();
-        if(change.attributeName==='data-app-shell-active-page'){
+        // A reused composer can enter home without an active-page change.
+        // Don't wait for sidebar inertia before mounting the destination.
+        if(change.attributeName==='data-app-shell-active-page' ||
+           (change.attributeName==='data-composer-placement' && !inactiveSurface(change.target))){
           endScroll();
           historyWindow.dirty();
           dock?.schedulePosition();

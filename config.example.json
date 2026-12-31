@@ -58,6 +58,7 @@
   "cornerStyle": "balanced",
   "bubbleStyle": "prism",
   "ambientGlow": true,
+  "classicFlow": true,
   "uiFont": "default",
   "codeFont": "default",
   "codeLigatures": true,

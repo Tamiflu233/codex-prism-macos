@@ -1,4 +1,4 @@
-/* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
+/* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
  * The stage is a sibling of the clipped editor, never part of its editable DOM. */
 const petKinds = Object.freeze(['cat','clawd','dragon','whale']);
@@ -171,9 +171,9 @@ function mountMascotCompanion() {
     const pet = config.mascot;
     const target = composer?.parentElement;
     if (!config.enabled || !pet.enabled || !target) return release();
-    // Preserve the canvas and idle state on cached lightweight thread switches.
+    // Preserve the canvas and idle state on cached thread switches.
     // A disconnected stage, drag, preview or Dot transition needs a fresh rig.
-    if(lightweight() && anchor!==target && stage?.isConnected && rig && !preview &&
+    if(anchor!==target && stage?.isConnected && rig && !preview &&
        sleepOnIdle===pet.sleepOnIdle && !stage.matches(':active') &&
        !dotBox && !studioDotComposer(composer) &&
        target.closest('[data-composer-placement="thread"],[data-thread-scroll-footer]') &&
@@ -182,7 +182,8 @@ function mountMascotCompanion() {
       anchor.removeAttribute('data-cp-stage-parent');
       anchor=target;
       if(getComputedStyle(anchor).position==='static')anchor.setAttribute('data-cp-stage-parent','');
-      anchor.append(stage);
+      if(anchor.moveBefore)anchor.moveBefore(stage,null);
+      else anchor.append(stage);
     }
     if (anchor !== target || sleepOnIdle !== pet.sleepOnIdle || !stage?.isConnected) {
       release();

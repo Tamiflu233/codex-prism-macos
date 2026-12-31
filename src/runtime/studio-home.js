@@ -1,3 +1,4 @@
+/* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Mac Studio 705 · 2026-12-22 · GPL-3.0-only
  * New-chat activity. Insert beside the native composer, never inside its editor.
@@ -38,6 +39,15 @@ function mountStudioHome(rescan) {
     !studioDotComposer(editor) && !editor.closest('[data-thread-find-composer],[data-thread-scroll-footer]');
   let panel, anchor, latest=null, receivedAt=0, series, grid, detail, period, status;
   let folded=false, span=182, language='', pending=0, deadline, sequence=Date.now();
+  // One window, one calendar. Only a successful same-day snapshot can
+  // bridge a refresh. Never store account data on disk or in another tab.
+  const freshMs=120000, previewMs=900000;
+  let painted=null, stamp;
+  function reusable(){
+    if(!latest)return false;
+    const age=Date.now()-receivedAt;
+    return age>=0 && age<previewMs && new Date().toDateString()===new Date(receivedAt).toDateString();
+  }
   const ranges=[182,30,7];
   const number=new Intl.NumberFormat('en-US');
   function compact(n) {
@@ -61,8 +71,12 @@ function mountStudioHome(rescan) {
     placementSize.disconnect();
     cancel();
     panel?.remove();
-    anchor=panel=series=detail=grid=period=null;
-    if(disposed || !config.enabled || !config.homeActivity){latest=null;receivedAt=0;}
+    anchor=panel=series=detail=period=stamp=null;
+    // Detach only the grid. Never retain a host page, editor or placement.
+    grid?.remove();
+    if(disposed || !config.enabled || !config.homeActivity || !reusable()){
+      latest=grid=painted=null;receivedAt=0;
+    }
   }
   function showDay(cell) {
     if(!detail || !series)return;
@@ -73,10 +87,29 @@ function mountStudioHome(rescan) {
       text('本机 Codex CLI 账户','Local Codex CLI account');
   }
   function days() {
-    grid.replaceChildren();
-    if(!series.reported)return;
+    if(!series.reported){
+      painted=null;
+      grid.replaceChildren();
+      return;
+    }
     const full=span===182;
     const entries=full?series.cells:series.cells.filter(Boolean);
+    function update(tile,cell){
+      tile.dataset.level=cell.tokens==null?'unknown':String(cell.level);
+      tile.setAttribute('aria-label',cell.date+' '+(cell.tokens==null?text('未报告','Not reported'):number.format(cell.tokens)+' tokens'));
+    }
+    if(painted && painted.span===span && painted.end===series.end && painted.language===language){
+      // The dates line up. Keep keyboard focus and the original handler
+      // objects, patching only changed counts and peak-dependent levels.
+      entries.forEach((cell,i)=>{
+        const prev=painted.entries[i];
+        if(!cell || (cell.tokens===prev.tokens && cell.level===prev.level))return;
+        Object.assign(prev,cell);
+        update(painted.field.children[i],prev);
+      });
+      return;
+    }
+    grid.replaceChildren();
     grid.style.setProperty('--cols',full?entries.length/7:entries.length);
     const days=text('一二三四五六日','MTWTFSS');
     const strip=el('div','cp-week');
@@ -87,9 +120,8 @@ function mountStudioHome(rescan) {
       if(!cell){field.append(el('i','cp-space'));continue;}
       const tile=el('span','cp-day');
       tile.dataset.date=cell.date;
-      tile.dataset.level=cell.tokens==null?'unknown':String(cell.level);
       tile.setAttribute('role','img');
-      tile.setAttribute('aria-label',cell.date+' '+(cell.tokens==null?text('未报告','Not reported'):number.format(cell.tokens)+' tokens'));
+      update(tile,cell);
       if(cell.date===series.end)tile.setAttribute('aria-current','date');
       if(span===7){
         const day=new Date(cell.date+'T00:00:00Z').getUTCDay();
@@ -114,10 +146,11 @@ function mountStudioHome(rescan) {
     field.onfocusout=()=>showDay(null);
     if(full)grid.append(strip);
     grid.append(field);
+    painted={span,end:series.end,language,entries,field};
   }
   function render() {
     if(!panel)return;
-    series=studioDays(latest,span);
+    series=latest?studioDays(latest,span):{reported:0};
     const state=status==='ready' && !series.reported?'empty':status;
     panel.dataset.state=state;
     panel.dataset.period=String(span);
@@ -128,6 +161,10 @@ function mountStudioHome(rescan) {
     const mini=panel.querySelector('.cp-mini');
     const note=panel.querySelector('.cp-home-note');
     const summary=latest?.summary;
+    const stale=state==='refreshing' || state==='stale';
+    const time=stale?new Date(receivedAt).toTimeString().slice(0,5):'';
+    stamp.textContent=stale ? (state==='refreshing'?text('更新中','Updating'):text('刷新失败','Failed'))+' · '+time :
+      text('活动热力图','Activity');
     const metrics=[
       [text('区间 Token','Period tokens'),series.total],
       [text('活跃天数','Active days'),series.active],
@@ -157,21 +194,27 @@ function mountStudioHome(rescan) {
     grid.hidden=!series.reported && !waiting;
     panel.querySelector('.cp-home-foot').hidden=!series.reported && !waiting;
     days();
-    showDay(null);
+    const focus=doc.activeElement;
+    showDay(painted && grid.contains(focus) ? painted.entries.find(c=>c?.date===focus.dataset.date) : null);
   }
   win.__codexPrismActivity=(id,data)=>{
     if(!pending || id!==pending || disposed)return;
     if(!panel?.isConnected || !eligible()){unmount();return;}
     cancel();
-    latest=data && typeof data==='object'?data:null;
-    receivedAt=latest?Date.now():0;
-    status=latest?'ready':'error';
+    if(data && typeof data==='object'){
+      latest=data;receivedAt=Date.now();status='ready';
+    }else if(reusable()){
+      status='stale';
+    }else{
+      latest=null;receivedAt=0;status='error';
+    }
     render();
   };
   function load() {
     if(pending || !panel?.isConnected || doc.hidden || disposed)return;
     const id=pending=++sequence;
-    status='loading'; latest=null; receivedAt=0;
+    if(reusable())status='refreshing';
+    else{status='loading';latest=null;receivedAt=0;}
     render();
     queueMicrotask(()=>{
       if(id!==pending || disposed)return;
@@ -192,10 +235,12 @@ function mountStudioHome(rescan) {
   }
   function build() {
     const title=text('活动热力图','Activity');
-    const heading=el('strong','cp-activity-title',icon('motion',17),title);
+    stamp=el('span','',title);
+    stamp.setAttribute('role','status');
+    const heading=el('strong','cp-activity-title',icon('motion',17),stamp);
     period=el('div','cp-home-period');
     for(const [i,label] of [text('26 周','26w'),text('30 天','30d'),text('7 天','7d')].entries()){
-      const b=button('',label,()=>{span=ranges[i];render();});
+      const b=button('',label,()=>{if(span!==ranges[i]){span=ranges[i];render();}});
       b.dataset.span=ranges[i];period.append(b);
     }
     const reload=button('cp-home-action',text('刷新用量','Refresh usage'),load,icon('reload',15));
@@ -207,7 +252,7 @@ function mountStudioHome(rescan) {
     const legend=el('div','cp-key',text('少','Less'),...[0,1,2,3,4,5].map(n=>{
       const dot=el('i');dot.dataset.level=n;return dot;
     }),text('多','More'));
-    grid=el('div','cp-home-grid');
+    grid??=el('div','cp-home-grid');
     const note=el('div','cp-home-note');
     note.setAttribute('role','status');
     panel=el('section','',top,el('div','cp-home-body',el('div','cp-totals'),grid,note,
@@ -255,6 +300,10 @@ function mountStudioHome(rescan) {
     if(!target){if(panel)unmount();return;}
     const lang=text('zh','en');
     const refresh=!panel || anchor!==target;
+    if(refresh && !pending && !reusable()){
+      latest=painted=null;receivedAt=0;
+      grid?.replaceChildren();
+    }
     if(!panel || language!==lang) {
       panel?.remove(); language=lang; build();
     }
@@ -277,8 +326,7 @@ function mountStudioHome(rescan) {
     panel.toggleAttribute('data-tiny',space<280);
     panel.toggleAttribute('hidden',space<(w<400?254:224));
     panel.toggleAttribute('data-pets',config.mascot.enabled);
-    if(refresh && !pending && (!latest || Date.now()-receivedAt>=120000 ||
-        new Date().toDateString()!==new Date(receivedAt).toDateString()))load();
+    if(refresh && !pending && (!latest || status!=='ready' || Date.now()-receivedAt>=freshMs))load();
     else if(!panel.dataset.state)render();
   }
   listen(win,'message',e=>{

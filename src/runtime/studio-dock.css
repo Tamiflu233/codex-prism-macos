@@ -71,3 +71,20 @@
   .studio-choice {grid-template-columns:repeat(2,minmax(0,1fr))}
   .themes .section-head:has(.studio-variant) {flex-wrap:wrap;row-gap:3px}
 }
+
+/* Studio 707 · 2026-12-31 · GPL-3.0-only · animate only the inspected card */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  :host([data-dock-open="1"]) .theme-card:is(:hover,:focus-visible) .model-chat {
+    position:relative; isolation:isolate; overflow:hidden;
+    &::before {
+      content:var(--cp-preview-content,none); position:absolute; inset:0; z-index:-1; pointer-events:none;
+      background:radial-gradient(ellipse 48% 62% at 50% 100%,var(--beam),transparent);
+      animation:var(--cp-classic-preview,none) 3.8s ease-in-out infinite alternate;
+      animation-play-state:var(--cp-preview-play,running);
+    }
+  }
+}
+@keyframes cp-card-ebb {
+  from { transform:translateX(-32%); opacity:.26; }
+  to { transform:translateX(35%); opacity:.82; }
+}

@@ -1,3 +1,4 @@
+/* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Codex Prism · independent Mac edition · GPL-3.0-only · 2026-12-21
  * Local paired palettes and the subset saved by visual presets.
  * Each row holds canvas, sidebar, card, text, primary and secondary. */
@@ -24,7 +25,7 @@ export const LOOKS = [
 export const PRESET_KEYS = [
   'themeMode','darkPalette','lightPreset','accent','autoTint','liquidGlass','glassStrength','intensity',
   'ripple','motionLevel','performanceMode','highRefresh','smartVideo','onDemand','freezeOnScroll',
-  'inputPriority','blurSaver','cornerStyle','bubbleStyle','ambientGlow','inkFlow','ambientAurora',
+  'inputPriority','blurSaver','cornerStyle','bubbleStyle','ambientGlow','classicFlow','inkFlow','ambientAurora',
   'statsLayout','contextVial','codeFolding','softDiff','wrapCode','turnNavigator','readingSize','readingLeading',
   'reduceCodexMotion','smoothCaret','codeLigatures','adaptiveFps','deepSleep'
 ];

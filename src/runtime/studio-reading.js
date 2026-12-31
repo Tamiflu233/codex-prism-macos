@@ -1,3 +1,4 @@
+/* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism Mac · GPL-3.0-only · New port, 2026-12-21
  * Inspired by the 48-line fold and searchable outline in Obsidian Prism
  * (C) 2026 RMvdesi, host-workbench-enhancer.js. Codex-specific implementation.
@@ -233,7 +234,9 @@ function mountStudioReading() {
       const attr=event.attributeName;
       if(config.turnNavigator && (attr==='data-app-shell-active-page'||attr==='data-turn-id'||attr==='data-content-search-turn-key'||attr==='data-chatgpt-conversation-turn-id' ||
           (attr==='hidden' && node.matches(timeline+',[data-app-shell-active-page]'))))refreshNav=true;
-      if(attr && !config.codeFolding)continue;
+      // Switching pages changes the navigator, never the number of lines in
+      // cached code. Source edits and completion events still update folds.
+      if(attr && (!config.codeFolding || attr==='data-app-shell-active-page'))continue;
       const card=config.codeFolding && node.closest?.(block);
       if(card) {
         // Syntax highlighters and streaming messages may emit hundreds of

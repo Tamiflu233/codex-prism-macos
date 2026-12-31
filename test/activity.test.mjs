@@ -1,3 +1,4 @@
+/* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism Mac Studio 704 · GPL-3.0-only · 2026-12-22
  * Offline tests. The only child executed is this suite's temporary mock. */
 import test from 'node:test';
@@ -141,6 +142,14 @@ test('Activity aborts, times out and reaps a stalled child even after a valid re
     else assert.deepEqual(await task,{days:[],summary:blank});
     assert.ok(performance.now()-started < 5000);
     const pid=Number(readFileSync(mock.marker,'utf8'));
+    if(mode==='completed'){
+      // A valid result is available even while this mock ignores EOF and TERM.
+      assert.doesNotThrow(()=>process.kill(pid,0));
+      for(let i=0;i<100;i++){
+        try{process.kill(pid,0);}catch{break;}
+        await wait(10);
+      }
+    }
     assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
   }
 });

@@ -1,3 +1,4 @@
+/* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Renderer coordinator · Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-18 */
@@ -231,6 +232,8 @@ function applyAll(refreshDock = true) {
     studio: look?.id, leading: config.readingLeading, 'reading-size': config.readingSize || null,
     enabled: +on, palette: config.darkPalette, 'light-preset': config.lightPreset,
     theme: mode(), skin: palette(), accent: config.accent, motion: motion(),
+    'classic-flow':config.classicFlow && config.ambientGlow && config.intensity>0 &&
+      moving() && !lightweight() && !config.reduceCodexMotion ? '1' : null,
     'perf-mode': lightweight() ? 'performance' : null,
     'reduce-codex-motion': config.reduceCodexMotion ? '1' : null,
     'dot-background':config.dotBackground?'1':null,

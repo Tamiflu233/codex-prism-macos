@@ -221,6 +221,17 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 707 · Modified 2026-12-31
+Corresponding source: Codex-Prism-Mac-Studio-707-source.zip
+Classic palette motion inspired by RMvdesi's Obsidian Prism conversation
+aura (conv-aura.js) and incremental updates in its v1.1.7-beta.2 notes.
+Local changes include CSS lighting, controls and preferences, foreground
+and idle behavior, cached thread switching, reading and offline tests.
+Activity refresh draws on the foreground/background separation in the
+AG Pulse contributors' Pulse Dashboard as integrated by Obsidian Prism.
+This port uses a window-local grid and the existing Codex usage reader.
+Manager and application packaging updated together. GPL-3.0-only.
+
 Independent Codex Prism macOS Studio build 706 · Modified 2026-12-30
 Corresponding source: Codex-Prism-Mac-Studio-706-source.zip
 Adapted UI fixes from XiGuaOhh/codex-prism v0.4.1 through v0.4.8 and

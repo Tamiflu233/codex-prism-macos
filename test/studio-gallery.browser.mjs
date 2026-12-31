@@ -217,3 +217,105 @@ test('A mixed classic/paired slot follows the effective side and clearing it can
   await p.waitForSelector('html[data-codex-prism-skin="fjord-dark"]');
   assert.match(await p.locator('.studio-slot').first().innerText(),/冰川/);
 });
+
+// Studio 707 · 2026-12-31 · GPL-3.0-only · offline classic palette motion
+const flow='.cp-atmosphere';
+const flowState=p=>p.locator(flow).evaluate(n=>['::before','::after'].map(part=>{
+  const css=getComputedStyle(n,part);
+  return [css.animationName,css.animationPlayState,css.transform];
+}));
+const flowFrames=p=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+test('Classic colors drift over the sleeping horizon, keep their palette and preserve input geometry',async t=>{
+  const p=await pageFor(t,{darkPalette:'warm',accent:'follow',ripple:'off',liquidGlass:false,onDemand:true});
+  await p.keyboard.press('Alt+Shift+p');
+  await p.waitForTimeout(550);
+  const draft=p.locator('#draft'), box=await draft.boundingBox();
+  const seen=new Set();
+  for(const skin of ['warm','obsidian','alabaster','crystal']){
+    const light=skin==='crystal'||skin==='alabaster';
+    await p.evaluate(([skin,light])=>sync(light?{themeMode:'light',lightPreset:skin}:{themeMode:'dark',darkPalette:skin}),[skin,light]);
+    await flowFrames(p);
+    const state=await flowState(p);
+    assert.deepEqual(state.map(x=>x.slice(0,2)),[['cp-ebb','running'],['cp-tide','running']]);
+    seen.add(await p.locator(flow).evaluate(n=>getComputedStyle(n,'::after').backgroundImage));
+    await p.waitForTimeout(200);
+    assert.notDeepEqual(await flowState(p),state);
+    assert.deepEqual(await draft.boundingBox(),box);
+    assert.equal(await p.locator('.cp-atmosphere canvas').count(),1);
+    if(process.env.PRISM_PREVIEW)await p.screenshot({path:process.env.PRISM_PREVIEW+'/'+skin+'.png'});
+  }
+  assert.equal(seen.size,4);
+  await p.evaluate(()=>sync({accent:'mono'}));
+  assert.equal(await p.locator(flow).evaluate(n=>getComputedStyle(n).getPropertyValue('--flow-primary')===getComputedStyle(n).getPropertyValue('--flow-return')),true);
+  await p.evaluate(()=>sync({}));
+  await p.waitForTimeout(800);
+  await p.evaluate(()=>{
+    window.repaints=0;
+    for(const [type,key] of [[WebGL2RenderingContext,'drawArrays'],[CanvasRenderingContext2D,'clearRect']]){
+      const original=type.prototype[key];
+      type.prototype[key]=function(...args){
+        if(this.canvas.matches?.('.cp-horizon'))window.repaints++;
+        return original.apply(this,args);
+      };
+    }
+  });
+  await p.waitForTimeout(5300);
+  const idle=await flowState(p);
+  await p.waitForTimeout(450);
+  assert.notDeepEqual(await flowState(p),idle);
+  assert.equal(await p.evaluate(()=>repaints),0);
+  assert.deepEqual(await draft.boundingBox(),box);
+});
+test('Classic motion pauses on composition, scroll, blur and hiding and respects motion choices',async t=>{
+  const p=await pageFor(t,{darkPalette:'warm',deepSleep:false,blurSaver:false,ripple:'off'});
+  await p.keyboard.press('Alt+Shift+p');await p.waitForTimeout(450);
+  const editor=p.locator('.ProseMirror');
+  const expect=async state=>{
+    await p.waitForFunction(state=>getComputedStyle(document.querySelector('.cp-atmosphere'),'::before').animationPlayState===state,state);
+    assert.deepEqual((await flowState(p)).map(x=>x[1]),[state,state]);
+  };
+  await editor.focus();await editor.dispatchEvent('compositionstart');await expect('paused');
+  await editor.dispatchEvent('compositionend');await expect('running');
+  await p.locator('section[data-app-action-timeline-scroll]').dispatchEvent('wheel',{deltaY:90});
+  await expect('paused');await expect('running');
+  for(const key of ['focus','hide'])for(const wait of [true,false]){
+    await p.evaluate(([key,wait])=>{
+      if(key==='focus'){
+        Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>!wait});
+        window.dispatchEvent(new Event(wait?'blur':'focus'));
+      }else{
+        Object.defineProperty(document,'hidden',{configurable:true,value:wait});
+        document.dispatchEvent(new Event('visibilitychange'));
+      }
+    },[key,wait]);
+    await expect(wait?'paused':'running');
+  }
+  for(const cfg of [{motionLevel:'off'},{motionLevel:'reduced'},{performanceMode:true},{reduceCodexMotion:true},
+      {classicFlow:false},{darkPalette:'fjord-dark'},{darkPalette:'host'},{wallpaper:{enabled:true,scene:'ember'}}]){
+    await p.evaluate(cfg=>sync(cfg),cfg);
+    assert.equal((await flowState(p))[0][0],'none',JSON.stringify(cfg));
+  }
+  await p.evaluate(()=>sync({}));
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await flowFrames(p);assert.equal((await flowState(p))[0][0],'none');
+  await p.emulateMedia({reducedMotion:'no-preference'});await flowFrames(p);
+  await p.evaluate(()=>sync({intensity:0}));
+  assert.equal(await p.locator(flow).count(),0);
+  await p.evaluate(()=>{sync({});window.__codexPrismDispose()});
+  assert.equal(await p.locator(flow).count(),0);
+});
+test('Classic gallery previews on hover and the switch disables only the drifting light',async t=>{
+  const p=await pageFor(t,{darkPalette:'warm',language:'zh-CN'});
+  const toggle=p.getByRole('switch',{name:'经典动态背景'});
+  const warm=p.locator('[data-theme-key=warm] .model-chat');
+  await warm.hover();
+  const name=()=>warm.evaluate(n=>getComputedStyle(n,'::before').animationName);
+  assert.equal(await name(),'cp-card-ebb');
+  await toggle.click();await warm.hover();
+  assert.equal(await name(),'none');
+  assert.equal((await flowState(p))[0][0],'none');
+  assert.equal(await p.locator('.cp-horizon').count(),1);
+  assert.equal(await p.evaluate(()=>patches.at(-1).classicFlow),false);
+  await toggle.click();
+  assert.equal((await flowState(p))[0][0],'cp-ebb');
+});

@@ -419,3 +419,156 @@ test('706 visible cached threads keep bottom and history offsets through sidebar
   assert.deepEqual(result.slice(0,3),[true,i%2?'idle':'working',i%2?result[3]:1070]);
  }
 });
+
+// Studio 707 · 2026-12-31 · GPL-3.0-only
+test('Smooth cached switches keep the horizon, actors and folded code in place',async t=>{
+  const p=await fixture(t,{placement:'thread',settings:{performanceMode:false,motionLevel:'smooth',
+    ambientGlow:true,darkPalette:'warm',intensity:81,longChat:true,codeFolding:true,mascot:{enabled:true,group:'quad'}}});
+  await p.waitForSelector('#codex-prism-mascot-host canvas',{state:'attached'});
+  await p.evaluate(()=>{
+    const first=document.querySelector('main');
+    first.dataset.appShellActivePage='true';
+    const second=document.createElement('main');
+    second.dataset.appShellMainSurface='';
+    second.dataset.appShellActivePage='false';
+    second.style.display='none';
+    const holder=document.createElement('div');
+    holder.innerHTML=first.querySelector('[data-composer-placement]').outerHTML;
+    holder.querySelector('#codex-prism-mascot-host')?.remove();
+    holder.querySelectorAll('canvas').forEach(n=>n.remove());
+    holder.querySelector('#send').dataset.stopResponse='';
+    second.append(holder.firstChild);first.after(second);
+    for(const page of [first,second]){
+      const timeline=document.createElement('div');
+      timeline.dataset.appActionTimelineScroll='';
+      timeline.style.cssText='height:400px;overflow:auto;width:680px';
+      const code='let sample = "sample";\n'.repeat(110);
+      timeline.innerHTML=('<article data-turn-transcript><div data-code-block><pre>'+code+'</pre></div></article>').repeat(120);
+      page.prepend(timeline);
+    }
+  });
+  await p.waitForFunction(()=>document.querySelectorAll('.cp-code-fold').length===240);
+  await paintFrames(p);
+  const result=await p.evaluate(async()=>{
+    const pages=[...document.querySelectorAll('main')];
+    const horizon=document.querySelector('.cp-horizon'),actor=document.querySelector('#codex-prism-mascot-host canvas');
+    const code=pages[0].querySelector('pre'),desc=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
+    let reads=0,rebuilds=0,remounts=0;
+    for(const pre of document.querySelectorAll('pre'))Object.defineProperty(pre,'textContent',{configurable:true,
+      get(){reads++;return desc.get.call(this);}});
+    const times=[],tasks=[];
+    const tick=()=>new Promise(done=>requestAnimationFrame(done));
+    for(let i=0;i<12;i++){
+      await tick();
+      const start=performance.now(),target=pages[1-i%2];
+      for(const page of pages){
+        page.style.display=page===target?'':'none';
+        page.dataset.appShellActivePage=String(page===target);
+      }
+      await new Promise((resolve,reject)=>{
+        const watch=new MutationObserver(()=>{
+          if(!target.querySelector('.cp-horizon') || !target.querySelector('#codex-prism-mascot-host canvas'))return;
+          watch.disconnect();clearTimeout(timer);resolve();
+        });
+        const timer=setTimeout(()=>{watch.disconnect();reject(Error('switch timeout'));},3000);
+        watch.observe(target,{childList:true,subtree:true});
+      });
+      times.push(Math.round(performance.now()-start));
+      if(!horizon || target.querySelector('.cp-horizon')!==horizon)rebuilds++;
+      if(!actor || target.querySelector('#codex-prism-mascot-host canvas')!==actor)remounts++;
+      tasks.push(target.querySelector('#codex-prism-mascot-host')?.dataset.task);
+    }
+    await tick();
+    const during=reads;
+    code.append('more\n');
+    await tick();await tick();
+    return {reads:during,edits:reads-during,times,rebuilds,remounts,tasks};
+  });
+  t.diagnostic(JSON.stringify(result));
+  assert.equal(result.rebuilds,0);
+  assert.equal(result.remounts,0);
+  assert.equal(result.reads,0);
+  assert.equal(result.edits,1);
+  assert.equal(new Set(result.tasks).size,2);
+  assert.equal(await p.locator('.cp-atmosphere').count(),1);
+});
+
+test('Activity reuses a same-day grid, patches changed dates and expires stale reports',async t=>{
+  const p=await fixture(t,{mode:'manual'});
+  await p.waitForFunction(()=>requests.length===1);
+  const send=data=>p.evaluate(name=>{
+    const start=performance.now();
+    window.__codexPrismActivity(requests.at(-1),window[name]);
+    return performance.now()-start;
+  },data);
+  const elapsed=await send('sample');
+  const start=await p.locator(composer).boundingBox();
+  await p.evaluate(()=>{
+    window.today=document.querySelector('.cp-day[aria-current]');
+    window.dayLabel=today.getAttribute('aria-label');
+    window.now=Date.now();
+    Date.now=()=>window.now;
+  });
+  const visit=async ms=>{
+    await p.evaluate(()=>route('thread'));
+    await p.locator(card).waitFor({state:'detached'});
+    return p.evaluate(ms=>new Promise(resolve=>{
+      window.now+=ms;
+      const begin=performance.now();
+      const obs=new MutationObserver(()=>{
+        const state=document.querySelector('#codex-prism-activity')?.dataset.state;
+        if(!state)return;
+        obs.disconnect();resolve([state,Math.round(performance.now()-begin),today.isConnected]);
+      });
+      obs.observe(document.querySelector('main'),{childList:true,subtree:true});
+      route('home');
+    }),ms);
+  };
+  const fresh=await visit(1000);
+  assert.equal(fresh[0],'ready');assert.ok(fresh[2]);
+  assert.equal(await p.evaluate(()=>requests.length),1);
+  const cached=await visit(122000);
+  t.diagnostic(JSON.stringify({dataToGridMs:elapsed,returnMs:fresh[1],refreshPreviewMs:cached[1]}));
+  assert.equal(cached[0],'refreshing');assert.ok(cached[2]);
+  await p.waitForFunction(()=>requests.length===2);
+  assert.equal(await p.locator(card+' [data-refresh]').isDisabled(),true);
+  await p.evaluate(()=>{today.focus();sample.days[0][1]=123456;});
+  await send('sample');
+  assert.ok(await p.evaluate(()=>today===document.activeElement && today.getAttribute('aria-label')!==dayLabel));
+  assert.match(await p.locator(card+' .cp-day-detail').innerText(),/123,456/);
+  assert.deepEqual(await p.locator(composer).boundingBox(),start);
+  await p.locator(card+' [data-refresh]').click();
+  await p.waitForFunction(()=>requests.length===3);
+  await send('missing');
+  await p.locator(card+'[data-state="stale"]').waitFor();
+  assert.ok(await p.evaluate(()=>today.isConnected));
+  assert.match(await p.locator(card+' .cp-activity-title').innerText(),/刷新失败/);
+  const expired=await visit(901000);
+  assert.equal(expired[0],'loading');assert.equal(expired[2],false);
+  assert.equal(await p.locator(card+' .cp-day').count(),0);
+  await p.waitForFunction(()=>requests.length===4);
+  await send('small');
+  await p.locator(ready).waitFor();
+  assert.equal(await p.evaluate(()=>today.isConnected),false);
+});
+
+test('Activity never carries a prior calendar day or disabled snapshot into a new home',async t=>{
+  const p=await fixture(t);
+  await p.locator(ready).waitFor();
+  await p.evaluate(()=>{window.replyMode='manual';route('thread');});
+  await p.locator(card).waitFor({state:'detached'});
+  await p.evaluate(()=>{
+    const RealDate=Date;
+    window.Date=class extends RealDate {
+      constructor(...args){super(...(args.length?args:[RealDate.now()+86400000]));}
+    };
+    route('home');
+  });
+  await p.waitForFunction(()=>requests.length===2);
+  assert.equal(await p.locator(card+' .cp-day').count(),0);
+  await p.evaluate(()=>window.__codexPrismActivity(requests.at(-1),sample));
+  await p.locator(ready).waitFor();
+  await p.evaluate(()=>{sync({homeActivity:false});sync({homeActivity:true});});
+  await p.waitForFunction(()=>requests.length===3);
+  assert.equal(await p.locator(card+' .cp-day').count(),0);
+});

@@ -1,4 +1,4 @@
-/* Studio 706 · 2026-12-30 · GPL-3.0-only */
+/* Studio 707 · 2026-12-31 · GPL-3.0-only */
 // Codex Prism Mac Studio · local installer · GPL-3.0-only · 2026-12-21
 import Foundation
 import Darwin
@@ -97,7 +97,7 @@ struct PrismManager: Sendable {
     }
     func inspect() -> ManagerState {
         var installed: String?, backup: String?, problem: String?, backupIssue: String?
-        var bundled = "706"
+        var bundled = "707"
         do {
             installed = try version(target)
             bundled = try identify(payload)
