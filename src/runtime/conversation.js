@@ -1,3 +1,4 @@
+/* Studio 710 · 2027-01-01 · GPL-3.0-only */
 /* Studio 709 · 2026-12-31 · GPL-3.0-only */
 /* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
@@ -262,7 +263,7 @@ function mountConversation() {
   function scroll(ev) {
     if(!config.enabled || disposed || sleeping || doc.hidden || (lightweight() && !config.freezeOnScroll))return;
     const node=ev.target;
-    if(!node?.nodeType)return;
+    if(!node?.nodeType || node.closest?.('#codex-prism-activity'))return;
     if(ev.type==='wheel' && (ev.ctrlKey || (!ev.deltaX && !ev.deltaY) ||
         node.closest?.(menuSurface+',[role="dialog"]')))return;
     if(node.closest?.(sidebarSurface))return beginScroll(false);
@@ -362,6 +363,14 @@ function mountConversation() {
       const r = el.getBoundingClientRect();
       return r.width > 90 && r.height > 10 && r.top < innerHeight && r.bottom > 0 && el.querySelector('.ProseMirror,[contenteditable="true"],textarea');
     });
+    // After a large resize the old activity height can put the entire
+    // composer below the fold. Fit this same home once before discarding
+    // it. A genuinely different visible editor always takes precedence.
+    if(!visible.length && composer && candidates.includes(composer) && activity.canRefit(composer)){
+      activity.sync(composer,pane);
+      const r=composer.getBoundingClientRect();
+      if(r.width>90 && r.height>10 && r.top<innerHeight && r.bottom>0)visible.push(composer);
+    }
     const next = visible.find(el => el.contains(doc.activeElement)) || visible.at(-1);
     const main = next?.closest('[data-app-shell-main-surface],main') || next?.closest('[data-app-shell-main-pane]');
     const same = next && composer === next;

@@ -221,6 +221,12 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 710 · Modified 2027-01-01
+Corresponding source: Codex-Prism-Mac-Studio-710-source.zip
+The bounded scroll area follows the home panel interaction in RMvdesi's
+Obsidian Prism. Local implementation covers Codex composer geometry,
+keyboard navigation, compact windows, tests and packaging. GPL-3.0-only.
+
 Independent Codex Prism macOS Studio build 709 · Modified 2026-12-31
 Corresponding source: Codex-Prism-Mac-Studio-709-source.zip
 Classic palette motion builds on the Obsidian Prism port credited below.

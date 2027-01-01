@@ -1,3 +1,4 @@
+/* Mac Studio 710 · 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 708 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
@@ -75,11 +76,76 @@ function mountStudioHome(rescan) {
     unmount();
   }
   const placementSize=new ResizeObserver(rescan);
+  const petRow=new MutationObserver(rescan);
+  let fitKey='', previous, body, contents;
+  const scrollport=()=>panel.hasAttribute('data-short')?contents:body;
+  function changePage(next){
+    offset=next;
+    metricsView();
+    scrollport().scrollTop=0;
+  }
+  // Limit only the panel. Native title, picker, editor and send controls
+  // stay in their original flow, including in clipped split views.
+  function fit(box,target,pane){
+    const scale=panel.currentCSSZoom || 1;
+    const field=box.getBoundingClientRect(), row=target.getBoundingClientRect();
+    const w=Math.floor(field.width/scale);
+    const h=Math.max(field.height,row.height);
+    // Only a clipping ancestor or the window constrains the available
+    // space. A content-sized parent would otherwise shrink on every scan.
+    let limit=innerHeight, scroll=0;
+    const top=Math.max(0,pane.getBoundingClientRect().top);
+    for(let n=panel.parentElement;n;n=n.parentElement){
+      if(getComputedStyle(n).overflowY!=='visible'){
+        limit=Math.min(limit,n.getBoundingClientRect().bottom);
+        scroll+=n.scrollTop*(n.currentCSSZoom||1);
+      }
+      if(n===pane)break;
+    }
+    const wide=w>=675 && !!target.querySelector('[data-composer-utility-rail] :is([data-composer-navigation-target],[data-composer-utility-bar-scroll-area])');
+    const key=[w,h,innerHeight,innerWidth,scale,top,limit,wide,previous?.offsetHeight,
+      config.mascot.enabled,panel.hasAttribute('data-pet-row'),folded].join('/');
+    if(key===fitKey)return;
+    fitKey=key;
+    panel.style.setProperty('--home-w',w+'px');
+    panel.toggleAttribute('data-pets',config.mascot.enabled);
+    panel.toggleAttribute('data-wide-rail',wide);
+    const space=(limit-top)/scale;
+    const min=folded?46:132;
+    function size(height){
+      const short=height<225;
+      panel.style.setProperty('--home-h',height+'px');
+      panel.toggleAttribute('data-dense',height<310);
+      panel.toggleAttribute('data-short',short);
+      body.tabIndex=short?-1:0;
+      contents.tabIndex=short?0:-1;
+      panel.hidden=height<min;
+    }
+    let height=Math.min(350,Math.floor(space*.46));
+    if(space-h/scale<min+60)height=0;
+    size(height);
+    // Measure after reserving a bounded slot, before the first paint. A
+    // centered stack may return only half a reduction at its bottom. Allow
+    // one correction for nested stacks and never loop on ResizeObserver.
+    for(let pass=0;pass<2 && !panel.hidden;pass++){
+      const actual=Math.round(panel.getBoundingClientRect().height/scale);
+      const end=Math.max(box.getBoundingClientRect().bottom,target.getBoundingClientRect().bottom);
+      const excess=(end+scroll-limit)/scale+16;
+      if(excess<=0){
+        if(!folded && actual<height)size(actual);
+        break;
+      }
+      const stack=getComputedStyle(panel.parentElement);
+      const centered=stack.display.includes('flex') && stack.justifyContent.includes('center');
+      height=Math.floor(actual-excess*(centered || pass?2:1));
+      size(height);
+    }
+  }
   function unmount() {
-    placementSize.disconnect();
+    placementSize.disconnect();petRow.disconnect();fitKey='';previous=null;
     cancel();
     panel?.remove();
-    anchor=panel=series=detail=period=stamp=null;
+    anchor=panel=body=contents=series=detail=period=stamp=null;
     // Detach only the grid. Never retain a host page, editor or placement.
     grid?.remove();
     if(disposed || !config.enabled || !config.homeActivity || !reusable()){
@@ -138,7 +204,16 @@ function mountStudioHome(rescan) {
       tile.tabIndex=cell.date===series.end?0:-1;
       const index=tiles.length;
       tiles.push(tile);
-      tile.onpointerenter=tile.onfocus=()=>showDay(cell);
+      tile.onpointerenter=()=>showDay(cell);
+      tile.onfocus=()=>{
+        showDay(cell);
+        // Keep arrow-key navigation within the card, including at either end.
+        const body=scrollport();
+        const rect=tile.getBoundingClientRect(), port=body.getBoundingClientRect();
+        const z=body.currentCSSZoom || 1;
+        if(rect.top<port.top+3*z)body.scrollTop+=(rect.top-port.top)/z-3;
+        else if(rect.bottom>port.bottom-3*z)body.scrollTop+=(rect.bottom-port.bottom)/z+3;
+      };
       tile.onpointerdown=()=>showDay(cell);
       tile.onkeydown=e=>{
         const jump=full?7:1;
@@ -281,23 +356,23 @@ function mountStudioHome(rescan) {
     const heading=el('strong','cp-activity-title',icon('motion',17),stamp);
     period=el('div','cp-home-period');
     for(const [i,label] of [text('26 周','26w'),text('30 天','30d'),text('7 天','7d')].entries()){
-      const b=button('',label,()=>{if(span!==ranges[i]){span=ranges[i];offset=0;render();}});
+      const b=button('',label,()=>{if(span!==ranges[i]){span=ranges[i];offset=0;render();scrollport().scrollTop=0;}});
       b.dataset.span=ranges[i];period.append(b);
     }
     const reload=button('cp-home-action',text('刷新用量','Refresh usage'),load,icon('reload',15));
     reload.dataset.refresh='';reload.title=text('刷新本机 Codex CLI 账户用量','Refresh local Codex CLI account usage');
-    const fold=button('cp-home-action','',()=>{folded=!folded;setFold();},icon('arrow',13));
+    const fold=button('cp-home-action','',()=>{folded=!folded;setFold();rescan();},icon('arrow',13));
     fold.dataset.fold='';
     const tabs=el('div','cp-home-tabs');
     for(const [key,label] of [['overview',text('总览','Overview')],['daily',text('每日明细','Daily')],['account',text('账户','Account')]]){
       const b=button('',label,()=>{
-        if(view!==key){view=key;offset=0;metricsView();}
+        if(view!==key){view=key;changePage(0);}
       });
       b.dataset.viewKey=key;tabs.append(b);
     }
     const paging=el('div','cp-home-paging',
-      button('',text('更早的日期','Earlier dates'),()=>{offset+=6;metricsView();},'‹'),
-      button('',text('更新的日期','Later dates'),()=>{offset=Math.max(0,offset-6);metricsView();},'›'));
+      button('',text('更早的日期','Earlier dates'),()=>changePage(offset+6),'‹'),
+      button('',text('更新的日期','Later dates'),()=>changePage(Math.max(0,offset-6)),'›'));
     const top=el('div','cp-home-head',tabs,heading,el('span','cp-mini'),reload,fold);
     const line=el('div','cp-home-tools',period,el('span','cp-home-info'),paging);
     detail=el('span','cp-day-detail');
@@ -307,8 +382,10 @@ function mountStudioHome(rescan) {
     grid??=el('div','cp-home-grid');
     const note=el('div','cp-home-note');
     note.setAttribute('role','status');
-    panel=el('section','',top,line,el('div','cp-home-body',el('div','cp-totals'),grid,note,
-      el('div','cp-home-foot',detail,legend)));
+    body=el('div','cp-home-body',el('div','cp-totals'),grid,note);
+    contents=el('div','cp-home-content',line,body);
+    for(const port of [body,contents])port.setAttribute('aria-label',text('用量统计与日期','Usage and calendar'));
+    panel=el('section','',top,contents,el('div','cp-home-foot',detail,legend));
     panel.id='codex-prism-activity';
     panel.setAttribute('aria-label',title);
     panel.dir='ltr';
@@ -361,28 +438,19 @@ function mountStudioHome(rescan) {
       panel?.remove(); language=lang; build();
     }
     if(!panel.isConnected || anchor!==target || panel.nextElementSibling!==target){
-      placementSize.disconnect();
-      target.before(panel);anchor=target;
-      placementSize.observe(target,{box:'border-box'});
+      target.before(panel);anchor=target;fitKey='';
+      petRow.disconnect();
+      petRow.observe(panel,{attributes:true,attributeFilter:['data-pet-row']});
     }
-    const {width,height}=box.getBoundingClientRect();
-    // Use the viewport, not the height of a content-sized parent. Toggling
-    // a compact layout must not feed back into its own size decision.
-    // The attachment tray and project picker can be siblings of the box.
-    // Measure their common wrapper, never the calendar or its parent.
-    const scale=panel.currentCSSZoom || 1;
-    const space=(innerHeight-Math.max(height,target.getBoundingClientRect().height))/scale
-      -(config.mascot.enabled?36:0);
-    const w=Math.floor(width/scale);
-    if(panel.style.getPropertyValue('--home-w')!==w+'px')panel.style.setProperty('--home-w',w+'px');
-    panel.toggleAttribute('data-dense',space<590);
-    panel.toggleAttribute('data-short',space<500);
-    panel.toggleAttribute('data-tiny',space<340);
-    panel.toggleAttribute('hidden',space<(w<400?254:224));
-    panel.toggleAttribute('data-pets',config.mascot.enabled);
-    panel.toggleAttribute('data-wide-rail',w>=675 && !!target.querySelector('[data-composer-utility-rail] [data-composer-navigation-target]'));
+    if(!fitKey || previous!==panel.previousElementSibling){
+      placementSize.disconnect();fitKey='';
+      placementSize.observe(target,{box:'border-box'});
+      previous=panel.previousElementSibling;
+      if(previous && !previous.matches('.cp-atmosphere'))placementSize.observe(previous,{box:'border-box'});
+    }
     if(refresh && !pending && (!latest || status!=='ready' || Date.now()-receivedAt>=freshMs))load();
     else if(!panel.dataset.state)render();
+    fit(box,target,pane);
   }
   listen(win,'message',e=>{
     if(e.source!==win || e.origin!==win.location.origin || e.data?.type!=='mcp-notification' ||
@@ -390,5 +458,6 @@ function mountStudioHome(rescan) {
     view='overview';offset=0;latest=null;receivedAt=0;clear();
     if(!doc.hidden && config.homeActivity)rescan();
   });
-  return {sync,clear,wasRemoved:nodes=>!!panel && [...nodes].includes(panel)};
+  return {sync,clear,canRefit:box=>box===editor && panel?.isConnected && eligible(),
+    wasRemoved:nodes=>!!panel && [...nodes].includes(panel)};
 }

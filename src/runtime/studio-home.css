@@ -1,3 +1,4 @@
+/* Studio 710 · 2027-01-01 · GPL-3.0-only */
 /* Studio 708 · 2026-12-31 · GPL-3.0-only
    Classic dashboard adapted for Codex. Static surfaces, no animated tiles. */
 /* Studio 704 · 2026-12-22 · GPL-3.0-only
@@ -8,9 +9,13 @@ html[data-codex-prism-enabled="1"] #codex-prism-activity {
   --tray:color-mix(in srgb,var(--cp-bg) 86%,var(--cp-shade));
   --tile:color-mix(in srgb,var(--cp-ink) 5%,var(--surface));
   --lift:inset 0 1px 0 var(--cp-sheen);
-  --card-h:63px;
+  --card-h:56px;
   --track:color-mix(in srgb,var(--cp-ink) 8%,var(--surface));
-  position:relative; isolation:isolate; flex:0 0 auto; align-self:center;
+  position:relative; isolation:isolate; display:flex; flex-direction:column; flex:0 1 auto; align-self:center;
+  height:var(--home-h, min(350px,43vh));min-height:0;overflow:clip;
+  &[hidden]{display:none!important}
+  & :is(.cp-home-head,.cp-home-tools,.cp-home-foot){flex:none}
+  & .cp-home-content{display:contents}
   pointer-events:auto;-webkit-app-region:no-drag;
   box-sizing:border-box; width:min(100%,var(--home-w,704px),720px);
   min-width:0; margin:0 auto 22px; padding:16px 18px;
@@ -47,7 +52,7 @@ html[data-codex-prism-enabled="1"] #codex-prism-activity {
   & .cp-home-paging button{font-size:19px;padding-bottom:2px}
   & .cp-home-info{margin-left:auto;color:var(--quiet);font-size:11px}
   & [data-fold] svg{transform:rotate(-90deg)}
-  & .cp-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,var(--card-h));gap:8px;margin:13px 0}
+  & .cp-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,var(--card-h));gap:8px;margin:0 0 13px}
   &[data-view="account"] .cp-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
   & .cp-totals>div{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 12px;
     border:1px solid var(--cp-line);border-radius:9px;background:var(--tile);box-shadow:var(--lift)}
@@ -77,33 +82,40 @@ html[data-codex-prism-enabled="1"] #codex-prism-activity {
   & .cp-home-note{padding:20px 0 9px;color:var(--quiet)}
   & .cp-mini{display:none;min-width:0;color:var(--quiet);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & .cp-home-body{position:relative}
+  & :is(.cp-home-body,.cp-home-content)[tabindex="0"]{
+    min-height:0;flex:1 1 auto;overflow:hidden auto;
+    overscroll-behavior-y:contain;overflow-anchor:none;scrollbar-gutter:stable;
+    margin:10px -12px 0 -4px;padding:3px 8px 4px 4px;
+    scrollbar-color:auto;scrollbar-width:auto;
+  }
+  & :is(.cp-home-body,.cp-home-content)::-webkit-scrollbar{display:block;width:6px}
+  & :is(.cp-home-body,.cp-home-content)::-webkit-scrollbar-thumb{border-radius:99px;background:color-mix(in srgb,var(--cp-tint) 50%,var(--cp-card))}
+  & :is(.cp-home-body,.cp-home-content)::-webkit-scrollbar-thumb:hover{background:var(--cp-tint)}
+  & :is(.cp-home-body,.cp-home-content):focus-visible{outline:1px solid var(--cp-tint);outline-offset:1px;border-radius:8px}
+  & .cp-day-detail{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  & .cp-key{flex:none}
   &[data-state="loading"] .cp-home-note{position:absolute;inset:0;padding:0;display:grid;place-items:center}
   &[data-state="loading"] :is(.cp-home-foot,.cp-totals){visibility:hidden}
   &[data-state="loading"][data-period="182"] .cp-home-grid{height:calc(7 * var(--row) + 6 * var(--gap))}
   &[data-state="loading"]:not([data-period="182"]) .cp-home-grid{height:28px}
   &[data-dense]{--card-h:49px;padding:11px 14px}
-  &[data-dense] .cp-totals{gap:6px;margin:9px 0}
+  &[data-dense] .cp-totals{gap:6px;margin:0 0 9px}
   &[data-dense] .cp-totals>div{gap:1px}
   &[data-dense] .cp-totals strong{font-size:16px}
   &[data-dense] .cp-home-grid{--row:11px}
   &[data-dense] .cp-home-tools{margin-top:6px}
-  &[data-short] :is(.cp-home-tabs,.cp-home-info,.cp-home-paging){display:none}
-  &[data-short] .cp-activity-title,&[data-folded] .cp-activity-title{margin-left:0;margin-right:auto;color:var(--cp-ink)}
-  &[data-short] .cp-home-grid{--gap:2px}
-  &[data-short]{padding:11px 15px;margin-bottom:14px}
+  &[data-short]{padding:6px 12px;margin-bottom:12px;--card-h:42px}
+  &[data-short] .cp-home-period button{height:20px}
+  &[data-short] .cp-totals strong{line-height:19px}
   &[data-short][data-pets]{margin-bottom:46px}
-  &[data-short] .cp-home-grid{--row:8px;--gap:2px;margin-top:10px}
-  &[data-short]:not([data-state="empty"]) .cp-totals{display:none}
-  &[data-short] .cp-home-foot{margin-top:7px}
-  &[data-short] .cp-week{font-size:8px}
-  &[data-pets][data-wide-rail]:not([data-folded],[data-pet-row]){margin-bottom:26px}
-  &[data-tiny] .cp-home-grid{--row:5px;margin-top:7px}
-  &[data-tiny]{padding-block:7px}
-  &[data-tiny][data-pets]{margin-bottom:38px}
-  &[data-tiny] :is(.cp-home-foot,.cp-week,.cp-totals){display:none}
-  &[data-tiny] .cp-home-note{padding:7px 0 0}
-  &[data-folded]{padding-block:9px}
-  &[data-folded] :is(.cp-home-body,.cp-home-tools,.cp-home-tabs){display:none}
+  &[data-short] .cp-home-content{display:block;margin-top:4px;margin-right:-9px}
+  &[data-short] .cp-home-body{margin-top:5px}
+  &[data-short] .cp-home-tools{margin-top:0}
+  &[data-short] .cp-home-foot{margin-top:4px}
+  &[data-pets][data-wide-rail]:not([data-pet-row]){margin-bottom:26px}
+  &[data-folded]{padding-block:9px;height:auto;flex:none}
+  &[data-folded] .cp-activity-title{margin-left:0;margin-right:auto;color:var(--cp-ink)}
+  &[data-folded] :is(.cp-home-content,.cp-home-tabs,.cp-home-foot){display:none}
   &[data-folded] .cp-mini{display:block;margin-right:6px}
   &[data-folded] [data-fold] svg{transform:rotate(90deg)}
   @container cp-calendar (max-width:505px){
@@ -119,6 +131,10 @@ html[data-codex-prism-enabled="1"] #codex-prism-activity {
   }
   @container cp-calendar (max-width:396px){
     & .cp-home-head{flex-wrap:wrap}
+    &[data-short]:not([data-folded]) .cp-activity-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    &[data-short] .cp-home-head{flex-wrap:nowrap}
+    &[data-short] .cp-home-tabs{order:0;min-width:0}
+    &[data-short] .cp-home-tabs button{min-width:0;padding-inline:3px;font-size:11px}
     & .cp-home-tabs{order:5;width:100%}
     & .cp-home-tabs button{flex:1}
     & .cp-activity-title{margin-right:auto;margin-left:0}

@@ -8,7 +8,7 @@ import {normalizeConfig} from '../src/config/schema.mjs';
 
 const {chromium}=createRequire(import.meta.url)('playwright-core');
 let browser;
-before(async()=>browser=await chromium.launch({headless:true,...(process.env.PRISM_BROWSER_PATH?
+before(async()=>browser=await chromium.launch({headless:true,ignoreDefaultArgs:["--hide-scrollbars"],...(process.env.PRISM_BROWSER_PATH?
   {executablePath:process.env.PRISM_BROWSER_PATH}:{channel:'chrome'})}));
 after(async()=>browser?.close());
 
@@ -736,4 +736,96 @@ test('Wrapped location without a navigation marker stays pill-shaped and pets ig
     const stage=await p.locator('#codex-prism-mascot-host').boundingBox();
     assert.ok(Math.abs(stage.y+stage.height-(await p.locator(composer).boundingBox()).y-9)<2);
   }
+});
+
+// Mac Studio 710 · 2027-01-01 · GPL-3.0-only
+test('Tall greeting and extra rail gap leave the full editor visible while only activity scrolls',async t=>{
+  const p=await fixture(t,{width:982,height:805,settings:{mascot:{enabled:true,group:'quad'},darkPalette:'warm',motionLevel:'smooth',intensity:81}});
+  await layout(p);
+  // The desktop home has an icon, a tall heading and a second gap
+  // underneath the panel. The 709 fixture had only a centered title.
+  await p.addStyleTag({content:`
+    header{height:32px}
+    main{height:calc(100vh - 32px);overflow:auto;justify-content:flex-start;padding-top:27px}
+    h1{margin:0 0 44px;line-height:38px;font-size:28px;flex:none;text-align:center}
+    h1::before{display:block;content:'›_';font:600 25px/44px monospace;width:48px;
+      height:48px;margin:0 auto 26px;color:var(--cp-muted);border:3px solid;border-radius:18px}
+    [data-composer-placement]{margin-top:42px;max-width:736px;flex:none}
+  `});
+  await p.locator('h1').evaluate(n=>n.lastChild.nodeValue='我们要构建什么？');
+  await paintFrames(p);await paintFrames(p);
+  const bounds=()=>p.evaluate(()=>['h1','#codex-prism-activity','.cp-home-head','.cp-home-tools','.cp-home-foot',
+    '[data-composer-placement]','#project','#codex-prism-mascot-host','.ProseMirror','#send'].map(s=>{
+      const {x,y,width,height}=document.querySelector(s).getBoundingClientRect();
+      return [x,y,width,height];
+    }));
+  const panel=p.locator(card), body=panel.locator('.cp-home-body');
+  const before=await bounds();
+  assert.ok(before.at(-1)[1]+before.at(-1)[3]<=805-16,JSON.stringify(before));
+  await layout(p);
+  assert.ok(await body.evaluate(n=>n.scrollHeight>n.clientHeight && getComputedStyle(n).overscrollBehaviorY==='contain'));
+  await picture(p,'scroll-start');
+  await body.hover();await p.mouse.wheel(0,640);
+  await p.waitForFunction(()=>document.querySelector('.cp-home-body').scrollTop>0);
+  await p.mouse.wheel(0,600);await paintFrames(p);
+  assert.deepEqual(await bounds(),before);
+  assert.deepEqual(await p.evaluate(()=>[scrollY,document.querySelector('main').scrollTop]),[0,0]);
+  await picture(p,'scroll-end');
+  for(const action of ['[data-view-key=daily]','[data-view-key=account]','[data-span="7"]','[data-span="30"]','[data-span="182"]']){
+    await panel.locator(action).click();
+    assert.deepEqual(await bounds(),before,action);
+    assert.equal(await body.evaluate(n=>n.scrollTop),0);
+  }
+  await panel.locator('[data-view-key=overview]').click();
+  await panel.locator('.cp-day[aria-current]').focus();
+  for(const key of ['Home','End','ArrowUp','ArrowLeft']){
+    await p.keyboard.press(key);
+    assert.ok(await body.evaluate(n=>{
+      const tile=document.activeElement.getBoundingClientRect(), viewport=n.getBoundingClientRect();
+      return tile.top>=viewport.top-1 && tile.bottom<=viewport.bottom+1;
+    }));
+  }
+  assert.deepEqual(await bounds(),before);
+  assert.equal(await p.evaluate(()=>requests.length),1);
+  await p.locator('#send').click({trial:true});
+  await p.locator('.ProseMirror').fill('中文草稿');
+  assert.equal(await p.locator('.ProseMirror').innerText(),'中文草稿');
+  // The previous card height would leave the entire editor below 640px.
+  await p.setViewportSize({width:982,height:640});
+  await paintFrames(p);await paintFrames(p);
+  await layout(p);
+  await p.setViewportSize({width:982,height:805});
+  await paintFrames(p);await paintFrames(p);
+  await layout(p);
+  assert.equal(await p.evaluate(()=>requests.length),1);
+  assert.equal(await p.locator('.ProseMirror').innerText(),'中文草稿');
+});
+test('Compact activity keeps every metric reachable under zoom, editor growth and a clipped pane',async t=>{
+  const p=await fixture(t,{width:800,height:710});
+  await p.addStyleTag({content:'main{height:480px;overflow:hidden} [data-composer-placement]{flex:none}'});
+  const panel=p.locator(card);
+  for(const [width,zoom,extra] of [[800,1,0],[460,1,20],[430,1.1,10],[800,1,0]]){
+    await p.setViewportSize({width,height:710});
+    await p.evaluate(([z,h])=>{
+      document.documentElement.style.zoom=z;
+      document.querySelector('.ProseMirror').style.minHeight=(40+h)+'px';
+    },[zoom,extra]);
+    await paintFrames(p);await paintFrames(p);
+    await layout(p);
+    const details=await p.evaluate(()=>{
+      const port=document.querySelector('#codex-prism-activity div[tabindex="0"]');
+      const pane=document.querySelector('main');
+      const editor=document.querySelector('[data-composer-surface-variant]');
+      const bottom=n=>n.getBoundingClientRect().bottom;
+      return [port.clientHeight,port.scrollHeight,bottom(editor),bottom(pane),pane.scrollTop];
+    });
+    assert.ok(details[0]>55 && details[1]>details[0] && details[2]<=details[3] && !details[4],JSON.stringify(details));
+    assert.equal(await panel.locator('.cp-totals>div').count(),6);
+    await panel.locator('.cp-day[aria-current]').focus();
+    await p.keyboard.press('End');
+    assert.equal(await p.locator('#root main').evaluate(n=>n.scrollTop),0);
+    await p.locator('#send').click({trial:true});
+    if(width===460)await picture(p,'short-scroll');
+  }
+  assert.equal(await p.evaluate(()=>requests.length),1);
 });
