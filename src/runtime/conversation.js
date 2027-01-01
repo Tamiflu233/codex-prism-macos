@@ -1,3 +1,4 @@
+/* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 710 · 2027-01-01 · GPL-3.0-only */
 /* Studio 709 · 2026-12-31 · GPL-3.0-only */
 /* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
@@ -135,10 +136,11 @@ function mountConversation() {
   // Reuse the atmosphere. Two cached light shapes can move independently
   // while the horizon canvas sleeps. No extra animation clock or GPU context.
   function flowBudget(hold=paused()){
+    setAttr(de,'data-codex-prism-scene-paused',hold && config.enabled?'1':null);
     if(!layer)return;
     const enabled=de.hasAttribute('data-codex-prism-classic-flow') &&
-      ['warm','obsidian','crystal','alabaster'].includes(palette()) &&
-      !studioDotComposer(composer) && !config.wallpaper.enabled;
+      (studioLook() || ['warm','obsidian','crystal','alabaster'].includes(palette())) &&
+      (!studioDotComposer(composer) || config.dotBackground) && !config.wallpaper.enabled;
     setAttr(layer,'data-cp-flow',enabled?(hold?'paused':'live'):null);
   }
   function syncSky() {
@@ -174,16 +176,23 @@ function mountConversation() {
     }
     sky?.resize(w, Math.min(h, home ? 540 : 340), Math.min(home ? 1 : .85, devicePixelRatio));
     sky?.invalidate();
-    if (field && gridKey !== w + '/' + h) {
-      const cols = Math.ceil(w / rippleCore.RIPPLE.cellWidth), rows = Math.ceil(h / rippleCore.RIPPLE.cellHeight);
+    // Obsidian's atlas derives DPR from buffer width / logical grid width.
+    // Clip the partial last cells in the parent instead of stretching text.
+    const {cellWidth,cellHeight}=rippleCore.RIPPLE;
+    const density=Math.min(2,devicePixelRatio,Math.sqrt(5000000/((w+cellWidth)*(h+cellHeight))));
+    const gridSize=[w,h,density].join('/');
+    if (field && gridKey !== gridSize) {
+      const cols = Math.ceil(w / cellWidth), rows = Math.ceil(h / cellHeight);
       const cv = layer.querySelector('.cp-runes') || doc.createElement('canvas');
       cv.className = 'cp-runes';
       if (!cv.isConnected) layer.append(cv);
-      cv.width = w; cv.height = h;
+      const width=cols*cellWidth,height=rows*cellHeight;
+      cv.style.width=width+'px';cv.style.height=height+'px';
+      cv.width=Math.round(width*density);cv.height=Math.round(height*density);
       waves = rippleCore.createWaveField(cols,rows);
-      if (glyphs) glyphs.resize(cols,rows,waves,1);
+      if (glyphs) glyphs.resize(cols,rows,waves,density);
       else glyphs = rippleCore.createGlyphField(cv,cols,rows,waves,{});
-      gridKey = w + '/' + h;
+      gridKey = gridSize;
     } else if (!field && glyphs) {
       glyphs.dispose();
       lastGlyph=0;
@@ -308,7 +317,7 @@ function mountConversation() {
     const strength=still?0:Math.max(0,1-(now-lastPointer)/720);
     glyphs.draw(now, {
       dark, conv:!home, da:1, ink: dark ? [144,154,177] : [97,115,137],
-      wave:dark ? [198,219,242] : [55,112,196], fontFamily:'Consolas, monospace',
+      wave:dark ? [198,219,242] : [55,112,196], fontFamily:'Menlo, Consolas, monospace',
       alphaScale:home ? .88 : .38, nebulaLiftScale:home ? 1 : .44,
       auraLiftScale:.8, prismStrength:intensity, ambientIntensity:intensity, spectrum:spectrum(),
       aura: pointer && strength ? { ...pointer, active:true, strength:strength*intensity, radius:198 } : null,
@@ -350,7 +359,7 @@ function mountConversation() {
     const r = pane.getBoundingClientRect();
     pointer = { x: ev.clientX-r.left,y:ev.clientY-r.top };
     lastPointer = now;
-    if (press) waves.disturb(Math.floor(pointer.x/7), Math.floor(pointer.y/15));
+    if (press) waves.disturb(Math.floor(pointer.x/rippleCore.RIPPLE.cellWidth), Math.floor(pointer.y/rippleCore.RIPPLE.cellHeight));
     glyphs.invalidate();
     wake(press ? 2050 : 790);
   }
@@ -372,10 +381,11 @@ function mountConversation() {
       if(r.width>90 && r.height>10 && r.top<innerHeight && r.bottom>0)visible.push(composer);
     }
     const next = visible.find(el => el.contains(doc.activeElement)) || visible.at(-1);
-    const main = next?.closest('[data-app-shell-main-surface],main') || next?.closest('[data-app-shell-main-pane]');
+    const main = next?.closest('[data-app-shell-main-surface],main') || next?.closest('[data-app-shell-main-pane],.messaging-root,.messaging-embedded');
     const same = next && composer === next;
     pendingScan=false;
-    const nextHome=!!next && !next.closest('[data-composer-placement="thread"],[data-thread-find-composer],[data-thread-scroll-footer]');
+    const homeCandidate=!!next && !next.closest('[data-composer-placement="thread"],[data-thread-find-composer],[data-thread-scroll-footer]');
+    const nextHome=homeCandidate && !studioDotComposer(next);
     // Move only decorative surfaces between mounted, regular conversations.
     // A field has its own pointer history and must never follow the user.
     const reuse=pane!==main && main && !home && !nextHome && layer?.isConnected &&
@@ -396,7 +406,8 @@ function mountConversation() {
     for (const el of observed) if (!targets.has(el)) { resize.unobserve(el); observed.delete(el); }
     for (const el of targets) if (!observed.has(el)) { observed.add(el); resize.observe(el); }
     home = nextHome;
-    activity.sync(home ? composer : null,pane);
+    // Keep observing a reused home slot while Dot temporarily occupies it.
+    activity.sync(homeCandidate ? composer : null,pane);
     const page=composer?.closest('[data-app-shell-active-page="true"]');
     if(historyWindow.sync(page && pane?.contains(page) ? page : pane)) rimDirty=true;
     const task=tasks.read(composer,pane,historyWindow.last());
@@ -550,6 +561,14 @@ function mountConversation() {
   listen(win,'blur',endTyping);
   for(const type of ['wheel','scroll'])listen(win,type,scroll,{capture:true,passive:true});
   listen(win,'resize',scheduleScan);
+  // Moving between monitors can change backing scale without a CSS resize.
+  function watchDensity(){
+    listen(win.matchMedia('(resolution: '+devicePixelRatio+'dppx)'),'change',()=>{
+      watchDensity();
+      scheduleScan();
+    },{once:true});
+  }
+  watchDensity();
   listen(win,'blur',()=>{focusBudget();studioInk.budget();});
   listen(win,'focus',()=>{focusBudget();scheduleScan();});
   function release() {

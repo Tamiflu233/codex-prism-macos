@@ -1,3 +1,4 @@
+/* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · Modified 2026-12-20. Rendering optimizations by wmy5555 (#13). */
@@ -131,6 +132,10 @@ html[data-codex-prism-enabled="1"]:not([data-codex-prism-skin="host"]) #root {
     border-color:var(--cp-line)!important;
     box-shadow:-2px -1px 18px var(--cp-shade),inset 0 1px var(--cp-sheen);
   }
+  /* The inset paint can hide the rune field even without a wallpaper. */
+  & [data-app-shell-main-surface] > .cp-atmosphere ~ [class*="before:bg-surface"]::before {
+    background:transparent!important;
+  }
   & [data-sidebar-navigation-root] .sidebar-item {
     /* Clear a departing thread immediately instead of repainting a trail. */
     &:not([data-app-action-sidebar-thread-row]) {
@@ -214,6 +219,17 @@ html[data-codex-prism-enabled="1"][data-codex-prism-wallpaper="1"] {
   --cp-panel:color-mix(in srgb,var(--cp-card) calc(var(--codex-prism-panel-alpha)*100%),transparent);
   --cp-bubble:color-mix(in srgb,color-mix(in srgb,var(--cp-tint) 16%,var(--cp-card)) calc(var(--codex-prism-bubble-alpha)*100%),transparent);
   & body, & #root { background:transparent!important; }
+  & body { isolation:isolate; }
+  /* Newer shells paint a second surface inside main, above its backing.
+     Leave nested dialogs, code, message cards and inactive pages alone. */
+  & #root [data-app-shell-workspace-row],
+  & #root [data-app-shell-main-surface] > :has(> [data-app-shell-main-pane]),
+  & #root [data-app-shell-main-surface] > [class*="before:bg-surface"]::before,
+  & #root [data-app-shell-main-surface] > [class*="before:bg-surface"] > [data-app-shell-main-pane],
+  & #root [data-app-shell-main-surface] :is([data-app-shell-main-pane][data-app-shell-workspace-layout],
+      [data-app-shell-pane-content-viewport],[data-app-shell-active-page="true"]) {
+    background:transparent!important;
+  }
   & #root [data-app-shell-frame] {
     background:linear-gradient(var(--cp-side) 0,color-mix(in srgb,var(--cp-side) 74%,transparent) 20px,transparent 52px)!important;
   }
@@ -440,10 +456,21 @@ html[data-codex-prism-reduce-codex-motion="1"] {
 /* Dot may keep an embedded thread mounted inside its main thread. Clear
    only its structural surfaces. Messages, code, sheets and drop targets keep
    their native paint, and all panes see the same wallpaper/video element. */
-html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"] #root .messaging-root {
-  background:var(--cp-bg)!important;
+html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"] #root :is(.messaging-root,.messaging-embedded) {
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 2% 0%,color-mix(in srgb,var(--cp-tint) 13%,transparent),transparent 55%),
+    radial-gradient(ellipse at 92% 100%,color-mix(in srgb,var(--codex-prism-studio-second,var(--cp-tint)) 15%,transparent),transparent 52%),
+    var(--cp-bg)!important;
   color:var(--cp-ink);
-  & :is(.messaging-root,.workspace,.thread-pane,.message-list,.conversation-footer) {
+  & .message-bubble {
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cp-tint) 21%,transparent),0 6px 16px -10px var(--cp-shade);
+  }
+  & .composer-wrap [data-composer-surface-variant]:not([data-cp-glass]) {
+    background:linear-gradient(135deg,color-mix(in srgb,var(--cp-tint) 10%,transparent),transparent 62%),var(--cp-panel)!important;
+    border-color:color-mix(in srgb,var(--cp-tint) 34%,var(--cp-line))!important;
+  }
+  & :is(.messaging-root,.messaging-embedded,.workspace,.thread-pane,.message-list,.conversation-footer) {
     background:transparent!important;
   }
 }
@@ -456,7 +483,7 @@ html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"][data-cod
   & [style*="--orbit-messaging-header-"] [class~="group/orbit-profile"] span.pointer-events-none.bg-surface {
     background-color:color-mix(in srgb,var(--cp-card) 72%,var(--cp-bubble))!important;
   }
-  & .messaging-root {
+  & :is(.messaging-root,.messaging-embedded) {
     background:transparent!important;
     /* The bottom inset is a painted border. Keep its height and hit geometry. */
     & .conversation-footer .composer-wrap { border-bottom-color:transparent!important; }
@@ -570,6 +597,7 @@ body:has(:is([data-image-preview-toolbar],[data-image-preview-navigation]):not(
     }
   }
   html[data-codex-prism-accent="follow"] {
+    &[data-codex-prism-studio] .cp-atmosphere { --flow-return:var(--codex-prism-studio-second); }
     &[data-codex-prism-skin="warm"] .cp-atmosphere { --flow-return:#e37b49; }
     &[data-codex-prism-skin="obsidian"] .cp-atmosphere { --flow-return:#9384ed; }
     &[data-codex-prism-skin="crystal"] .cp-atmosphere { --flow-return:#32b3cb; }
@@ -634,4 +662,74 @@ html[data-codex-prism-fx-paused] #codex-prism-dock-host { --cp-preview-play:paus
   0%,100%{transform:perspective(650px) rotateX(35deg) translate3d(16px,-6px,0) skewY(-2deg)}
   37%{transform:perspective(650px) rotateX(43deg) translate3d(-4px,13px,0) skewY(3deg)}
   72%{transform:perspective(650px) rotateX(31deg) translate3d(-16px,-9px,0) skewY(1deg)}
+}
+
+/* Studio 711 · 2027-01-01 · The image stays still underneath two cached
+   textures. Neither the blur filter nor the scene canvas changes per frame. */
+@media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
+  html[data-codex-prism-classic-flow] #codex-prism-wallpaper-layer[data-scene]:not([data-scene=""]) {
+    --sun:color-mix(in srgb,var(--cp-sun) calc(var(--codex-prism-intensity)*85%),transparent);
+    --mist:color-mix(in srgb,var(--cp-mist) calc(var(--codex-prism-intensity)*62%),transparent);
+    & .cp-wp-dim {z-index:2}
+    &::before,&::after {
+      content:""; position:absolute; z-index:1; pointer-events:none;
+      left:0; top:0; width:94%; height:64%;
+      background:
+        radial-gradient(ellipse 30% 74% at 36% 0%,var(--sun),transparent),
+        radial-gradient(ellipse 23% 86% at 60% -3%,var(--mist),transparent);
+      animation:cp-scene-rays 12s -4s ease-in-out infinite alternate;
+    }
+    &::after {
+      top:68%; height:30%;
+      background:
+        radial-gradient(ellipse 7% 1.1% at 30% 38%,var(--sun),transparent),
+        radial-gradient(ellipse 3% 1% at 62% 20%,var(--sun),transparent),
+        radial-gradient(ellipse 9% 1.4% at 69% 55%,var(--sun),transparent),
+        radial-gradient(ellipse 4% 1.1% at 45% 70%,var(--sun),transparent),
+        radial-gradient(ellipse 34% 27% at 54% 46%,var(--mist),transparent);
+      animation:cp-scene-glint 5.8s -2.2s ease-in-out infinite alternate;
+    }
+    &:is([data-scene=iris],[data-scene=zenith],[data-scene=grove],[data-scene=sakura],[data-scene=ember])::after {
+      top:5%;height:65%;
+      background:
+        radial-gradient(ellipse 2px 5px at 15% 40%,var(--sun),transparent),
+        radial-gradient(ellipse 6px 2px at 15% 40%,var(--sun),transparent),
+        radial-gradient(ellipse 2px 6px at 78% 19%,var(--sun),transparent),
+        radial-gradient(ellipse 5px 2px at 78% 19%,var(--sun),transparent),
+        radial-gradient(circle at 34% 27%,var(--sun),transparent 2px),
+        radial-gradient(circle at 87% 66%,var(--sun),transparent 3px),
+        radial-gradient(circle at 52% 60%,var(--sun),transparent 2px),
+        radial-gradient(circle at 26% 82%,var(--sun),transparent 3px),
+        radial-gradient(circle at 66% 38%,var(--sun),transparent 2px);
+      background-size:43% 64%,43% 64%,59% 75%,59% 75%,33% 70%,54% 49%,29% 94%,47% 36%,66% 50%;
+      animation:cp-scene-dust 5s -1s ease-in-out infinite alternate;
+    }
+    &:is([data-scene=grove],[data-scene=sakura])::before {
+      background:linear-gradient(117deg,transparent 21%,var(--sun) 23%,transparent 25%,var(--mist) 34%,transparent 43%,var(--sun) 65%,transparent 68%);
+      mask-image:linear-gradient(black,transparent);
+    }
+    &:is([data-scene=cascade],[data-scene=dune],[data-scene=mist])::after {
+      top:46%;height:46%;
+      background:radial-gradient(ellipse 34% 13% at 37% 44%,var(--sun),transparent),
+        radial-gradient(ellipse 25% 9% at 72% 66%,var(--mist),transparent);
+      animation-duration:11s;
+    }
+  }
+  html:is([data-codex-prism-scene-paused],[data-codex-prism-fx-paused]) #codex-prism-wallpaper-layer {
+    &::before,&::after { animation-play-state:paused!important; }
+  }
+}
+@keyframes cp-scene-rays {
+  from { transform:translate3d(-15%,0,0) skewX(-13deg);opacity:.16 }
+  to { transform:translate3d(22%,0,0) skewX(-27deg);opacity:.56 }
+}
+@keyframes cp-scene-glint {
+  from { transform:translate3d(-8%,-5%,0) scaleX(.86);opacity:.18 }
+  to { transform:translate3d(12%,6%,0) scaleX(1.12);opacity:.78 }
+}
+@keyframes cp-scene-dust {
+  0% {transform:translate3d(0,3%,0);opacity:.18}
+  35% {opacity:.85}
+  60% {opacity:.4}
+  100% {transform:translate3d(4%,-5%,0);opacity:1}
 }

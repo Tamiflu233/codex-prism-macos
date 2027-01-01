@@ -1,3 +1,4 @@
+/* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
@@ -19,7 +20,7 @@ export const WALLPAPER_KINDS = Object.freeze(['none', 'image', 'video']);
 export const WALLPAPER_FITS = Object.freeze(['cover', 'contain']);
 export const WALLPAPER_POSITIONS = Object.freeze(['center', 'top', 'bottom', 'left', 'right']);
 export const MASCOT_SPECIES = Object.freeze(['cat', 'clawd', 'whale', 'dragon']);
-export const SCENES = Object.freeze(['aurora', 'ember', 'moon', 'mist', 'dune', 'lagoon',...LOOKS.map(x=>x.id)]);
+export const SCENES = Object.freeze(['aurora', 'ember', 'moon', 'mist', 'dune', 'lagoon',...LOOKS.map(x=>x.id),'cascade','lantern','zenith']);
 export const HABITATS = Object.freeze(['auto', 'lamp', 'lantern', 'candle', 'campfire', 'crystal', 'starjar', 'cactus', 'hourglass', 'coffee', 'books', 'vinyl']);
 export const MAX_LIBRARY = 16;
 export const MASCOT_SIZES = Object.freeze(['sm', 'md']);

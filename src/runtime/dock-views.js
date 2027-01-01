@@ -1,4 +1,4 @@
-/* Studio 710 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* macOS port · modified 2026-12-17 · GPL-3.0-only */
 /* Codex Prism Dock · GPL-3.0-only · 2026-12-14
  * Only trusted paths go into SVG. Filenames and labels are always text nodes. */
@@ -185,7 +185,7 @@ function appearanceView(ui) {
   const titleLabel=text('沉浸式标题栏','Immersive title bar');
   const surfaces=card(
     line(dotLabel,toggle(dotLabel,config.dotBackground,v=>patchConfig({dotBackground:v}),
-      text('让 Dot 小窗口也显示你的 Prism 壁纸。','Show your Prism wallpaper in the Dot window too.'))),
+      text('让 Dot 的背景和输入框跟随主题与壁纸。','Use the theme and wallpaper in Dot.'))),
     line(titleLabel,toggle(titleLabel,config.immersiveTitle,v=>patchConfig({immersiveTitle:v}),
       text('把壁纸延伸到顶部菜单后方，可选择透明度和模糊效果。','Extend the wallpaper behind the top menu and choose a finish.'))),
     config.immersiveTitle && segments(text('标题栏样式','Title style'),[
@@ -248,6 +248,7 @@ function wallpaperView(ui) {
     text('极光湾','Aurora'),text('晚霞','Afterglow'),text('月海','Moonrise'),
     text('雾岚','Haze'),text('暖沙','Dunes'),text('碧湖','Lagoon'),
     ...catalogs.looks.map(look=>text(...look.name)),
+    text('云瀑','Cloudfall'),text('灯影','Lantern Lake'),text('观星台','Observatory'),
   ];
   const items = [
     {key:catalogs.spectrum.file,name:text('极光流光','Prism Spectrum'),media:catalogs.spectrum,featured:true},
@@ -279,6 +280,7 @@ function wallpaperView(ui) {
     if (thumb) {preview.src=thumb; preview.alt='';}
     const pick = pressed(button('preview',name,apply,preview,
       el('span','scene-name',name),selected && el('span','checked',icon('check',13))),selected);
+    if(scene)sceneTone(pick,key);
     if (featured) {
       pick.append(el('span','scene-video-label',icon('play',12),text('视频','Video'),' · 0:12'));
       pick.title=name+' · 1080p60';
@@ -302,8 +304,13 @@ function wallpaperView(ui) {
     ui.filter==='favorites' ? text('点击缩略图上的心形即可收藏。','Select a heart to save a wallpaper.') : text('用过的壁纸会出现在这里。','Recently used wallpapers appear here.');
   const fit=text('填充方式','Fit'),pos=text('对齐','Align'),pause=text('失焦时暂停视频','Pause video on blur');
   return [
-    el('section','themes',heading(text('壁纸画廊','Wallpapers'),power),tabs,list.length?tiles:note(empty),upload),
-    card(heading(text('光学调节','Optics')),
+    el('section','themes',heading(text('壁纸画廊','Wallpapers'),power),
+      wp.enabled && note(text('当前壁纸 · ','Current wallpaper · ')+(items.find(x=>x.key===active)?.name || wp.name)),tabs,list.length?tiles:note(empty),upload),
+    card(heading(text('光学调节','Optics'),wp.blur>0 && button('chip',text('清晰原图','Clear image'),()=>{
+      const blur=wp.blur;
+      update({blur:0});
+      ui.toast(text('已关闭景深模糊','Blur off'),text('撤销','Undo'),()=>update({blur}));
+    },text('清晰原图','Clear image'))),
       ...[['dim',text('底色遮罩','Tint'),90],['blur',text('景深模糊','Blur'),24],['panelAlpha',text('面板浓度','Panels'),100],['bubbleAlpha',text('气泡浓度','Bubbles'),100],['convOverlay',text('对话蒙版','Chat mask'),85]].map(([key,label,max])=>slider(label,key,max,'wallpaper',key==='blur'?'px':'%'))),
     card(line(fit,segments(fit,[['cover',text('铺满','Cover')],['contain',text('完整','Contain')]],wp.fit,v=>update({fit:v}))),
       segments(pos,[['left','←'],['top','↑'],['center',text('居中','Center')],['bottom','↓'],['right','→']],wp.position,v=>update({position:v}),'wide'),
@@ -372,7 +379,7 @@ function motionView(ui) {
         text('窗口隐藏或最小化后，暂停视频并释放光效和桌宠占用的显存。返回时自动恢复。','Pause video and free graphics memory for lighting and pets while hidden or minimized. Restore them when visible.'))),
     card(heading(text('智能节能','Smart power saving'),icon('motion',16)),
       option('onDemand',text('空闲时暂停装饰','Pause idle effects'),
-        text('约 5 秒后暂停交互光晕和闲置桌宠。经典动态背景与新聊天字符波纹可单独关闭。','Pause interactive glow and idle pets after 5 seconds. Classic background motion and new chat ripples have separate controls.')),
+        text('约 5 秒后暂停交互光晕和闲置桌宠。背景光影与新聊天字符波纹可单独关闭。','Pause interactive glow and idle pets after 5 seconds. Background motion and new chat ripples have separate controls.')),
       option('smartVideo',text('阅读时降低视频帧率','Lower video FPS when idle'),
         text('静置时极光流光降至 30 帧，导入视频也会尝试降帧。播放速度不变。','When idle, Spectrum drops from 60 to 30 fps. Prism also tries to limit high-FPS imports. Playback speed stays the same.')),
       option('freezeOnScroll',text('滚动时暂停视频','Pause video while scrolling'),
@@ -755,12 +762,12 @@ function systemView(ui) {
       line(lang,segments(lang,[['auto',text('自动','Auto')],['zh-CN','中文'],['en','EN']],config.language,v=>patchConfig({language:v}))),
       line(text('面板宽度','Dock width'),button('chip',config.dockWidth+' px',()=>patchConfig({dockWidth:424}),config.dockWidth+' px',icon('reload',13)))),
     compatibilityCard(),
-    card(heading(text('Studio 整包升级','Studio upgrades'),'710'),
+    card(heading(text('Studio 整包升级','Studio upgrades'),'711'),
       note(text('下载新版管理器，保存工作并按 ⌘Q 退出客户端，再安装并从 Prism 启动。设置和壁纸会保留。','Download the new manager, save your work and quit with ⌘Q. Install and reopen Prism. Settings and wallpapers are preserved.')),
       Object.assign(el('a','source',text('Studio 发布页','Studio releases')),{href:'https://github.com/Tamiflu233/codex-prism-macos/releases/latest',target:'_blank',rel:'noopener noreferrer'}),
       note(text('下方仅检查原 Mac 项目，无法升级 Studio 或修复启动器。','The upstream check below cannot upgrade Studio or replace the launcher.'))),
     updateCard(ui),
-    card(heading('Prism · macOS', 'Studio 710 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
+    card(heading('Prism · macOS', 'Studio 711 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
     supportCard(ui),
     card(heading(text('显示页签','Visible tabs')),...tabInfo().slice(0,-1).map(([id,label])=>line(label,toggle(label,!config.hiddenTabs.includes(id),v=>ui.hide(id,!v),text('在面板右侧显示这个页签。隐藏后可在这里恢复。','Show this tab on the right. You can restore hidden tabs here.')))),
       note(text('右键点击右侧页签也可以隐藏。','Right-click a tab to hide it.'))),
@@ -772,7 +779,7 @@ function systemView(ui) {
         {href:'https://github.com/XiGuaOhh/codex-prism',target:'_blank',rel:'noopener noreferrer'}),
       note(text('非官方移植，原作来自 RMvdesi / Obsidian Prism。','Unofficial port of Obsidian Prism by RMvdesi.')),
       Object.assign(el('a','source','github.com/RMvdesi/obsidian-prism'),{href:'https://github.com/RMvdesi/obsidian-prism',target:'_blank',rel:'noopener noreferrer'}),
-      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 710 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 710 is an independent local build.')),
+      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 711 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 711 is an independent local build.')),
       note('0DNANCY · AG Pulse · LLYSH-HANNARI · yiheng8023 · chimney'),
       el('code','source',VERSION)),
     button('upload',text('重置界面设置','Reset appearance'),()=>ui.ask(text('恢复初始设置？保留壁纸图库、收藏和搭配。','Restore defaults and keep the gallery and saved looks?'),text('重置','Reset'),preferences.reset)),

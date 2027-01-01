@@ -1,3 +1,4 @@
+/* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism — Static Image & Live Video Wallpaper Runtime Module
  * Licensed under GPL-3.0-only
@@ -131,6 +132,7 @@
       const hostLayer = ensureLayer();
       if (!hostLayer) return;
       hostLayer.toggleAttribute('data-sharp', blur === 0);
+      if(hostLayer.dataset.scene!==(wp.scene || ''))sceneTone(hostLayer,wp.scene);
       const wantTag = !useScene && ready && currentKind === 'video' ? 'VIDEO' : 'IMG';
       if (!mediaEl || mediaEl.tagName !== wantTag) {
         stopStream();
@@ -146,11 +148,11 @@
           mediaEl.preload = 'auto';
           mediaEl.playsInline = true;
         }
-        hostLayer.insertBefore(mediaEl, dimEl || null);
       }
+      if(mediaEl.parentElement!==hostLayer)hostLayer.insertBefore(mediaEl,dimEl);
       const key = wp.scene || wp.file;
       const mediaSrc = showPoster || objectUrl;
-      if (mediaEl.dataset.source !== key || (!useScene && mediaEl.src !== (stream?.url || mediaSrc))) {
+      if (mediaEl.dataset.source !== key || (useScene && mediaEl.complete && !mediaEl.naturalWidth) || (!useScene && mediaEl.src !== (stream?.url || mediaSrc))) {
         stopStream();
         mediaEl.dataset.source = key;
         if (wantTag === 'VIDEO') {

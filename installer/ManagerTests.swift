@@ -1,4 +1,4 @@
-/* Studio 710 · 2027-01-01 · GPL-3.0-only */
+/* Studio 711 · 2027-01-01 · GPL-3.0-only */
 // Codex Prism Mac Studio · GPL-3.0-only · 2026-12-21
 #if MANAGER_TEST
 import Foundation
@@ -34,8 +34,8 @@ import Foundation
         let initial = manager.inspect()
         _ = try manager.perform(.install, expecting:initial)
         try blocked(.restore,manager,"stale restore refused",expecting:initial)
-        if before != "710" { try blocked(.uninstall,manager,"stale removal refused",expecting:initial) }
-        try check(manager.inspect().installed=="710" && manager.inspect().backup==before,"upgrade + backup")
+        if before != "711" { try blocked(.uninstall,manager,"stale removal refused",expecting:initial) }
+        try check(manager.inspect().installed=="711" && manager.inspect().backup==before,"upgrade + backup")
         let support = tmp.appendingPathComponent("Library/Application Support/Codex Prism Studio")
         let fd = open(support.path,O_RDONLY | O_DIRECTORY)
         guard fd >= 0, flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw ManagerError("lock fixture") }
@@ -44,19 +44,19 @@ import Foundation
         _ = try manager.perform(.install)
         try check(manager.inspect().backup==before,"same-build reinstall preserves backup")
         _ = try manager.perform(.restore)
-        try check(manager.inspect().installed==before && manager.inspect().backup=="710","rollback")
+        try check(manager.inspect().installed==before && manager.inspect().backup=="711","rollback")
         _ = try manager.perform(.restore)
-        try check(manager.inspect().installed=="710" && manager.inspect().backup==before,"swap back")
+        try check(manager.inspect().installed=="711" && manager.inspect().backup==before,"swap back")
         let broken = tmp.appendingPathComponent("broken.build-copy")
         try files.copyItem(at:app,to:broken)
         try Data("corrupt".utf8).write(to:broken.appendingPathComponent("Contents/Resources/Prism/launch.mjs"))
         try blocked(.install,PrismManager(home:tmp,payload:broken),"corrupt payload rejected")
-        try check(manager.inspect().installed=="710","no change after failure")
+        try check(manager.inspect().installed=="711","no change after failure")
         try Data("bad".utf8).write(to:target.appendingPathComponent("Contents/Resources/Prism/launch.mjs"))
         let damagedApp = manager.inspect()
         try check(damagedApp.needsRepair,"detect damaged installation")
         _ = try manager.perform(.install, expecting:damagedApp)
-        try check(manager.inspect().installed=="710" && manager.inspect().backup==before,"repair damaged copy")
+        try check(manager.inspect().installed=="711" && manager.inspect().backup==before,"repair damaged copy")
         _ = try manager.perform(.uninstall)
         try check(manager.inspect().installed==nil && manager.inspect().backup==before,"remove app only")
         _ = try manager.perform(.restore)

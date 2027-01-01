@@ -1,3 +1,4 @@
+/* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Local landscape plates · Codex Prism · GPL-3.0-only · 2026-12-14
  * Modified 2026-12-21 · Six original procedurally drawn Mac Studio plates.
  * A deterministic sky, terrain and water pass. The same composition is used for
@@ -15,7 +16,17 @@ const landscapePalettes = {
   copper: ['#472844','#bc5e42','#fbaa61','#ffe6a8','#9f4c3d','#612e36','#2c1e33'],
   iris:   ['#100d34','#392576','#865ed9','#f1ddff','#d1a3fd','#5643ab','#191540'],
   tide:   ['#041322','#07304c','#23b9b1','#a2fff0','#167486','#06465e','#041627'],
+  cascade:['#303b68','#987a90','#ffb791','#fff4c9','#b6767b','#604569','#161d3c'],
+  lantern:['#0e173e','#464682','#ec8e78','#ffe6a4','#66558b','#272452','#0f102d'],
+  zenith: ['#030e2d','#114365','#51c6bd','#d3ffec','#2b6481','#16375e','#06142c'],
 };
+// Same color stops for the dock preview and the full-window highlights.
+function sceneTone(node,id){
+  node.dataset.scene=id || '';
+  const p=landscapePalettes[id];
+  node.style.setProperty('--cp-sun',p?.[3] || '');
+  node.style.setProperty('--cp-mist',p?.[2] || '');
+}
 const sceneCache = new Map();
 function sceneImage(id, large = false) {
   const key = id + large;
@@ -160,7 +171,7 @@ function sceneImage(id, large = false) {
 // Compose in a common coordinate system. Keep the reading column quiet.
 // All major geometry uses identical seeds at preview and wallpaper sizes.
 function drawStudioScene(g,id,p,rand,large,glow,circle){
-  if(!['fjord','grove','sakura','copper','iris','tide'].includes(id))return false;
+  if(!['fjord','grove','sakura','copper','iris','tide','cascade','lantern','zenith'].includes(id))return false;
   const {sin,cos,PI}=Math;
   const ramp=(x,y,X,Y,...colors)=>{
     const grad=g.createLinearGradient(x,y,X,Y);
@@ -204,6 +215,93 @@ function drawStudioScene(g,id,p,rand,large,glow,circle){
     }
     g.globalAlpha=1;
   };
+  // Ridgelines share a seed across resolutions. Haze is painted between
+  // silhouettes, leaving the foreground in sharp relief.
+  if(['cascade','lantern','zenith'].includes(id)){
+    function ridge(y,amplitude,phase,fill){
+      const pts=[];
+      let rock=0;
+      for(let x=0;x<=1600;x+=4){
+        rock=rock*.84+rand()-.5;
+        const t=x*.006+phase;
+        pts.push(x,y+amplitude*(.67*sin(t)+.22*sin(t*2.75)+.08*sin(t*6)+rock*.08));
+      }
+      polygon(fill,...pts,1600,900,0,900);
+    }
+    if(id==='cascade'){
+      backdrop(p[0],p[1],p[2],p[3],p[4]);
+      glow(1150,340,610,'#ffcb8f80');sun(1150,329,83);
+      for(let i=0;i<80;i++){
+        const x=rand()*1600,y=100+rand()*340,w=rand()*380;
+        polygon('#ffe9c324',x-w,y+3,x,y-rand()*8,x+w*.7,y);
+      }
+      for(let i=0;i<5;i++){
+        const y=438+92*i;
+        ridge(y,72+i*14,1.4+i*2,ramp(0,y-86,0,y+115,
+          ['#ac7280','#855b75','#664d70','#3b365a','#202445'][i],i<3?'#ffcfaa':'#b98691'));
+        for(let j=0;j<18;j++){
+          g.save();g.translate(rand()*1600,y+34+rand()*96);
+          g.scale(1,.06+rand()*.11);glow(0,0,110+rand()*275,'#ffecd338');g.restore();
+        }
+      }
+      ridge(868,94,10.6,p[6]);
+      for(let i=0;i<9;i++){
+        const x=180+i*39,y=260-45*sin(i*.38)+rand()*23,r=rand()*6+4;
+        line('#40344f',1.8,x-r,y-4,x,y,x+r,y-5);
+      }
+    }
+    if(id==='lantern'){
+      backdrop(p[0],p[1],'#985483',p[2],p[3]);flecks(600,p[3],420);
+      sun(393,303,100);
+      for(let i=0;i<4;i++)ridge(431+i*51,82,2+i*3.4,ramp(0,352+i*44,0,600+i*44,p[5],p[2]));
+      sea(618,393);
+      polygon(p[6],775,621,1030,577,1276,564,1600,443,1600,673,940,636);
+      // Pavilion with upturned eaves and warm paper windows.
+      const x=1226;
+      line(p[6],4,x,588,x,215);
+      for(let i=0;i<4;i++){
+        const y=590-i*74,r=135-i*19;
+        g.fillStyle=p[6];g.fillRect(x-r*.56,y-58,1.12*r,63);
+        for(let j=-3;j<=3;j++){
+          g.fillStyle=j%2?'#e68652':p[3];g.fillRect(x+(j-.34)*r*.132,y-43,.09*r,31);
+        }
+        polygon(p[6],x-r,y-71,x-r*.84,y-63,x-r*.56,y-65,x,y-116,x+r*.56,y-65,x+r*.84,y-63,x+r,y-71,x+r*.82,y-47,x-r*.82,y-47);
+        line('#ffb169',1.4,x-r,y-71,x-r*.88,y-59,x,y-54,x+r*.88,y-59,x+r,y-71);
+        glow(x,y-28,85,'#ff884436');
+      }
+      for(let i=0;i<48;i++){
+        const x=rand()*1600,y=rand()*510+64,r=2+rand()**4*10;
+        if(x>1000&&x<1380||Math.abs(x-393)<130)continue;
+        glow(x,y,5*r,'#ff9545a0');g.fillStyle='#ffb261';g.fillRect(x-r*.65,y-r,r*1.3,1.66*r);
+        circle(x,y+r*.35,r*.42,p[3]);
+      }
+      for(let i=0;i<95;i++)g.fillRect(1226+(rand()-.5)*170,656+rand()*190,rand()*28,1.8);
+    }
+    if(id==='zenith'){
+      backdrop(p[0],p[1],p[2],p[5]);flecks(2700,p[3],680);
+      g.save();g.translate(745,325);g.rotate(-.58);g.scale(1,.24);
+      for(let i=0;i<45;i++){
+        const x=rand()*2000-1000;
+        glow(x,90*sin(x*.01)+rand()*300-150,200+rand()*400,i%2?'#68f5df24':'#cba4fc26');
+      }
+      g.restore();
+      for(let i=0;i<1450;i++){
+        const x=rand()*1600,y=815-x*.65+(rand()+rand()-1)*160;
+        circle(x,y,.35+rand()**5*1.6,'#e8fcffab');
+      }
+      for(let i=0;i<4;i++)ridge(590+i*85,92,i*2.4,ramp(0,487,0,950,p[4+i%3],p[6]));
+      polygon(p[6],815,900,1028,765,1120,678,1394,663,1600,626,1600,900);
+      circle(1250,565,108,ramp(1142,565,1358,565,'#7fb6cb',p[5],p[6]));
+      polygon(p[6],1140,558,1360,558,1360,680,1140,680);
+      polygon(p[6],1166,464,1181,451,1270,558,1237,558);
+      line(p[6],18,1227,528,1129,414);line(p[6],26,1149,437,1129,414);
+      for(let x=1152;x<1340;x+=26){
+        g.fillStyle='#ffda97';g.fillRect(x,584,11,16);glow(x,588,21,'#ffb96868');
+      }
+      line('#95fff6',2,1134,559,1366,559);
+    }
+    return true;
+  }
   if(id==='fjord'){
     backdrop(p[0],p[1],p[2],p[3]);
     sun(1130,286,72);

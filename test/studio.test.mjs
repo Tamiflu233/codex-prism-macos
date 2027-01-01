@@ -13,7 +13,7 @@ const y=hex=>hex.slice(1).match(/../g).reduce((sum,c,i)=>{
 },0);
 test('All paired themes have matching art, valid colors and sufficient palette contrast',()=>{
   assert.equal(LOOKS.length,6);
-  assert.equal(new Set(SCENES).size,12);
+  assert.equal(new Set(SCENES).size,15);
   for(const look of LOOKS){
     assert.ok(SCENES.includes(look.id));
     for(const scheme of ['light','dark']){

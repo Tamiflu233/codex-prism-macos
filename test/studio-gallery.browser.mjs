@@ -309,7 +309,7 @@ test('Classic motion pauses on composition, scroll, blur and hiding and respects
     await expect(wait?'paused':'running');
   }
   for(const cfg of [{motionLevel:'off'},{motionLevel:'reduced'},{performanceMode:true},{reduceCodexMotion:true},
-      {classicFlow:false},{darkPalette:'fjord-dark'},{darkPalette:'host'},{wallpaper:{enabled:true,scene:'ember'}}]){
+      {classicFlow:false},{darkPalette:'host'},{wallpaper:{enabled:true,scene:'ember'}}]){
     await p.evaluate(cfg=>sync(cfg),cfg);
     assert.equal((await flowState(p))[0][0],'none',JSON.stringify(cfg));
     assert.equal(await p.locator('.cp-halftone').count(),0,JSON.stringify(cfg));
@@ -325,7 +325,7 @@ test('Classic motion pauses on composition, scroll, blur and hiding and respects
 });
 test('Classic gallery previews on hover and the switch disables only the drifting light',async t=>{
   const p=await pageFor(t,{darkPalette:'warm',language:'zh-CN'});
-  const toggle=p.getByRole('switch',{name:'经典动态背景'});
+  const toggle=p.getByRole('switch',{name:'背景光影'});
   const warm=p.locator('[data-theme-key=warm] .model-chat');
   await warm.hover();
   const name=()=>warm.evaluate(n=>getComputedStyle(n,'::before').animationName);
@@ -337,4 +337,93 @@ test('Classic gallery previews on hover and the switch disables only the driftin
   assert.equal(await p.evaluate(()=>patches.at(-1).classicFlow),false);
   await toggle.click();
   assert.equal((await flowState(p))[0][0],'cp-ebb');
+});
+
+test('Scene selection repaints the conversation through the inset shell and survives remount',async t=>{
+  const p=await pageFor(t,{darkPalette:'fjord-dark',classicFlow:false,autoTint:false,motionLevel:'off',intensity:0});
+  await p.addStyleTag({content:`
+    .inset,[data-app-shell-main-pane],[data-app-shell-active-page=true]{height:100%;background:#151619}
+    .inset{position:relative;isolation:isolate}
+    .inset::before{content:"";position:absolute;inset:0;z-index:-1;background:#18181b}
+  `});
+  await p.evaluate(()=>{
+    const surface=document.querySelector('main');
+    surface.insertAdjacentHTML('beforeend','<div class="inset electron:before:bg-surface"><div data-app-shell-main-pane><div data-app-shell-active-page="true"></div></div></div>');
+    surface.querySelector('[data-app-shell-active-page]').append(surface.querySelector('section'));
+  });
+  await p.locator('[data-tab=wallpaper]').click();
+  await p.getByRole('button',{name:'清晰原图'}).click();
+  assert.equal(await p.evaluate(()=>patches.at(-1).wallpaper.blur),0);
+  const seen=new Set();
+  const snap=async()=> (await p.screenshot({clip:{x:45,y:122,width:252,height:60}})).toString('base64');
+  const media=p.locator('#codex-prism-wallpaper-layer img');
+  for(const pick of await p.locator('.preview[data-scene]').all()){
+    const key=await pick.getAttribute('data-scene');
+    await pick.click();
+    assert.equal(await pick.getAttribute('aria-pressed'),'true');
+    await media.evaluate(n=>n.decode());
+    assert.equal(await media.getAttribute('data-source'),key);
+    assert.equal(await media.evaluate(n=>n.naturalWidth),1920);
+    assert.equal(await p.evaluate(()=>patches.at(-1).wallpaper.scene),key);
+    const image=await snap();
+    assert.ok(!seen.has(image),key+' hidden by the shell');
+    seen.add(image);
+    if(['cascade','lantern','zenith'].includes(key) && process.env.PRISM_PREVIEW){
+      await p.screenshot({path:process.env.PRISM_PREVIEW+'/'+key+'.png'});
+    }
+  }
+  assert.equal(seen.size,15);
+  await p.locator('#codex-prism-wallpaper-layer').evaluate(n=>n.remove());
+  await p.locator('.preview[data-scene=zenith]').click();
+  await media.evaluate(n=>n.decode());
+  assert.equal(await p.locator('.cp-wp-media').count(),1);
+  const power=p.getByRole('switch',{name:'壁纸',exact:true});
+  await power.click();
+  assert.equal(await media.count(),0);
+  assert.ok(!seen.has(await snap()));
+  await power.click();
+  await media.evaluate(n=>n.decode());
+  assert.equal(await media.getAttribute('data-source'),'zenith');
+});
+
+test('Paired themes, matching art and hovered previews animate within the motion budget',async t=>{
+  const p=await pageFor(t,{accent:'follow',ripple:'off',deepSleep:false});
+  const layer=p.locator('#codex-prism-wallpaper-layer');
+  const name=n=>n.evaluate(e=>getComputedStyle(e,'::after').animationName);
+  for(const look of LOOKS){
+    for(const themeMode of ['dark','light']){
+      await p.evaluate(([id,themeMode])=>sync({darkPalette:id+'-dark',lightPreset:id+'-light',themeMode}),[look.id,themeMode]);
+      assert.equal(await p.locator('.cp-halftone').count(),1);
+      assert.equal(await name(p.locator('.cp-atmosphere')),'cp-tide');
+    }
+    const cover=p.locator('[data-look='+look.id+'] .studio-cover');
+    await cover.hover();
+    assert.equal(await name(cover),'cp-card-ebb');
+    await p.getByRole('switch',{name:'配套壁纸'}).click();
+    await layer.locator('img').evaluate(n=>n.decode());
+    assert.equal(await layer.getAttribute('data-scene'),look.id);
+    assert.match(await name(layer),/^cp-scene-/);
+    assert.equal(await p.locator('.cp-halftone').count(),0);
+  }
+  await p.locator('[data-tab=wallpaper]').click();
+  const tile=p.locator('.preview[data-scene=iris]');
+  await tile.hover();assert.equal(await name(tile),'cp-card-ebb');
+  await p.keyboard.press('Alt+Shift+p');
+  await p.waitForTimeout(450);
+  const editor=p.locator('.ProseMirror');
+  await editor.focus();
+  const sample=()=>layer.evaluate(n=>getComputedStyle(n,'::after').transform);
+  const current=await sample();
+  await p.waitForTimeout(290);
+  assert.notEqual(current,await sample());
+  await editor.dispatchEvent('compositionstart');
+  assert.equal(await layer.evaluate(n=>getComputedStyle(n,'::before').animationPlayState),'paused');
+  await editor.dispatchEvent('compositionend');
+  for(const opt of [{classicFlow:false},{performanceMode:true},{motionLevel:'off'},{reduceCodexMotion:true}]){
+    await p.evaluate(opt=>sync({...opt,wallpaper:{enabled:true,scene:'iris'}}),opt);
+    assert.equal(await name(layer),'none');
+  }
+  await p.evaluate(()=>sync({wallpaper:{enabled:true,scene:'iris'}}));
+  await p.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await name(layer),'none');
 });

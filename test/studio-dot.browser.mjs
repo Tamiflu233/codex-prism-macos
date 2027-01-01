@@ -3,6 +3,7 @@
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {normalizeConfig} from '../src/config/schema.mjs';
 import {compileRuntimeBundle} from '../src/runtime/bundle-compiler.mjs';
 
 const {chromium}=createRequire(import.meta.url)('playwright-core');
@@ -127,4 +128,37 @@ test('Dot pets track a changing tray above the editor without disturbing the dra
   }
   await p.evaluate(()=>window.__codexPrismDispose());
   assert.equal(await p.locator(stage).count(),0);
+});
+
+test('Embedded Dot follows scene, palette and opt-out without requesting the home panel',async t=>{
+  const p=await fixture(t,'nested');
+  await p.evaluate(()=>{
+    const root=document.querySelector('#surface');
+    root.classList.remove('messaging-root');
+    const pane=document.createElement('div');
+    pane.style.cssText='height:100vh;position:relative';
+    pane.className='thread-pane';
+    const main=document.querySelector('main');
+    pane.append(...main.childNodes);
+    main.replaceWith(pane);
+  });
+  const update=async patch=>{
+    await p.evaluate(cfg=>window.__codexPrismApplyHostState(cfg,false),normalizeConfig({
+      language:'zh-CN',darkPalette:'iris-dark',homeActivity:true,ripple:'home',
+      mascot:{enabled:true,group:'quad',size:'md'},...patch}));
+    await settle(p);
+    await checkDot(p);
+    assert.equal(await p.locator('.cp-runes').count(),0);
+  };
+  await update({});
+  const paint=()=>p.locator('#surface').evaluate(n=>getComputedStyle(n).backgroundImage);
+  assert.match(await paint(),/radial-gradient/);
+  assert.equal(await p.locator('#surface .cp-halftone').count(),1);
+  await update({wallpaper:{enabled:true,scene:'zenith',blur:0}});
+  await p.locator('.cp-wp-media').evaluate(n=>n.decode());
+  assert.equal(await paint(),'none');
+  if(process.env.PRISM_PREVIEW)await p.screenshot({path:process.env.PRISM_PREVIEW+'/dot-scene.png'});
+  await update({dotBackground:false});
+  assert.equal(await paint(),'none');
+  assert.equal(await p.locator('.cp-halftone').count(),0);
 });

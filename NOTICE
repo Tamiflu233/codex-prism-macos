@@ -221,6 +221,13 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 711 · Modified 2027-01-01
+Corresponding source: Codex-Prism-Mac-Studio-711-source.zip
+Retains the glyph engine from RMvdesi/obsidian-prism at 7a8f205 with
+Retina grid sizing in the macOS adapter. Local additions include three
+procedural scenes, wallpaper and Dot surfaces, gallery motion, regression
+tests, documentation and packaging. GPL-3.0-only.
+
 Independent Codex Prism macOS Studio build 710 · Modified 2027-01-01
 Corresponding source: Codex-Prism-Mac-Studio-710-source.zip
 The bounded scroll area follows the home panel interaction in RMvdesi's

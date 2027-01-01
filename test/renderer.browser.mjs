@@ -55,8 +55,8 @@ const html = `<!doctype html><html data-theme="dark" lang="zh-CN"><style>
     </div></div></div>
   </div></main></div></div></html>`;
 
-async function fixture(t, settings={}, markup=html, compile=compileRuntimeBundle) {
-  const page = await browser.newPage({viewport:{width:1920,height:1032}});
+async function fixture(t, settings={}, markup=html, compile=compileRuntimeBundle, deviceScaleFactor=1) {
+  const page = await browser.newPage({viewport:{width:1920,height:1032},deviceScaleFactor});
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   t.after(async () => { await page.close(); assert.deepEqual(errors,[]); });
@@ -158,7 +158,7 @@ test('Prism Spectrum goes from an offline poster to the actual looping MP4 and b
   await page.keyboard.press('Alt+Shift+p');
   await page.locator('[data-tab=wallpaper]').click();
   const tile=page.getByRole('button',{name:'极光流光',exact:true});
-  assert.equal(await page.locator('.scene-tile').count(),13);
+  assert.equal(await page.locator('.scene-tile').count(),16);
   assert.equal(await page.locator('.scene-tile').first().locator('.preview').getAttribute('aria-label'),'极光流光');
   assert.equal(await page.locator('video').count(),0);
   await tile.locator('img').evaluate(img=>img.decode());
@@ -3645,5 +3645,28 @@ test('Scaled caret follows the actual Chinese range at both smaller and larger U
       return (r.top+r.bottom-c.top-c.bottom)/2;
     });
     assert.ok(Math.abs(dy)<3,JSON.stringify({scale,dy}));
+  }
+});
+
+test('New Chat keeps a native-resolution glyph atlas on Retina and caps oversized windows',async t=>{
+  const p=await fixture(t,{ripple:'home',homeActivity:false},rippleHome,compileRuntimeBundle,2);
+  const canvas=p.locator('.cp-runes');
+  for(const [width,height,scale] of [[1280,804,2],[1345,788,1.5],[1390,796,1],[2834,1746,2]]){
+    await p.evaluate(s=>Object.defineProperty(window,'devicePixelRatio',{configurable:true,value:s}),scale);
+    await p.setViewportSize({width,height});
+    await p.waitForFunction(()=>{
+      const field=document.querySelector('.cp-runes');
+      return field && field.clientWidth>=field.parentElement.clientWidth && field.clientWidth-field.parentElement.clientWidth<7;
+    });
+    const [w,h,cw,ch]=await canvas.evaluate(n=>[n.width,n.height,n.clientWidth,n.clientHeight]);
+    assert.equal(cw%7,0);assert.equal(ch%15,0);
+    if(width<2000)assert.deepEqual([w,h],[Math.round(cw*scale),Math.round(ch*scale)]);
+    assert.ok(w*h<=5_010_000);
+    if(width===1280 && process.env.PRISM_PREVIEW){
+      await p.mouse.move(855,348);
+      await p.mouse.click(855,348);
+      await p.waitForTimeout(240);
+      await p.screenshot({path:process.env.PRISM_PREVIEW+'/retina.png',clip:{x:628,y:240,width:434,height:230}});
+    }
   }
 });
