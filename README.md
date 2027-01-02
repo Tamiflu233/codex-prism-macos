@@ -1,8 +1,8 @@
 # Codex Prism for macOS
 
-**Studio 725** 为 Apple Silicon Mac 上的 ChatGPT / Codex 桌面客户端提供主题、动态壁纸、像素伙伴和用量视图。通过独立启动器加载，保留官方应用包和原生模型菜单。
+**Studio 726** 为 Apple Silicon Mac 上的 ChatGPT / Codex 桌面客户端提供主题、动态壁纸、像素伙伴和用量视图。通过独立启动器加载，保留官方应用包和原生模型菜单。
 
-[**下载 macOS 安装管理器**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.25/Codex-Prism-Manager-725.zip) · [全部版本](https://github.com/Tamiflu233/codex-prism-macos/releases) · [使用手册](STUDIO.md) · [反馈问题](https://github.com/Tamiflu233/codex-prism-macos/issues) · [English](README.en.md)
+[**下载 macOS 安装管理器**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Manager-726.zip) · [全部版本](https://github.com/Tamiflu233/codex-prism-macos/releases) · [使用手册](STUDIO.md) · [反馈问题](https://github.com/Tamiflu233/codex-prism-macos/issues) · [English](README.en.md)
 
 | Borealis · 互动首页 | 棱镜 · 热力图与像素伙伴 |
 | --- | --- |
@@ -10,7 +10,19 @@
 
 *两张预览均来自离线模拟的 ChatGPT 新聊天页，使用示例数据。用量卡片展示 Codex 用量，不统计 ChatGPT 消息。*
 
-## Studio 725 更新
+## Studio 726 更新
+
+- 点选黑曜、暖炭、冷晶或暖白时，棱镜会收起旧壁纸，保留光影偏好、图库和收藏。升级后如需恢复经典背景，点一次当前配色即可。
+- 15 张内置风景默认关闭景深模糊，按屏幕尺寸和倍率生成最高 3840 × 2160 的画面。本地图片和视频沿用原来的模糊设置。
+- 发送消息时，即使输入框短暂隐藏或重建，壁纸也会留在会话区域。
+
+| 松烟 · 725 | 松烟 · 726 |
+| --- | --- |
+| ![725 默认景深下的松林](docs/studio/grove-725.png) | ![726 两倍屏上清晰的树枝](docs/studio/grove-726.png) |
+
+*在相同的两倍屏模拟窗口截取同一区域。点击图片可查看原尺寸。*
+
+## 两套主题与常用功能
 
 - **两套首页**。按 **⌥⇧P**，在「外观 → 主题模式」选择棱镜或 Borealis。棱镜保留动态壁纸、字符水波和桌宠。Borealis 有独立配色、可拖动的陶瓷摆件、跟随指针的点阵和流体球。打开「Borealis 首页」和「实时 3D」即可互动。
 - **ChatGPT 新聊天**。修复启动时替换输入框后首页美化消失的问题。保留原生附件、语音、模型菜单和单行输入框。Dot 和已有会话不会显示首页热力图。
@@ -31,13 +43,13 @@
 
 需要 **Apple Silicon、macOS 13 或更高版本、[Node.js 22+](https://nodejs.org/)**，以及安装在系统或个人「应用程序」目录的兼容官方客户端。安装包不含 Node.js 或官方客户端。Intel Mac 暂无预编译版本。
 
-1. 保存工作，等任务结束后按 **⌘Q** 完全退出 ChatGPT / Codex。下载并解压 [Codex-Prism-Manager-725.zip](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.25/Codex-Prism-Manager-725.zip)。打开 **Codex Prism Manager.app**，点「安装」。管理器已包含完整应用。
+1. 保存工作，等任务结束后按 **⌘Q** 完全退出 ChatGPT / Codex。下载并解压 [Codex-Prism-Manager-726.zip](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Manager-726.zip)。打开 **Codex Prism Manager.app**，点「安装」。管理器已包含完整应用。
 2. 打开个人应用程序目录中的 `~/Applications/Codex Prism.app`。
-3. 按 **⌥⇧P**（Option + Shift + P）或点标题栏的棱镜，在「系统」中确认 **Studio 725**。进入「外观 → 主题画廊」选配色，在「工坊 → 我的搭配」保存常用组合。
+3. 按 **⌥⇧P**（Option + Shift + P）或点标题栏的棱镜，在「系统」中确认 **Studio 726**。进入「外观 → 主题画廊」选配色，在「工坊 → 我的搭配」保存常用组合。
 
-请以面板和管理器中的构建号 **725** 为准。访达可能将管理器显示为 0.7.15，启动器显示为 0.3.6。
+管理器版本为 0.7.26，启动器版本为 0.3.6，两者的构建号均为 **726**。
 
-本版采用本地临时签名，**未经 Apple 公证**，macOS 可能拦截首次打开。可先核对 [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.25/SHA256SUMS.txt) 或审阅源码后自行构建。在下载目录运行 `shasum -a 256 Codex-Prism-Manager-725.zip`，对照同名文件一行。
+本版采用本地临时签名，**未经 Apple 公证**，macOS 可能拦截首次打开。可先核对 [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/SHA256SUMS.txt) 或审阅源码后自行构建。在下载目录运行 `shasum -a 256 Codex-Prism-Manager-726.zip`，对照同名文件一行。
 
 ## 可以试试
 
@@ -66,7 +78,7 @@ Borealis 默认优先显示客户端已有的额度读数。展开用量或刷�
 
 ## 从源码构建
 
-[Studio 725 对应源码](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.25/Codex-Prism-Mac-Studio-725-source.zip) 与 [v0.7.25 标签](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.25) 一致。标签保留了打包时的原始文件。安装请使用本页顶部的 725 下载链接，源码快照内的 README 仍指向上一公开版本。解压后在源码根目录运行以下命令。构建还需要 Xcode 命令行工具。
+[Studio 726 对应源码](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Mac-Studio-726-source.zip) 与 [v0.7.26 标签](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.26) 一致。标签保留了打包时的原始文件。安装请使用本页顶部的 726 下载链接，源码快照内的 README 仍指向上一公开版本。解压后在源码根目录运行以下命令。构建还需要 Xcode 命令行工具。
 
 ```sh
 npm test

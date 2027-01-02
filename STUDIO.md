@@ -1,6 +1,6 @@
 # Codex Prism · Mac Studio 726
 
-2027-01-02 本地试用版。基于 Mac 0.3.6 和 Studio 725，适用于 Apple Silicon 和 macOS 13 及以上，需要 Node.js 22 或更高版本。未经 Apple 公证。
+2027-01-02 公开版。基于 Mac 0.3.6 和 Studio 725，适用于 Apple Silicon 和 macOS 13 及以上，需要 Node.js 22 或更高版本。未经 Apple 公证。
 
 ## 726 壁纸与经典配色
 
@@ -9,7 +9,9 @@
 - 画廊预览提升至 512 × 288。只给选中的风景生成适合屏幕的高清图，最高 3840 × 2160。省电模式下新选的风景使用 1920 × 1080，关闭省电后自动补全高清图。
 - 发送消息期间，输入框短暂隐藏、移除或重建时保留现有壁纸，避免露出深色底层。
 
-任务结束后按 ⌘Q 完全退出客户端，解压 Codex-Prism-Manager-726.zip，用管理器升级，再从 Codex Prism 启动。应用内「系统」页显示 Studio 726。当前安装包仅用于本地验收，README 中的公开下载链接仍指向 725。
+任务结束后按 ⌘Q 完全退出客户端，解压 Codex-Prism-Manager-726.zip，用管理器升级，再从 Codex Prism 启动。应用内「系统」页显示 Studio 726。已安装构建号 726 的用户无需重装。
+
+[下载 Studio 726 安装管理器](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Manager-726.zip) · [完整发布说明和校验文件](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.26)
 
 ## 725 公开版
 
