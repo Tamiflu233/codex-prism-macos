@@ -1,63 +1,134 @@
-# Codex Prism for macOS · Studio 726
+<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-An unofficial launcher for the ChatGPT / Codex desktop client on Apple Silicon. Customize themes, wallpapers, pixel companions, code reading and usage indicators without changing the installed client bundle.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/studio/cover-dark.webp">
+    <img src="docs/studio/cover-light.webp" width="100%" alt="Codex Prism for macOS · Borealis interactive home">
+  </picture>
+</p>
 
-[**Download the installer**](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Manager-726.zip) · [Releases](https://github.com/Tamiflu233/codex-prism-macos/releases) · [Checksums](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/SHA256SUMS.txt) · [Report a problem](https://github.com/Tamiflu233/codex-prism-macos/issues) · [中文](README.md)
+<h3 align="center">A new home for ChatGPT and Codex on your Mac</h3>
 
-| Borealis | Prism |
-| --- | --- |
-| ![Interactive Borealis home](docs/studio/chatgpt-borealis.png) | ![Prism calendar and companions](docs/studio/chatgpt-prism.png) |
+<p align="center">
+  Give a pixel pet a seat on your composer, drag a liquid orb across the screen, or look back on six months of coding.<br>
+  Codex Prism is an unofficial launcher that keeps the native model picker, attachments and voice controls.
+</p>
 
-*Offline ChatGPT New Chat previews with sample data. The calendar shows Codex usage only.*
+<p align="center">
+  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Manager-726.zip"><img src="docs/studio/download-en.svg" width="224" alt="Download the macOS installer"></a><br>
+  <strong>Studio 726</strong> · Apple Silicon · macOS 13+ · Node.js&nbsp;22+
+</p>
 
-## New in Studio 726
+<p align="center">
+  <a href="#install-and-launch">Installation</a> ·
+  <a href="STUDIO.md#功能位置">Guide (中文)</a> ·
+  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases">Releases</a> ·
+  <a href="https://github.com/Tamiflu233/codex-prism-macos/issues">Report an issue</a>
+</p>
 
-- Selecting a classic palette hides the previous wallpaper and keeps your gallery, favorites and lighting preferences. After upgrading, select your current palette again to restore its classic background.
-- All 15 built-in landscapes now default to zero blur and scale with display density up to 3840 × 2160. Imported images and videos keep their own blur setting.
-- The wallpaper stays in the conversation when sending a message briefly hides or replaces the editor.
+## Two ways to start a chat
 
-| Grove · 725 | Grove · 726 |
-| --- | --- |
-| ![Grove with the previous default blur](docs/studio/grove-725.png) | ![Grove with sharper branches](docs/studio/grove-726.png) |
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/studio/prism-still.webp">
+    <img width="49%" src="docs/studio/prism-home.webp" alt="Prism with rippling text and pixel pets moving along the composer">
+  </picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/studio/borealis-still.webp">
+    <img width="49%" src="docs/studio/borealis-home.webp" alt="Borealis with a title flip, a draggable orb and a switch to Mint">
+  </picture>
+</p>
 
-*Matching crops from the same simulated 2× display. Open either image at full resolution to compare.*
+**Prism** · Move the pointer to send ripples through a field of characters. Pick one to four companions under **Pets → Custom team**. In Smooth or Ultra mode, drag a pet to move it or press and hold to give it a pat.
 
-## Themes and controls
+**Borealis** · Turn on **Borealis home** and **Live 3D** to watch the dots turn toward the pointer. Double-click the title to flip it, drag the ceramics around and pick a new skin for the orb in the bottom bar. Switch back to Prism to see your wallpaper and pets again.
 
-- Press **⌥⇧P** and choose **Appearance → Theme family**. Prism includes animated wallpapers, a calendar and pixel companions. Borealis has its own palettes, a pointer-sensitive dot field and draggable ceramics. Enable **Borealis home** and **Live 3D** to interact with the scene.
-- Both themes support ChatGPT New Chat. Prism keeps the scene visible when the desktop app replaces its startup editor. It preserves the native model menu, attachments and voice controls.
-- Click the Borealis conversation clock to switch between analog and digital time. Double-click for a burst of stars. Links and code follow the theme, and messages stay behind the bottom wave.
-- **Energy saver** under Appearance or Motion pauses 3D, video wallpapers, moving dots and companions while keeping your settings.
+Press <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>P</kbd> and switch between the two under **Look → Theme family**. Both work in ChatGPT and Codex modes in compatible versions of the desktop app.
 
-[Light theme](docs/studio/home-light.png) · [Dot preview](docs/studio/dot-scene.png) · [Retina glyph detail](docs/studio/retina.png)
+*The home animations show Studio 726. Previews use offline test windows and sample data. Some close-ups come from earlier builds.*
 
-## Prism activity dashboard
+## A palette that reaches all the way into your code
 
-The activity dashboard comes with Overview, Daily and Account views. Switching views reuses the current calendar and makes no additional requests. On supported New Chat layouts, device and project controls now sit above the editor with room for pets.
+<p align="center">
+  <img width="49%" src="docs/studio/fjord-dark.png" alt="Fjord in dark mode with blue links and a navy code block">
+  <img width="49%" src="docs/studio/sakura-light.png" alt="The same snippet in Sakura light mode with pink highlights">
+</p>
 
-The four classic palettes now animate dots independently of the glow. Motion pauses during typing and scrolling and when the window loses focus. Toggle **Background motion** under **Appearance → Theme gallery**. Switching between mounted conversations can reuse the horizon and pixel companions without rereading unchanged code blocks. Returning to New Chat can show the last same-day activity grid while it refreshes, with a 15-minute limit.
+Start the day in Sakura and settle into Fjord after dark. Links, inline code and syntax colors follow along. Prism includes **six light and dark pairs** and **four classics**. Borealis has four palettes of its own, from Terracotta and Lilac to Mint and Deep Night.
 
-## Install
+Choose from **15 landscapes** rendered at up to **4K** in **Gallery**, or import your own photo or video. Layer an animated aurora over the image. To bring back just the glow, select Obsidian, Charcoal, Crystal or Alabaster. Your favorites stay in the gallery.
 
-You need an Apple Silicon Mac running macOS 13 or later, [Node.js 22+](https://nodejs.org/) and a compatible official client in `/Applications` or `~/Applications`. The installer and many controls use Chinese. The apps are ad hoc signed and have no Apple notarization. macOS may block them on first launch. Check the download against the release checksums or review and build the source yourself.
+<details>
+<summary><strong>Open the theme gallery</strong> · Six palettes alongside a conversation</summary>
 
-1. Save your work, wait for active tasks to finish and quit the official client with **⌘Q**. Extract **Codex-Prism-Manager-726.zip**, open **Codex Prism Manager.app** and choose **安装**. The manager includes the full app.
-2. Open `~/Applications/Codex Prism.app`.
-3. Press **⌥⇧P** to open the panel. Look for **Studio 726** under **系统**. To return to the native interface, quit and launch the official client directly.
+![A Charcoal conversation and the Fjord, Grove, Sakura, Copper, Orbit and Tide palettes](docs/studio/gallery.webp)
 
-The manager reports version 0.7.26 and the launcher reports 0.3.6. Both use build **726**.
+[Grove on Retina](docs/studio/grove-726.png) · [Light home](docs/studio/home-light.png) · [Observatory wallpaper in Dot](docs/studio/dot-scene.png) · [Glyph ripple detail](docs/studio/retina.png)
 
-The manager supports reinstallation, restoring one previous valid build and uninstalling. Uninstalling leaves preferences, wallpapers and backups intact. Use this repository’s releases for Studio upgrades. The in-app update check and sponsorship links still refer to the upstream Mac project.
+</details>
 
-## What runs locally
+## From six months of usage to the context left in this chat
 
-The launcher loads interface scripts through a local process pipe. Client updates can change the layout and break features. Settings live in `~/.codex-prism`. The Prism heatmap requests daily totals via the bundled Codex CLI using its signed-in account. It does not scan local conversation files. Turn off **外观 → 新聊天 → 活动热力图** to disable these requests. Studio 726 keeps the heatmap out of Dot and anchors companions to the composer.
+<p align="center">
+  <img width="43%" src="docs/studio/chatgpt-prism.png" alt="Codex activity heatmap above the ChatGPT composer">
+  <img width="55%" src="docs/studio/context.webp" alt="Context vial with used and remaining capacity, cache hits and estimated output speed">
+</p>
 
-Borealis prefers recent quota updates from the app. By default it can use the bundled CLI when you open usage or refresh quota. The CLI may be signed in to a different account. Select **Appearance → Borealis → Built-in CLI → Off** to disable this on the Borealis home screen.
+- **Look back** · On the Prism home screen, choose 7 days, 30 days or 26 weeks and hover over a date for the daily token count. The heatmap scrolls independently so the composer stays in place. It tracks **Codex usage** and excludes ChatGPT messages.
+- **Check this chat** · Hover over the context percentage in the composer to see how much room remains. The panel also shows the cache hit rate and estimated output speed when available. The strip makes way for your text in single-line and narrow layouts.
 
-## Build
+[Where the numbers come from and how to turn them off](#usage-and-privacy)
 
-Download the [matching source](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Mac-Studio-726-source.zip) or check out `v0.7.26`. The tag preserves the original build inputs, including an older README. Use the installer link at the top of this page for Studio 726. With Node.js and the Xcode Command Line Tools installed, run these commands in the project root.
+## Small interactions worth discovering
+
+<p align="center">
+  <img width="48%" src="docs/studio/clock.gif" alt="Borealis conversation clock switching between digital and analog, with a burst of stars">
+  <img width="50%" src="docs/studio/effort.png" alt="The reasoning effort slider in Orbit colors">
+</p>
+
+Click the **clock next to a Borealis conversation title** to switch between digital and analog. Double-click to spin the hands and scatter stars. Drag the native **reasoning effort slider** in the model picker and a streak of light travels across the track.
+
+For longer chats, try **Studio → Reading**. Search the outline for a question already loaded in the window and jump back to that turn. Long lines wrap, and you can fold completed code blocks with 48 or more lines.
+
+- **Saved looks** · Keep up to three combinations of theme, motion and reading settings under **Studio**. Wallpapers and pets are managed separately.
+- **Energy saver** · Pause live 3D, video wallpapers, moving dots and pet animations under **Look** or **Motion**. Turn it off to restore your motion preferences.
+
+## Install and launch
+
+You need an **Apple Silicon Mac, macOS 13 or later, [Node.js 22+](https://nodejs.org/en/download)** and a compatible official desktop client in `/Applications` or `~/Applications`. The manager includes the complete Prism app. Install Node.js and the official client separately. Prebuilt packages are available for Apple Silicon only.
+
+> [!IMPORTANT]
+> The apps are ad hoc signed and **have no Apple notarization**. macOS may block the first launch. Run `shasum -a 256 Codex-Prism-Manager-726.zip` in the download directory and compare it with the matching entry in [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/SHA256SUMS.txt), or review and build the source yourself.
+
+1. **Download** and extract [Codex-Prism-Manager-726.zip](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Manager-726.zip). Save your work, wait for active tasks to finish and quit ChatGPT / Codex with **⌘Q**.
+2. **Install** by opening **Codex Prism Manager.app** and clicking **安装** in the Chinese installer. Launch `~/Applications/Codex Prism.app` from your personal Applications folder.
+3. **Choose a theme** under **Look (外观)**. Open the panel with **⌥⇧P** (Option + Shift + P) or the prism in the title bar. Check for **Studio 726** under **System (系统)**.
+
+To return to the native interface, quit with **⌘Q** and open the official app directly. Prism loads interface scripts at runtime through a local process pipe, leaving the official app bundle intact.
+
+## Usage and privacy
+
+Preferences live in `~/.codex-prism`. The following features can use the Codex CLI bundled with the client. A separate CLI installation is unnecessary. The CLI may be signed in to a different account from the current window.
+
+- **Prism** · The heatmap is on by default. It requests daily account totals through the bundled CLI without scanning local conversation files. Turn off **Look → New chat → Activity heatmap** to disable the card and its requests. [Data sources and refresh rules (中文)](STUDIO.md#数据来源)
+- **Borealis** · The quota panel prefers recent readings from the client. Opening usage or refreshing quota can use the bundled CLI on demand. To limit these requests, select **Overview** or **Off** under **Look → Borealis → Built-in CLI**.
+
+<details>
+<summary><strong>Client updates, upgrades, rollback and removal</strong></summary>
+
+- Changes to the official client may break individual features. Quit and relaunch through Prism, then check **System → Interface compatibility → Check this window**.
+- Use the manager from [this repository’s releases](https://github.com/Tamiflu233/codex-prism-macos/releases) for upgrades. The in-app update check, sponsorship QR code and some links still refer to the upstream Mac project.
+- The manager can reinstall Prism or restore one previous valid backup. Uninstalling moves the Prism app to the Trash and keeps settings, wallpapers and existing backups. [Manager guide (中文)](STUDIO.md#安装重装恢复和卸载)
+- The manager reports version 0.7.26 and the launcher reports 0.3.6. Both use build **726**.
+
+</details>
+
+<details>
+<summary><strong>Build and test from source</strong></summary>
+
+Download the [Studio 726 source](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.26/Codex-Prism-Mac-Studio-726-source.zip) or check out [v0.7.26](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.26). The tag preserves the original build inputs, including an older README. Use the installer link on this page for Studio 726.
+
+With Node.js and the Xcode Command Line Tools installed, run these commands from the project root.
 
 ```sh
 npm test
@@ -66,7 +137,9 @@ bash installer/build.sh
 bash installer/test.sh
 ```
 
-Both ZIP files are written to `outputs/`. The optional renderer tests require Chrome and `playwright-core`.
+The app and manager are written to `outputs/Codex-Prism-Mac.zip` and `outputs/Codex-Prism-Manager.zip`. The optional `npm run test:renderer` requires Chrome and a resolvable `playwright-core`. [Build notes (中文)](STUDIO.md#构建和来源)
+
+</details>
 
 ## Credits
 
