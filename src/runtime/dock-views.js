@@ -1,4 +1,5 @@
-/* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 731 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 727 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
 /* macOS port · modified 2026-12-17 · GPL-3.0-only */
@@ -163,6 +164,13 @@ function nativeExportCard(ui) {
     note(text('在设置 → 外观中导入对应主题。仅包含配色和字体，关闭 Prism 后也能用。','Import into the matching theme in Settings → Appearance. Colors and fonts work without Prism.')),manual);
   return group;
 }
+function sidebarWallpaperControl() {
+  const label=text('沉浸式侧边栏','Immersive sidebar');
+  const hint=text('让壁纸延伸到左侧会话列表，柔化背景以便阅读。','Extend the wallpaper behind the conversation list with a soft tint for readability.');
+  const control=toggle(label,config.immersiveSidebar,v=>patchConfig({immersiveSidebar:v}),hint);
+  control.dataset.setting=control.dataset.focus='immersiveSidebar';
+  return line(label,control);
+}
 function appearanceView(ui) {
   const usageToggle=(key,label,help)=>line(label,toggle(label,config[key],on=>patchConfig({[key]:on}),help));
   const themes = el('div','theme-grid');
@@ -203,15 +211,16 @@ function appearanceView(ui) {
   const surfaces=card(
     line(dotLabel,toggle(dotLabel,config.dotBackground,v=>patchConfig({dotBackground:v}),
       text('让 Dot 的背景和输入框跟随主题与壁纸。','Use the theme and wallpaper in Dot.'))),
+    sidebarWallpaperControl(),
     line(titleLabel,toggle(titleLabel,config.immersiveTitle,v=>patchConfig({immersiveTitle:v}),
-      text('把壁纸延伸到顶部菜单后方，可选择透明度和模糊效果。','Extend the wallpaper behind the top menu and choose a finish.'))),
+      text('把当前壁纸铺到窗口标题栏，保留拖动和窗口按钮。','Extend the wallpaper behind the window title and controls.'))),
     config.immersiveTitle && segments(text('标题栏样式','Title style'),[
       ['clear',text('通透','Clear')],['mist',text('磨砂','Frosted')],['veil',text('沉浸','Focus')]],
       config.titleStyle,v=>patchConfig({titleStyle:v}),'wide bar-styles'),
-    config.immersiveTitle && note(!config.wallpaper.enabled
-      ? text('开启壁纸后，画面会延伸到菜单栏。','Enable wallpaper to extend it behind the menu.')
-      : config.titleStyle==='veil' ? text('菜单常驻，悬停或键盘聚焦时提亮。','Menus brighten on hover and keyboard focus.')
-      : config.titleStyle==='mist' ? text('只柔化顶部菜单，轻量模式下保留底色。','Softens the top row. Lightweight mode keeps only the tint.')
+    !config.wallpaper.enabled && (config.immersiveTitle || config.immersiveSidebar)
+      ? note(text('在「壁纸」里选用一张背景，就能看到沉浸效果。','Choose a wallpaper in Gallery to see the immersive effect.'))
+      : config.immersiveTitle && note(config.titleStyle==='veil' ? text('壁纸延伸至顶端，标题栏按钮在悬停或聚焦时提亮。','Wallpaper fills the title bar. Hover or focus to brighten its controls.')
+      : config.titleStyle==='mist' ? text('标题栏下的壁纸柔化，节能时仅保留半透明底色。','Softens the top row. Lightweight mode keeps only the tint.')
       : text('壁纸直接延伸至窗口顶端。','Extends wallpaper to the window edge.')));
   const bubble=text('气泡材质','Message style'), corner=text('圆角','Corners'), glow=text('环境光','Ambient light');
   return [
@@ -324,7 +333,10 @@ function wallpaperView(ui) {
   const fit=text('填充方式','Fit'),pos=text('对齐','Align'),pause=text('失焦时暂停视频','Pause video on blur');
   return [
     el('section','themes',heading(text('壁纸画廊','Wallpapers'),power),
-      wp.enabled && note(text('当前壁纸 · ','Current wallpaper · ')+(items.find(x=>x.key===active)?.name || wp.name)),tabs,list.length?tiles:note(empty),upload),
+      !isBorealis() && sidebarWallpaperControl(),
+      wp.enabled ? note(text('当前壁纸 · ','Current wallpaper · ')+(items.find(x=>x.key===active)?.name || wp.name)) :
+        !isBorealis() && config.immersiveSidebar && note(text('选用壁纸后，左侧会话列表会显示同一张背景。','Choose a wallpaper to extend it behind the conversation list.')),
+      tabs,list.length?tiles:note(empty),upload),
     card(line(text('背景光影','Background motion'),toggle(text('背景光影','Background motion'),config.classicFlow,
       value=>patchConfig({classicFlow:value}),text('让主题极光叠加在壁纸上。','Animate the theme aurora over the wallpaper.'))),
       config.classicFlow && (!config.ambientGlow || !config.intensity || !moving() || lightweight() || config.reduceCodexMotion) &&
@@ -342,6 +354,15 @@ function wallpaperView(ui) {
       config.blurSaver && !wp.pauseOnBlur && note(text('若想切换窗口后继续播放，还需关闭「动效」里的「切换窗口时暂停动效」。','To keep playing, also turn off Pause effects on blur in Motion.'))),
   ];
 }
+// Typing snow · modified 2027-01-02 · GPL-3.0-only
+function typingSnowControl() {
+  const title=text('打字落雪','Typing snow');
+  const hint=typingSnowAllowed() ?
+    text('输入文字时，雪花会飘落在输入框上沿。无需开启桌宠或冬装。','Snow falls along the composer edge as you type. No pets or winter outfits required.') :
+    text('落雪暂停中。请选择顺滑或灵动，并检查能效、轻量模式和减少动态效果。','Snow paused. Choose Smooth or Ultra and check power saving, lightweight and reduced motion settings.');
+  const row=line(title,toggle(title,config.mascot.snow,v=>patchConfig({mascot:{snow:v}}),hint));
+  return el('div','',row,config.mascot.snow && note(hint));
+}
 function motionView(ui) {
   function option(key,label,hint) {
     const control=toggle(label,config[key],v=>patchConfig({[key]:v}),hint);
@@ -349,7 +370,7 @@ function motionView(ui) {
     return el('div','cp-motion-option',el('div','',el('strong','',label),note(hint)),control);
   }
   const previews=el('div','tricks task-previews');
-  for(const [kind,name] of [['editing',text('写代码','Coding')],['testing',text('测试','Tests')],['approval',text('待确认','Approval')]]) {
+  for(const [kind,name] of [['editing',text('写代码','Coding')],['running',text('运行命令','Command')],['testing',text('测试','Tests')],['approval',text('待确认','Approval')]]) {
     const b=button('chip',name,()=>{
       if(!effects.preview(kind))ui.toast(text('打开对话后即可预览','Open a conversation to preview'));
     },icon('play',12),name);
@@ -381,16 +402,18 @@ function motionView(ui) {
       note(text('顺滑和灵动可显示推理滑块星光与上下文试管气泡。省电或减少动态效果时保持静态。','Smooth and Ultra add slider stars and context bubbles. Power saving and reduced motion keep them still.')),
       line(caretTitle,toggle(caretTitle,config.smoothCaret,v=>patchConfig({smoothCaret:v}),
         text('打字时光标会平滑移动。需要选择顺滑或灵动。','Animate the caret as you type. Requires Smooth or Ultra.'))),
-      !moving() && note(text('轻微、关闭或系统减少动态效果时，使用原生光标。','Minimal, Off and reduced motion use the native caret.'))),
+      !moving() && note(text('轻微、关闭或系统减少动态效果时，使用原生光标。','Minimal, Off and reduced motion use the native caret.')),
+      typingSnowControl()),
     card(heading(text('任务反馈','Task feedback'),icon('motion',16)),
       option('taskFlow',text('任务流光','Task glow'),
         text('任务开始或完成时，输入框边缘会闪过一道光。','A light runs around the input box when a task starts or finishes.')),
       option('taskIsland',text('顶部任务进度','Task progress at the top'),
-        text('在窗口顶部显示当前步骤、耗时和已报告的文件数与测试结果。','Show the current step, elapsed time and any reported file counts or test results.')),
+        text('当前会话开始工作时显示步骤和计时，结束后自动收起。','Show the step and timer while this chat is working. Hide them after it finishes.')),
       !isBorealis() && option('petWorkbench',text('桌宠工作台','Pet workbench'),
         text('写代码、测试或等待确认时，桌宠会换上对应的道具。','Pets use different props for coding, testing and approval requests.')),
       !isBorealis() && !config.mascot.enabled && note(text('在「伙伴」中打开桌宠即可看到工作台。','Enable a companion in Pets to see its desk.')),
-      previews,note(text('只在本机预览，不会执行命令或发送消息。','Local previews never run commands or send messages.'))),
+      config.taskIsland && note(text('只收到运行信号时显示「处理中」。客户端报告编辑、测试或审批时，顶部会跟着变化。','Working appears until the client reports a step such as editing, testing or approval.')),
+      previews,note(text('点上方按钮预览，不执行命令或发送消息。','Preview a step above. No commands or messages are sent.'))),
     card(heading(text('渲染性能','Rendering'),icon('system',16)),
       option('adaptiveFps',text('自适应帧率','Adaptive frame rate'),
         text('卡顿时降低光效帧率。滚动或快速划过左栏时，桌宠会短暂停住。','Slow down lighting effects under load. Pets briefly hold still during scrolls and fast sidebar sweeps.')),
@@ -455,7 +478,6 @@ function mascotView(ui) {
   const members=petLineup(pet), all=Object.keys(names);
   const custom=text('自由编队','Custom team');
   const winter=text('全员冬装','Winter wardrobe');
-  const snow=text('打字落雪','Typing snow');
   const roster=el('div','roster pet-gallery');
   const outfitRow=el('div','outfit-picks');
   const pick=(kind)=>{
@@ -536,8 +558,7 @@ function mascotView(ui) {
     line(winter,toggle(winter,pet.winter,v=>update({winter:v,winterPets:pet.winterPets.length?pet.winterPets:all}),
       text('为选中的桌宠穿上冬装。打字落雪可单独开启。','Dress selected pets for winter. Typing snow is independent.'))),
     pet.winter && outfitRow,
-    line(snow,toggle(snow,pet.snow,v=>update({snow:v}),
-      text('打字时在桌宠附近飘雪，无需开启冬装。','Let snow fall near the pets as you type, with or without winter outfits.'))));
+    typingSnowControl());
   wardrobe.classList.toggle('winter-wardrobe',pet.winter);
   const taskLabel=text('任务联动','Task reactions');
   const taskButtons=el('div','tricks task-previews');
@@ -821,12 +842,12 @@ function systemView(ui) {
       line(lang,segments(lang,[['auto',text('自动','Auto')],['zh-CN','中文'],['en','EN']],config.language,v=>patchConfig({language:v}))),
       line(text('面板宽度','Dock width'),button('chip',config.dockWidth+' px',()=>patchConfig({dockWidth:424}),config.dockWidth+' px',icon('reload',13)))),
     compatibilityCard(),
-    card(heading(text('Studio 整包升级','Studio upgrades'),'726'),
+    card(heading(text('Studio 整包升级','Studio upgrades'),'731'),
       note(text('下载新版管理器，保存工作并按 ⌘Q 退出客户端，再安装并从 Prism 启动。设置和壁纸会保留。','Download the new manager, save your work and quit with ⌘Q. Install and reopen Prism. Settings and wallpapers are preserved.')),
       Object.assign(el('a','source',text('Studio 发布页','Studio releases')),{href:'https://github.com/Tamiflu233/codex-prism-macos/releases/latest',target:'_blank',rel:'noopener noreferrer'}),
       note(text('下方仅检查原 Mac 项目，无法升级 Studio 或修复启动器。','The upstream check below cannot upgrade Studio or replace the launcher.'))),
     updateCard(ui),
-    card(heading('Prism · macOS', 'Studio 726 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
+    card(heading('Prism · macOS', 'Studio 731 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
     supportCard(ui),
     card(heading(text('显示页签','Visible tabs')),...tabInfo().slice(0,-1).map(([id,label])=>line(label,toggle(label,!config.hiddenTabs.includes(id),v=>ui.hide(id,!v),text('在面板右侧显示这个页签。隐藏后可在这里恢复。','Show this tab on the right. You can restore hidden tabs here.')))),
       note(text('右键点击右侧页签也可以隐藏。','Right-click a tab to hide it.'))),
@@ -839,7 +860,7 @@ function systemView(ui) {
       note(text('非官方移植，原作来自 RMvdesi / Obsidian Prism。','Unofficial port of Obsidian Prism by RMvdesi.')),
       Object.assign(el('a','source','github.com/RMvdesi/obsidian-prism'),{href:'https://github.com/RMvdesi/obsidian-prism',target:'_blank',rel:'noopener noreferrer'}),
       Object.assign(el('a','source','Borealis · TsunamiFisher / Codex Borealis'),{href:'https://github.com/TsunamiFisher/codex-borealis',target:'_blank',rel:'noopener noreferrer'}),
-      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 726 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 726 is an independent local build.')),
+      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 731 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 731 is an independent local build.')),
       note('0DNANCY · AG Pulse · LLYSH-HANNARI · yiheng8023 · chimney'),
       el('code','source',VERSION)),
     button('upload',text('重置界面设置','Reset appearance'),()=>ui.ask(text('恢复初始设置？保留壁纸图库、收藏和搭配。','Restore defaults and keep the gallery and saved looks?'),text('重置','Reset'),preferences.reset)),

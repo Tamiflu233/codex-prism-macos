@@ -1,3 +1,5 @@
+/* Studio 729 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 727 · modified 2027-01-02 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only
  * One passive view of the current turn. No click handlers on the app's
@@ -22,17 +24,15 @@ function mountTaskFeedback() {
   function sweep(end=false){
     stopFlow();
     if(!config.taskFlow || !moving() || !box?.isConnected || doc.hidden)return;
-    const w=box.offsetWidth,h=box.offsetHeight;
-    if(w<40 || h<16)return;
+    if(box.offsetWidth<40 || box.offsetHeight<16)return;
     const ns='http://www.w3.org/2000/svg';
     beam=doc.createElementNS(ns,'svg');
     beam.classList.add('cp-task-flow');
     beam.setAttribute('aria-hidden','true');
     const radius=parseFloat(getComputedStyle(box).borderTopLeftRadius)||18;
     const path=doc.createElementNS(ns,'rect');
-    for(const [k,v] of Object.entries({x:1,y:1,width:w-2,height:h-2,rx:radius-1,pathLength:1000})) path.setAttribute(k,v);
-    beam.setAttribute('viewBox','0 0 '+w+' '+h);
-    beam.setAttribute('preserveAspectRatio','none');
+    // Without a viewBox one SVG unit stays one CSS pixel as the draft resizes.
+    for(const [k,v] of Object.entries({x:1,y:1,rx:Math.max(0,radius-1),pathLength:1000})) path.setAttribute(k,v);
     beam.dataset.finish=String(end);
     beam.append(path.cloneNode(),path.cloneNode(),path.cloneNode(),path);
     box.append(beam);
@@ -46,15 +46,37 @@ function mountTaskFeedback() {
     const animation=flowAnim;
     animation.onfinish=()=>{if(animation===flowAnim)stopFlow();};
   }
+  // A cached conversation can keep a visible-size header in the DOM. Match
+  // the active pane first, then the separate top row of this window.
+  const header='[data-app-shell-titlebar]:not([data-app-shell-titlebar="false"]),[data-window-titlebar],[class~="group/content-titlebar"]';
+  const occupied='button,a,input,h1,strong,[role="button"],[role="heading"],[data-app-shell-header-slot]';
+  const changed=new MutationObserver(watchHeader);
+  function watchHeader(){
+    if(!chip || !pane?.isConnected)return;
+    const scope=pane.closest('[data-app-shell-frame]') || pane;
+    const visible=n=>!inactiveSurface(n) && !n.closest('[role="dialog"],[data-sidebar-navigation-root]') &&
+      n.offsetWidth && n.checkVisibility({visibilityProperty:true,opacityProperty:true});
+    bar=[...pane.querySelectorAll(header)].find(visible) ||
+      [...scope.querySelectorAll(header+',[data-app-shell-titlebar-strip]')].find(visible);
+    size.disconnect();
+    size.observe(pane);
+    changed.disconnect();
+    if(bar){
+      size.observe(bar);
+      for(const n of bar.querySelectorAll(occupied))size.observe(n);
+      changed.observe(bar,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','aria-hidden']});
+      if(bar.parentElement)changed.observe(bar.parentElement,{childList:true});
+    }
+    position();
+  }
   function position(){
     if(!chip || !pane?.isConnected)return;
     const r=pane.getBoundingClientRect();
     const top=bar?.getBoundingClientRect();
-    let x=r.left+r.width/2, y=r.top+22, space=r.width-26;
-    if(top?.width && top.height>=31){
-      // Keep a clear gap on either side of the header's live controls.
+    let x=r.left+r.width/2,y=Math.max(r.top+22,22),space=r.width-26;
+    if(top?.width && top.height>=30 && top.bottom>0 && top.top<innerHeight){
       let left=Math.max(top.left,r.left)+10,right=Math.min(top.right,r.right)-10;
-      for(const node of bar.querySelectorAll('button,a,input,h1,[role="button"]')){
+      for(const node of bar.querySelectorAll(occupied)){
         const rect=node.getBoundingClientRect();
         if(!rect.width||rect.bottom<=top.top||rect.top>=top.bottom)continue;
         if(rect.left+rect.width/2<x)left=Math.max(left,rect.right+8);
@@ -68,14 +90,14 @@ function mountTaskFeedback() {
       }else y=top.bottom+20;
     }
     chip.style.left=Math.round(x)+'px';
-    chip.style.top=Math.round(y)+'px';
+    chip.style.top=Math.max(18,Math.round(y))+'px';
     chip.style.maxWidth=Math.max(60,Math.min(372,space))+'px';
-    setAttr(chip,'data-compact',space<288?'':null);
+    setAttr(chip,'data-compact',space<320?'':null);
   }
   function dropIsland(){
     clearInterval(clockTimer);clockTimer=0;
     clearTimeout(expiry);expiry=0;
-    enter?.cancel();enter=null;size.disconnect();
+    enter?.cancel();enter=null;size.disconnect();changed.disconnect();
     chip?.remove();chip=bar=meta=glyph=label=clock=null;
     stamp='';placed=false;
   }
@@ -107,10 +129,8 @@ function mountTaskFeedback() {
       chip.setAttribute('role','status');
       chip.id='codex-prism-task-island';
       doc.body.append(chip);
-      bar=[...doc.querySelectorAll('[data-app-shell-titlebar]')].find(n=>n.offsetWidth);
-      size.observe(pane);if(bar)size.observe(bar);
-      position();
-    }
+      watchHeader();
+    }else if(bar && (!bar.isConnected || inactiveSurface(bar)))watchHeader();
     if(!running||doc.hidden){clearInterval(clockTimer);clockTimer=0;}
     else if(!clockTimer){tick();clockTimer=setInterval(tick,1000);}
     const key=[kind,files,test,!!demo,config.language,de.lang,moving()].join(':');
@@ -130,8 +150,8 @@ function mountTaskFeedback() {
       meta.append(el('span',ok?'cp-pass':'cp-fail',ok?text('测试通过','Tests passed'):text('测试失败','Tests failed')));
     }
     if(!running) tick();
+    enter?.cancel();enter=null;
     if(moving() && prior!==kind) {
-      enter?.cancel();
       enter=chip.animate(placed?[{transform:'scale(.975)'},{transform:'scale(1)'}]:
         [{transform:'translateY(-6px) scale(.86)',opacity:0},{transform:'scale(1)',opacity:1}],
         {duration:placed?180:330,easing:'cubic-bezier(.2,.85,.23,1.1)'});
@@ -169,11 +189,21 @@ function mountTaskFeedback() {
   }
   function apply(target,main,state) {
     const same=box===target && pane===main;
-    if(!same){clear();box=target;pane=main;}
+    const continued=main===pane && state.run && state.run===live.run;
+    if(!same){
+      // The same active turn may acquire a fresh editor when attachments
+      // change. Keep the timer and island, but never reuse a detached beam.
+      if(continued)stopFlow();else clear();
+      box=target;pane=main;
+      // Some page handoffs clone the markup but not the animation object.
+      box?.querySelector(':scope > svg.cp-task-flow')?.remove();
+    }
     if(!box||!main){mascot.apply(null,'idle');return;}
     if(state.phase!==live.phase || !config.enabled)endDemo();
-    const began=live.phase!=='working' && state.phase==='working';
-    const start=began && (same || performance.now()-intent<2800);
+    const switched=live.phase==='working' && state.phase==='working' && state.run!==live.run;
+    if(switched){endDemo();stopFlow();lastPhase='idle';}
+    const began=(switched || live.phase!=='working') && state.phase==='working';
+    const start=began && ((!switched && same) || performance.now()-intent<2800);
     if(began){
       intent=-Infinity;
       liveStarted=parked?.owner.deref()===target && parked.turn?.deref()===state.turn ? parked.time : performance.now();

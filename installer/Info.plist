@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Mac Studio 726 · GPL-3.0-only · 2027-01-02 -->
+<!-- Mac Studio 731 · GPL-3.0-only · 2027-01-02 -->
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Codex Prism Manager</string>
 <key>CFBundleDisplayName</key><string>Codex Prism 安装管理器</string>
@@ -8,8 +8,8 @@
 <key>CFBundleIconFile</key><string>Prism.icns</string>
 <key>CFBundleIdentifier</key><string>local.codexprism.mac.manager</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.7.26</string>
-<key>CFBundleVersion</key><string>726</string>
+<key>CFBundleShortVersionString</key><string>0.7.31</string>
+<key>CFBundleVersion</key><string>731</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 </dict></plist>

@@ -1,3 +1,4 @@
+/* Studio 728 · modified 2027-01-02 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -268,6 +269,25 @@ test('display pacing tracks high refresh signals, sheds work under load and reco
   config.highRefresh=false;
   assert.ok(pace.gap(now)>16);
   config.adaptiveFps=false;assert.equal(pace.gap(now),16);
+});
+
+test('Wallpaper in the sidebar is opt-in and independent of the title bar, wallpaper and theme switches',t=>{
+  const home=fs.mkdtempSync(path.join(os.tmpdir(),'prism-sidebar-'));
+  t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
+  assert.equal(createDefaultConfig().immersiveSidebar,false);
+  for(const value of [undefined,null,0,1,'true',{}]){
+    assert.equal(normalizeConfig({immersiveTitle:true,immersiveSidebar:value}).immersiveSidebar,false);
+  }
+  updateConfigPatch({immersiveTitle:false,titleStyle:'mist',wallpaper:{enabled:true,scene:'moon'}},home);
+  const before=readConfig(home);
+  updateConfigPatch({immersiveSidebar:true},home);
+  assert.deepEqual(readConfig(home),{...before,immersiveSidebar:true});
+  updateConfigPatch({immersiveTitle:true,themeFamily:'borealis',wallpaper:{enabled:false}},home);
+  assert.equal(readConfig(home).immersiveSidebar,true);
+  updateConfigPatch({themeFamily:'prism',wallpaper:{enabled:true}},home);
+  assert.deepEqual(readConfig(home),{...before,immersiveSidebar:true,immersiveTitle:true});
+  updateConfigPatch({immersiveSidebar:false},home);
+  assert.deepEqual(readConfig(home),{...before,immersiveTitle:true});
 });
 
 test('Dot and titlebar preferences, custom team and winter selections survive independent switches',t=>{

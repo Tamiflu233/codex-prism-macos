@@ -10,8 +10,94 @@ function petLineup(pet) {
   if (pet.group==='pair') return [pet.species,pet.species==='clawd'?'cat':'clawd'];
   return [pet.species,...petKinds.filter(k=>k!==pet.species)];
 }
+/* Modified 2027-01-02 · GPL-3.0-only
+ * The setting predates the Motion panel. Keep the same saved preference,
+ * but anchor the flakes to the active composer, independent of the pet rig. */
+function typingSnowAllowed() {
+  return moving() && !lightweight() && !config.reduceCodexMotion;
+}
+function mountTypingSnow() {
+  let box, layer, frame=0, last=-Infinity;
+  function stop() {
+    if (frame) cancelAnimationFrame(frame);
+    frame=0; last=-Infinity;
+    if (!layer) return;
+    for (const anim of layer.getAnimations({subtree:true})) anim.cancel();
+    layer.remove();
+    layer=null;
+  }
+  function sync(composer) {
+    const next=config.mascot.snow && typingSnowAllowed() ? composer : null;
+    if (box!==next) stop();
+    box=next;
+  }
+  function burst(editor) {
+    frame=0;
+    if (!box?.isConnected || !box.contains(editor) || doc.hidden || inactiveSurface(box)) return;
+    // Read geometry after the edit, without touching the text, range or IME.
+    // The layer sits outside React's tree, including clipped single-line fields.
+    const bounds=box.getBoundingClientRect();
+    if (bounds.width<90 || bounds.height<10 || bounds.top<=0 || bounds.top>innerHeight) return;
+    const selection=doc.getSelection();
+    const caret=editor.isContentEditable && selection?.isCollapsed && editor.contains(selection.anchorNode) &&
+      selection.rangeCount && selection.getRangeAt(0).getBoundingClientRect();
+    const center=caret?.height ? caret.left-bounds.left : bounds.width*(.2+.6*Math.random());
+    let x=Math.min(bounds.width-40,Math.max(40,center)), compact=false;
+    // Home controls can be flush left or centered. If both sides are
+    // occupied on a narrow window, let snow settle in the gap below them.
+    const rail=box.closest('[data-cp-home-placement]')?.querySelector('[data-composer-utility-bar-scroll-area]')?.getBoundingClientRect();
+    if (rail?.width && rail.bottom>bounds.top-56 && rail.top<bounds.top) {
+      const left=rail.left-bounds.left-40, right=rail.right-bounds.left+40;
+      if (x>left && x<right) {
+        if (left>=40 && (right>bounds.width-40 || x-left<right-x)) x=left;
+        else if (right<=bounds.width-40) x=right;
+        else compact=true;
+      }
+    }
+    if (!layer) {
+      layer=doc.createElement('div');
+      layer.className='cp-typing-snow';
+      layer.setAttribute('aria-hidden','true');
+      doc.body.append(layer);
+    }
+    layer.style.cssText='left:'+bounds.left+'px;top:'+(bounds.top-56)+'px;width:'+bounds.width+'px';
+    const host=layer;
+    for (let i=-1;i<=1;i++) {
+      const dot=doc.createElement('i');
+      dot.className=i ? 'cp-flake' : 'cp-flake crystal';
+      dot.style.left=(x+i*19+Math.random()*12-6)+'px';
+      host.append(dot);
+      const drift=Math.round(Math.random()*22-11);
+      const anim=dot.animate([
+        {transform:'translate(0,'+(compact?42:Math.round(Math.random()*12))+'px) rotate(-25deg)',opacity:0},
+        {opacity:1,offset:.23},
+        {transform:'translate('+drift+'px,49px) rotate(65deg)',opacity:0}
+      ],{duration:compact?440:650+Math.random()*300,easing:'ease-in'});
+      anim.onfinish=anim.oncancel=()=>{
+        dot.remove();
+        if (host===layer && !host.childElementCount) { host.remove(); layer=null; }
+      };
+    }
+  }
+  function type(ev) {
+    if (!box?.contains(ev.target) || frame || doc.hidden || layer?.childElementCount>=18) return;
+    // Emit once per committed IME edit. Ignore cancelled composition,
+    // deletion, paste, undo and synthetic empty input notifications.
+    if (!ev.data || ev.inputType && !['insertText','insertFromComposition','insertCompositionText'].includes(ev.inputType)) return;
+    const now=performance.now();
+    if (now-last < (config.inputPriority ? 108 : 76)) return;
+    last=now;
+    const editor=ev.target;
+    frame=requestAnimationFrame(()=>burst(editor));
+  }
+  listen(win,'blur',stop);
+  listen(win,'resize',stop);
+  listen(doc,'visibilitychange',stop);
+  return {sync,type};
+}
 /* Mac Studio 705 · 2026-12-22 · GPL-3.0-only */
 function mountMascotCompanion() {
+  const snow=mountTypingSnow();
   // In Dot the host can add a tray or padding before the composer. Follow
   // the box's actual offset in the same containing block, not the tray.
   let dotBox;
@@ -214,6 +300,7 @@ function mountMascotCompanion() {
     rig.rest(hold);
   }
   function apply(composer, task, activity, demo=false, last=null) {
+    snow.sync(composer);
     const pet = config.mascot;
     const target = composer?.parentElement;
     if (!config.enabled || isBorealis() || !pet.enabled || !target) return release();
@@ -262,9 +349,6 @@ function mountMascotCompanion() {
     const lineup=petLineup(pet);
     const roster = { minis:pet.minis };
     for(const kind of lineup)roster[species[kind]]=1;
-    const snow=pet.snow && moving();
-    if(!snow && stage.hasAttribute('data-snow'))stage.querySelectorAll('.cp-flake').forEach(dot=>dot.remove());
-    setAttr(stage,'data-snow',snow?'1':null);
     const state = {
       mascot: mascotRig.encodeMascotSpec(roster), camp: camps[lineup[0]],
       lineup:pet.customTeam ? lineup : [],
@@ -289,31 +373,15 @@ function mountMascotCompanion() {
     if (moving()) rig?.notify(event, data);
   }
   function type(ev) {
-    if (!rig || !moving() || ev.isComposing || !ev.target.matches?.(editorSel) || ev.target.parentElement?.closest(composerSel)?.parentElement !== anchor) return;
+    if (ev.isComposing || !moving() || !ev.target.matches?.(editorSel)) return;
+    snow.type(ev);
+    if (!rig || ev.target.parentElement?.closest(composerSel)?.parentElement !== anchor) return;
     const now = performance.now();
     const mark = ev.data?.slice(-1);
     const punctuation = /^[?？!！]$/.test(mark || '');
     if (now - lastType < (config.inputPriority ? 108 : 54) && !punctuation) return;
     lastType = now;
     rig.onUserType(punctuation ? mark : '');
-    if (stage.hasAttribute('data-snow') && stage.childElementCount < 26) {
-      const rect = doc.getSelection()?.rangeCount && doc.getSelection().getRangeAt(0).getBoundingClientRect();
-      const x = rect?.left ? rect.left - anchor.getBoundingClientRect().left : 30;
-      const right=stage.clientWidth-10;
-      for (let i = 0; i < 3; i++) {
-        const dot = doc.createElement('i');
-        dot.className = 'cp-flake';
-        dot.style.left = Math.max(10, Math.min(right, x + Math.random()*34-17)) + 'px';
-        dot.style.setProperty('--drift', Math.round(Math.random()*32-16) + 'px');
-        dot.setAttribute('aria-hidden','true');
-        stage.append(dot);
-        const anim = dot.animate([
-          { translate: '0 -42px', opacity: 0 }, { opacity: 1, offset: .3 },
-          { translate: dot.style.getPropertyValue('--drift') + ' 2px', opacity: 0 }
-        ], { duration: 460 + Math.random()*450, easing: 'ease-in' });
-        anim.oncancel = anim.onfinish = () => dot.remove();
-      }
-    }
   }
   listen(doc, 'input', type, { capture:true });
   listen(doc, 'compositionend', type, { capture:true });
@@ -322,7 +390,8 @@ function mountMascotCompanion() {
     if (ev.target.closest?.('[data-model-picker-list] [role="menuitemradio"]:not([aria-checked="true"])')) notify('model-shift');
   }, { capture:true });
   return {
-    apply, rest, scrollHold, notify, avoidDock, previewTask, destroy: release,
+    apply, rest, scrollHold, notify, avoidDock, previewTask,
+    destroy() { snow.sync(null); release(); },
     light: rim => rig?.setRimLight(rim),
     play(kind) {
       if (!rig) return false;

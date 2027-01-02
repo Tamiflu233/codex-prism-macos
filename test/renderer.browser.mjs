@@ -3166,21 +3166,106 @@ test('Free team supports 1–4 members, keyboard and drag reorder, per-pet outfi
   assert.equal(await pose('dragon'),plain[3]);
 });
 
+// Typing snow · modified 2027-01-02 · GPL-3.0-only
 test('Typing snow can run without costumes, stops on disable and respects reduced motion',async t=>{
-  const cfg={motionLevel:'smooth',mascot:{enabled:true,group:'solo',species:'dragon',snow:true,winter:false}};
+  const cfg={motionLevel:'smooth',reduceCodexMotion:false,mascot:{enabled:true,group:'solo',species:'dragon',snow:true,winter:false}};
   const page=await fixture(t,cfg);
   page.setDefaultTimeout(4000);
   const stage=page.locator('#codex-prism-mascot-host');
   await stage.waitFor({state:'attached'});
-  const type=()=>page.locator('.ProseMirror').evaluate(editor=>{
+  const type=()=>page.locator('.ProseMirror').evaluate(async editor=>{
     editor.dispatchEvent(new InputEvent('input',{bubbles:true,data:'!'}));
+    await new Promise(requestAnimationFrame);
     return document.querySelectorAll('.cp-flake').length;
   });
   assert.equal(await type(),3);
   await hostPatch(page,{...cfg,mascot:{...cfg.mascot,winter:true,snow:false}});
+  assert.equal(await page.locator('.cp-typing-snow').count(),0);
   assert.equal(await type(),0);
-  await hostPatch(page,{...cfg,motionLevel:'off'});
+  for (const option of [{motionLevel:'off'},{motionLevel:'reduced'},{performanceMode:true},{reduceCodexMotion:true},{energySaver:true}]) {
+    await hostPatch(page,{...cfg,...option});
+    assert.equal(await type(),0,JSON.stringify(option));
+  }
+  await hostPatch(page,cfg);
+  assert.equal(await type(),3);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('.cp-typing-snow').waitFor({state:'detached'});
   assert.equal(await type(),0);
+});
+
+test('Typing snow shares the Motion and Pets preference without enabling companions',async t=>{
+  const page=await fixture(t,{language:'zh-CN',mascot:{enabled:false}});
+  page.setDefaultTimeout(4000);
+  const toggle=page.getByRole('switch',{name:'打字落雪',exact:true});
+  await page.keyboard.press('Alt+Shift+p');
+  await page.locator('[data-tab=motion]').click();
+  assert.equal(await toggle.getAttribute('aria-checked'),'false');
+  await toggle.click();
+  await page.locator('[data-tab=mascot]').click();
+  assert.equal(await toggle.getAttribute('aria-checked'),'true');
+  await page.keyboard.press('Alt+Shift+p');
+  const editor=page.locator('.ProseMirror');
+  await editor.focus();
+  const before=await editor.boundingBox();
+  await page.keyboard.insertText('落雪');
+  const crystal=page.locator('.cp-typing-snow .crystal');
+  await crystal.first().waitFor();
+  assert.equal(await page.locator('#codex-prism-mascot-host').count(),0);
+  assert.equal(await editor.textContent(),'落雪');
+  assert.deepEqual(await editor.boundingBox(),before);
+  assert.equal(await crystal.first().evaluate(el=>{
+    const box=document.querySelector('[data-composer-surface-variant]');
+    const r=box.getBoundingClientRect(), f=el.parentElement.getBoundingClientRect();
+    return el.parentElement.getAttribute('aria-hidden')==='true' && !box.contains(el)
+      && getComputedStyle(el).pointerEvents==='none' && f.top<r.top && f.bottom<=r.top+7
+      && f.left>=r.left-1 && f.right<=r.right+1 && getSelection().anchorOffset===2;
+  }),true);
+  await page.locator('.cp-typing-snow').waitFor({state:'detached'});
+  await page.keyboard.press('Alt+Shift+p');
+  await page.locator('[data-tab=mascot]').click();
+  await toggle.click();
+  await page.locator('[data-tab=motion]').click();
+  assert.equal(await toggle.getAttribute('aria-checked'),'false');
+});
+
+test('Typing snow leaves room for the new chat device and project selectors',async t=>{
+  const page=await homeAndDot(t);
+  page.setDefaultTimeout(3500);
+  await hostPatch(page,{reduceCodexMotion:false,homeActivity:false,mascot:{enabled:false,snow:true}});
+  await page.locator('[data-cp-home-placement]').waitFor();
+  await page.locator('.ProseMirror').focus();
+  await page.keyboard.insertText('冰');
+  await page.locator('.cp-typing-snow').waitFor();
+  assert.equal(await page.evaluate(()=>{
+    const rail=document.querySelector('[data-composer-utility-bar-scroll-area]').getBoundingClientRect();
+    const flakes=document.querySelectorAll('.cp-flake');
+    return flakes.length===3 && [...flakes].every(dot=>dot.getBoundingClientRect().left>rail.right);
+  }),true);
+});
+
+test('Typing snow in Borealis single-line fields uses committed edits and releases its layer',async t=>{
+  const page=await fixture(t,{themeFamily:'borealis',borealisLive:false,mascot:{enabled:false,snow:true}},
+    html.replace('data-composer-surface-variant="default"','data-composer-surface-variant="default" data-composer-layout="singleline"')
+      .replace('<div class="ProseMirror" contenteditable="true"><p><br></p></div>','<textarea rows="1"></textarea>'));
+  page.setDefaultTimeout(4000);
+  const editor=page.locator('textarea');
+  await editor.focus();
+  const counts=await editor.evaluate(async ed=>{
+    const input=(inputType,data,isComposing=false)=>ed.dispatchEvent(new InputEvent('input',{bubbles:true,data,inputType,isComposing}));
+    const count=async()=>{await new Promise(requestAnimationFrame);return document.querySelectorAll('.cp-flake').length;};
+    input('deleteContentBackward',null);
+    input('insertFromPaste','复制');
+    input('insertCompositionText','xue',true);
+    ed.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:''}));
+    const ignored=await count();
+    ed.dispatchEvent(new CompositionEvent('compositionend',{bubbles:true,data:'雪'}));
+    input('insertText','雪');
+    for(let i=0;i<80;i++)input('insertText','!');
+    return [ignored,await count()];
+  });
+  assert.deepEqual(counts,[0,3]);
+  await page.evaluate(()=>window.__codexPrismDispose());
+  assert.equal(await page.locator('.cp-typing-snow').count(),0);
 });
 
 test('Dot wallpaper reaches the anchored header and the 16px space under the editor',async t=>{
@@ -3852,4 +3937,209 @@ test('723 Borealis water masks scrolled transcript pixels but leaves the native 
   await page.emulateMedia({reducedMotion:'reduce'});
   await stage.waitFor({state:'detached'});
   assert.equal(await footer.evaluate(n=>getComputedStyle(n).isolation),'auto');
+});
+
+// Studio 728 · 2027-01-02 · GPL-3.0-only
+test('728 sidebar and composer handoff share one uninterrupted video with the main view',async t=>{
+  const cfg=normalizeConfig({language:'zh-CN',mascot:{enabled:false},wallpaper:{...SPECTRUM,enabled:true}});
+  const page=await fixture(t,cfg,html.replace('<html ','<html data-codex-window-type="electron" '));
+  page.setDefaultTimeout(8000);
+  await transferWallpaper({evaluate:expression=>page.evaluate(expression)},cfg);
+  await page.evaluate(settings=>window.__codexPrismApplyHostState(settings,true),cfg);
+  await page.waitForFunction(()=>document.querySelector('video.cp-wp-media')?.currentTime>.18);
+  const video=page.locator('video.cp-wp-media');
+  const start=await video.evaluate(v=>{
+    window.firstVideo=v;
+    window.videoRestarts=0;
+    v.addEventListener('loadstart',()=>window.videoRestarts++);
+    return v.currentTime;
+  });
+  const share=async on=>{
+    await page.evaluate(s=>window.__codexPrismApplyHostState(s,false),{...cfg,immersiveSidebar:on});
+    await page.waitForFunction(value=>{
+      const w=document.querySelector('.cp-wp-media')?.parentElement;
+      return w && (w.getBoundingClientRect().left===0)===value;
+    },on);
+    assert.equal(await page.locator('.cp-wp-media').count(),1);
+    assert.equal(await video.evaluate(v=>v===firstVideo && !v.paused),true);
+  };
+  await share(true);
+  await page.evaluate(()=>{
+    window.oldMain=document.querySelector('main');
+    oldMain.remove();
+  });
+  await page.waitForFunction(t=>firstVideo.currentTime>t+.2,start);
+  assert.equal(await video.evaluate(v=>v===firstVideo),true);
+  await page.evaluate(()=>document.querySelector('[data-app-shell-frame]').append(oldMain.cloneNode(true)));
+  await share(false);
+  assert.equal(await page.evaluate(()=>window.videoRestarts),0);
+});
+
+// Studio 729 · 2027-01-02 · GPL-3.0-only
+test('729 changing corners keeps the lens and an uncached resize waits for composition to finish',async t=>{
+  const options={intensity:0,mascot:{enabled:false},liquidGlass:true,inputPriority:true};
+  const page=await fixture(t,options);
+  page.setDefaultTimeout(3500);
+  const box=page.locator('[data-composer-surface-variant]'), editor=page.locator('.ProseMirror');
+  const map=()=>page.locator('#codex-prism-lens feImage').getAttribute('href');
+  const initial=await map();
+  await box.evaluate(el=>el.style.transition='border-radius 5s linear');
+  await page.evaluate(cfg=>window.__codexPrismApplyHostState(cfg,false),normalizeConfig({...options,cornerStyle:'sharp'}));
+  assert.equal(await box.getAttribute('data-cp-glass'),'lens','A changing radius alone should not switch materials');
+  await page.waitForFunction(src=>document.querySelector('#codex-prism-lens feImage').getAttribute('href')!==src,initial);
+  const sharp=await map();
+  await editor.focus();
+  await editor.dispatchEvent('compositionstart');
+  await box.evaluate(el=>el.style.minHeight='238px');
+  await page.waitForTimeout(260);
+  assert.equal(await box.getAttribute('data-cp-glass'),'frost');
+  assert.equal(await map(),sharp,'No new map is encoded while composing');
+  await editor.dispatchEvent('compositionend');
+  await page.waitForSelector('[data-cp-glass="lens"]');
+  assert.notEqual(await map(),sharp,'The new size receives its own lens');
+});
+
+// Inspect the first painted frame, including time spent in input priority.
+// Waiting until typing settles would hide a stretched, stale rim.
+for(const glass of [true,false])test('729 attachment resize keeps the lit rim at native aspect during IME, glass '+glass,async t=>{
+  const page=await fixture(t,{themeMode:'dark',darkPalette:'iris-dark',motionLevel:'smooth',liquidGlass:glass,
+    ambientGlow:false,wallpaper:{enabled:true,scene:'iris'},inputPriority:true,mascot:{enabled:false}},html,compileRuntimeBundle,2);
+  page.setDefaultTimeout(3500);
+  const editor=page.locator('.ProseMirror'), box=page.locator('[data-composer-surface-variant]');
+  await editor.focus();
+  const old=await box.boundingBox();
+  await page.mouse.move(old.x+72,old.y+12);
+  await box.locator('.cp-prism-rim-cv').waitFor({state:'visible'});
+  if(glass)await page.waitForFunction(()=>document.querySelector('.cp-glass-light')?.style.getPropertyValue('--cp-hot')==='1.00');
+  await editor.dispatchEvent('compositionstart');
+  const resize=(h,w)=>box.evaluate((el,[height,width])=>new Promise(resolve=>{
+    const ro=new ResizeObserver(()=>{
+      ro.disconnect();
+      const rim=el.querySelector('.cp-prism-rim-cv'), rect=el.getBoundingClientRect(),light=el.querySelector('.cp-glass-light');
+      const dpr=Math.min(devicePixelRatio,1.5);
+      resolve({size:[rim.width,rim.height],needed:[rect.width,rect.height].map(v=>Math.round((v+2)*dpr)),
+        x:rect.x,y:rect.y,shown:!!rim.offsetWidth,lens:getComputedStyle(el).backdropFilter.includes('codex-prism-lens'),
+        hotY:parseFloat(light?.style.getPropertyValue('--cp-y'))});
+    });
+    ro.observe(el);
+    el.style.minHeight=height+'px';el.style.maxWidth=width+'px';
+  }),[h,w]);
+  const open=await resize(345,old.width);
+  assert.deepEqual(open.size,open.needed,'The old rim must not be scaled to fill an attachment');
+  assert.equal(open.shown,true);
+  assert.equal(open.lens,false,'The small lens would be stretched vertically');
+  if(glass)assert.equal(open.hotY,old.y+12-open.y,'Highlight stays at the last screen position');
+  const wide=await resize(270,old.width+100);
+  assert.deepEqual(wide.size,wide.needed);
+  await page.waitForTimeout(260);
+  if(glass)assert.equal(await box.getAttribute('data-cp-glass'),'frost');
+  const closed=await resize(old.height,old.width);
+  assert.deepEqual(closed.size,closed.needed);
+  assert.equal(closed.lens,glass,'Reuse the cached lens immediately');
+  await editor.dispatchEvent('compositionend');
+  await page.waitForTimeout(360);
+  assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('ProseMirror')),true);
+  assert.equal(await box.locator('.cp-prism-rim-cv').count(),1);
+});
+
+// Studio 730 · 2027-01-02 · GPL-3.0-only
+// Sending can remove only the editor, the entire composer or even the main
+// surface before the incoming turn mounts. Inspect the gap, not just the end.
+for(const trigger of ['Enter','button'])test('730 send '+trigger+' keeps the lit pane and glass across the editor gap',async t=>{
+  const page=await fixture(t,{themeMode:'dark',darkPalette:'copper-dark',motionLevel:'smooth',
+    accent:'follow',ambientGlow:true,classicFlow:true,ambientAurora:true,liquidGlass:true,ripple:'off',
+    wallpaper:{enabled:trigger==='Enter',scene:'copper'},mascot:{enabled:false}},html.replace('<html ', '<html data-codex-window-type="electron" '));
+  page.setDefaultTimeout(3200);
+  await page.waitForSelector('[data-cp-glass="lens"]');
+  if(trigger==='Enter')await page.locator('.cp-wp-media').evaluate(img=>img.decode());
+  await page.evaluate(kind=>{
+    const box=document.querySelector('[data-composer-surface-variant]'), editor=box.querySelector('.ProseMirror');
+    const layer=document.querySelector('.cp-atmosphere');
+    const button=document.createElement('button');
+    button.type='submit';button.textContent='Send';
+    box.append(button);
+    const send=()=>{
+      window.sample={sky:layer.querySelector('.cp-horizon'),aurora:document.querySelector('.cp-studio-aurora'),
+        bg:getComputedStyle(box).background,media:document.querySelector('.cp-wp-media'),box,editor,parent:box.parentElement};
+      if(kind==='Enter')editor.remove();
+      else box.remove();
+    };
+    editor.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send();}};
+    button.onclick=send;
+  },trigger);
+  await page.locator('.ProseMirror').focus();
+  await page.keyboard.insertText('test');
+  if(trigger==='Enter')await page.keyboard.press('Enter');
+  else await page.getByRole('button',{name:'Send',exact:true}).click();
+  const read=()=>page.evaluate(async()=>{
+    const {sky,aurora,media}=window.sample;
+    for(let i=0;i<5;i++){
+      await new Promise(requestAnimationFrame);
+      if(!sky.isConnected || document.querySelector('.cp-horizon')!==sky)return 'horizon lost';
+      if(!aurora.isConnected || document.querySelector('.cp-studio-aurora')!==aurora)return 'ambient layer lost';
+      if(media && document.querySelector('.cp-wp-media')!==media)return 'wallpaper replaced';
+    }
+    return 'stable';
+  });
+  assert.equal(await read(),'stable');
+  const glass=await page.evaluate(kind=>{
+    const {box,editor,parent,bg}=window.sample;
+    if(kind==='Enter'){
+      const same=getComputedStyle(box).background===bg && !!box.dataset.cpGlass;
+      box.querySelector('[data-composer-input-layout]').append(editor);
+      return same;
+    }
+    const newBox=box.cloneNode(false);
+    newBox.removeAttribute('data-cp-glass');
+    newBox.removeAttribute('data-codex-prism-prism-box');
+    newBox.insertAdjacentHTML('afterbegin','<div data-composer-input-layout><div class="ProseMirror" contenteditable="true"></div></div>');
+    parent.append(newBox);
+    return getComputedStyle(newBox).background===bg;
+  },trigger);
+  assert.ok(glass,'No opaque fallback before the next scan');
+  await page.waitForSelector('[data-cp-glass="lens"]');
+  assert.equal(await read(),'stable');
+  assert.equal(await page.locator('.cp-horizon').count(),1);
+  assert.equal(await page.locator('.cp-glass-light').count(),1);
+  await page.evaluate(()=>{document.querySelector('main').replaceChildren();});
+  await page.waitForSelector('.cp-atmosphere,.cp-studio-aurora,#codex-prism-lens-defs',{state:'detached'});
+});
+
+test('730 a new shell without a draft can take over the existing glow on send',async t=>{
+  const page=await fixture(t,{ripple:'off',ambientGlow:true,ambientAurora:true,classicFlow:true,mascot:{enabled:false}});
+  await page.waitForSelector('.cp-horizon');
+  await page.locator('.ProseMirror').focus();
+  await page.evaluate(()=>{
+    const old=document.querySelector('main');
+    const next=old.cloneNode(false);
+    next.id='new-shell';
+    window.savedSky=old.querySelector('.cp-horizon');
+    window.savedTimeline=old.querySelector('[data-app-action-timeline-scroll]');
+    old.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();old.replaceWith(next);}};
+  });
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#new-shell .cp-horizon',{timeout:550});
+  await page.evaluate(()=>document.querySelector('#new-shell').append(savedTimeline));
+  await page.waitForSelector('#new-shell [data-cp-glass]',{timeout:2200});
+  assert.ok(await page.evaluate(()=>savedSky===document.querySelector('main .cp-horizon')));
+});
+
+test('730 IME resize retains the last frame until the horizon can redraw',async t=>{
+  const page=await fixture(t,{themeMode:'dark',darkPalette:'warm',ripple:'off',ambientGlow:true,
+    classicFlow:true,inputPriority:true,mascot:{enabled:false}});
+  page.setDefaultTimeout(4000);
+  await page.addStyleTag({content:'[data-thread-composer-backdrop]{--composer-surface-overlay-background:#101015;background:var(--composer-surface-overlay-background)}'});
+  await page.waitForFunction(()=>document.querySelector('.cp-horizon')?.width>500);
+  assert.equal(await page.locator('[data-thread-composer-backdrop]').evaluate(n=>getComputedStyle(n).backgroundColor),transparent);
+  const editor=page.locator('.ProseMirror');
+  await editor.focus();
+  await editor.dispatchEvent('compositionstart');
+  const size=()=>page.locator('.cp-horizon').evaluate(cv=>[cv.width,cv.height]);
+  const old=await size();
+  await page.setViewportSize({width:1280,height:835});
+  await page.waitForTimeout(150);
+  assert.deepEqual(await size(),old,'Canvas must not be cleared during composition');
+  await editor.dispatchEvent('compositionend');
+  await page.waitForFunction(w=>document.querySelector('.cp-horizon')?.width<w,old[0]);
+  assert.equal(await page.locator('.cp-horizon').count(),1);
 });

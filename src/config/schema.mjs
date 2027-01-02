@@ -1,3 +1,4 @@
+/* Studio 728 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
@@ -107,6 +108,7 @@ export function createDefaultConfig() {
     cacheScope: 'session',
     outputTps: true,
     immersiveTitle: true,
+    immersiveSidebar: false,
     titleStyle: 'veil',
     deepSleep: true,
     highRefresh: true,
@@ -297,6 +299,7 @@ export function normalizeConfig(raw) {
     cacheScope: pickEnum(src.cacheScope,['session','request'],def.cacheScope),
     outputTps: src.outputTps !== false,
     immersiveTitle: src.immersiveTitle !== false,
+    immersiveSidebar: src.immersiveSidebar === true,
     titleStyle: pickEnum(src.titleStyle,['clear','mist','veil'],def.titleStyle),
     deepSleep: src.deepSleep !== false,
     highRefresh: src.highRefresh !== false,

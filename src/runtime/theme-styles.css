@@ -1,3 +1,7 @@
+/* Studio 731 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 730 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 728 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 727 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 712 · Modified 2027-01-01 · GPL-3.0-only */
@@ -203,6 +207,8 @@ html[data-codex-prism-bubble="aura"] #root :is([data-user-message-bubble],.bg-us
    Blur scrolling text in one full-width, feathered layer. The actual footer,
    its hit targets and the scroll container keep their original geometry. */
 html[data-codex-prism-enabled="1"]:is([data-codex-prism-glow="1"],[data-codex-prism-wallpaper="1"])
+#root [data-thread-composer-backdrop] { --composer-surface-overlay-background:transparent!important; }
+html[data-codex-prism-enabled="1"]:is([data-codex-prism-glow="1"],[data-codex-prism-wallpaper="1"])
 #root [data-app-action-timeline-scroll] > :has(> [data-thread-scroll-footer]) {
   &::before {
     content:""!important; position:absolute!important; inset:-22px 0 0!important;
@@ -220,10 +226,10 @@ html[data-codex-prism-enabled="1"]:is([data-codex-prism-glow="1"],[data-codex-pr
 }
 #codex-prism-wallpaper-layer[data-in-pane] {
   position:absolute;inset:0;border-radius:inherit;
-  & .cp-wp-dim {
-    z-index:2;
-    opacity:calc(1 - (1 - var(--codex-prism-dim)) * (1 - var(--codex-prism-conv-overlay)));
-  }
+}
+#codex-prism-wallpaper-layer:is([data-in-pane],[data-through-sidebar]) .cp-wp-dim {
+  z-index:2;
+  opacity:calc(1 - (1 - var(--codex-prism-dim)) * (1 - var(--codex-prism-conv-overlay)));
 }
 .cp-wp-media {
   position:absolute; inset:calc(var(--codex-prism-blur)*-2);
@@ -266,7 +272,6 @@ html[data-codex-prism-enabled="1"][data-codex-prism-wallpaper="1"] {
     text-shadow:0 1px 4px color-mix(in srgb,var(--cp-bg) 65%,transparent);
   }
   & #root :is([data-user-message-bubble],.bg-user-message,[data-composer-surface-variant]) { backdrop-filter:blur(17px) saturate(1.16); }
-  & #root [data-thread-composer-backdrop] { --composer-surface-overlay-background:transparent; }
   & #root :is([data-markdown-text-style], [data-app-shell-titlebar], .sidebar-item) {
     --color-text-tertiary:color-mix(in srgb,var(--cp-ink) 74%,var(--cp-bg))!important;
   }
@@ -333,7 +338,20 @@ html[data-codex-prism-motion="ultra"] .cp-smooth-caret {
   & .cp-rig-mini-pile { position:absolute; left:12px; bottom:1px; height:32px; display:none; align-items:flex-end; pointer-events:none; }
   & .cp-rig-mini-crab-canvas { position:absolute; inset:auto auto 0 0; width:40px; height:32px; image-rendering:pixelated; transition:transform .1s linear; }
   & :is(.cp-rig-mascot-actor,.cp-rig-mini-crab-canvas)[data-direct="1"] { transition:none!important; }
-  & .cp-flake { position:absolute; bottom:8px; height:3px; width:3px; background:#dbf6ff; box-shadow:0 0 5px #8acdfa; }
+}
+/* Typing snow · modified 2027-01-02 · GPL-3.0-only */
+.cp-typing-snow {
+  position:fixed; height:62px; z-index:24; pointer-events:none; user-select:none;
+  contain:strict; overflow:hidden; color:color-mix(in srgb,var(--cp-tint) 55%,var(--cp-ink));
+  & .cp-flake {
+    position:absolute; top:6px; margin-left:-2px; width:4px; height:4px; border-radius:50%;
+    background:currentColor; box-shadow:0 0 5px var(--cp-tint); opacity:0; pointer-events:none;
+  }
+  & .crystal {
+    top:0; margin-left:-8px; width:16px; height:16px; font:normal 14px/16px system-ui;
+    background:none; box-shadow:none; text-align:center; text-shadow:0 0 4px var(--cp-tint);
+  }
+  & .crystal::before {content:'❄︎'}
 }
 .cp-dual-stage[data-size="sm"] { scale:1 .8; transform-origin:bottom; }
 .cp-dual-stage[data-cp-placing] :is(.cp-rig-mascot-actor,.cp-rig-mini-crab-canvas) { transition:none!important; }
@@ -358,9 +376,14 @@ html[data-codex-prism-enabled="1"][data-codex-prism-tint="1"] {
 }
 
 /* Liquid glass. Strongest on the input, lighter on chat bubbles. */
-html[data-codex-prism-glass="1"] #root [data-composer-surface-variant][data-cp-glass] {
+/* Keep the tint on a newly inserted thread surface before its first
+   observer pass. Only the measured surface gets the SVG lens. */
+html[data-codex-prism-glass="1"] #root [data-composer-surface-variant]:is(
+  [data-cp-glass],:where([data-thread-scroll-footer] *,[data-composer-placement="thread"] *):not(
+    [role="dialog"] *,[inert] *,[data-app-shell-active-page="false"] *)) {
   --cp-glass-amount:var(--codex-prism-glass);
   --cp-pane-density:calc(100% - 36% * var(--cp-glass-amount));
+  html[data-codex-prism-wallpaper="1"] & { --cp-pane-density:calc(var(--codex-prism-panel-alpha) * 100%); }
   --cp-lens-blur:blur(9px) saturate(1.22);
   backdrop-filter:var(--cp-lens-blur)!important;
   background:
@@ -372,9 +395,6 @@ html[data-codex-prism-glass="1"] #root [data-composer-surface-variant][data-cp-g
   & [data-composer-body] { background-color:transparent!important; }
   /* Pause displacement alone. Switching the tint or blur here flashes the glow. */
   &[data-cp-glass="lens"]:not([data-cp-scrolling]) { backdrop-filter:var(--cp-lens-blur) url("#codex-prism-lens")!important; }
-}
-html[data-codex-prism-wallpaper="1"][data-codex-prism-glass="1"] #root [data-composer-surface-variant][data-cp-glass] {
-  --cp-pane-density:calc(var(--codex-prism-panel-alpha) * 100%);
 }
 .cp-glass-light {
   border-radius:inherit; position:absolute; inset:0; z-index:13; pointer-events:none;
@@ -436,6 +456,50 @@ html[data-codex-prism-reduce-codex-motion="1"] #root :is([data-app-shell-left-pa
     [data-app-shell-workspace-row] > aside:has([data-sidebar-navigation-root])) {
   transition-duration:0s!important; transition-delay:0s!important;
   animation-duration:1ms!important; animation-delay:0s!important;
+}
+
+/* Studio 728 · Place a single wallpaper behind both columns. Only the frame
+   that owns the media gets a transparent main surface. The title row keeps
+   its own clear / frosted / opaque rules. */
+/* Anchor the selected thread's accent to its own row even in shells that
+   omit the position utility. Native positioned or virtual rows still win. */
+:where(html[data-codex-prism-enabled="1"] #root [data-sidebar-navigation-root] .sidebar-item:is(
+  [aria-current="page"],[data-app-action-sidebar-thread-selected="true"])) {
+  position:relative;
+}
+:where(html[data-codex-prism-immersive-sidebar="1"] #root :is([data-app-shell-left-panel-appearance],
+       [data-app-shell-frame] > aside:has([data-sidebar-navigation-root]))) {
+  position:relative;
+}
+html[data-codex-prism-immersive-sidebar="1"][data-codex-prism-wallpaper="1"] #root
+  [data-app-shell-frame]:has(> [data-through-sidebar]) {
+  isolation:isolate;
+  & [data-app-shell-main-surface] { background:transparent!important; isolation:isolate; }
+
+  /* Paint the blur once on the outside panel, including installations that
+     nest the old appearance wrapper inside the current navigation aside.
+     A filter on the panel itself would trap fixed menus during scrolling. */
+  & :is(:is([data-app-shell-frame],[data-app-shell-workspace-row]) > aside:has([data-sidebar-navigation-root]),
+        [data-app-shell-left-panel-appearance]):not([data-app-shell-main-surface] *,[role=dialog] *) {
+    isolation:isolate;
+    background:transparent!important;
+    backdrop-filter:none!important;
+    &::before {
+      content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+      border-radius:inherit;
+      background:color-mix(in srgb,var(--cp-side) calc(var(--codex-prism-panel-alpha)*100%),transparent);
+      backdrop-filter:var(--cp-nav-glass,none);
+      box-shadow:inset -1px 0 var(--cp-line);
+    }
+    & [data-app-shell-left-panel-appearance]::before { content:none; }
+    & :is([data-sidebar-navigation-root],[data-app-action-sidebar-scroll],
+          div:has(> [data-sidebar-navigation-root])) {
+      background:transparent!important;
+    }
+  }
+}
+html[data-codex-prism-immersive-sidebar="1"]:not([data-codex-prism-perf-mode],[data-codex-prism-win-blur]) {
+  --cp-nav-glass:blur(18px) saturate(1.16);
 }
 
 /* Keep optical effects off continuously scrolling surfaces when requested.
@@ -648,6 +712,97 @@ html[data-codex-prism-title-style="veil"] #root [data-app-shell-frame] {
 @media (forced-colors:active) {
   html[data-codex-prism-title-style] { --cp-menu-opacity:1; }
 }
+
+/* Studio 727 · The macOS content header can be a DIV nested in a painted
+   strip. Clear the backing, not buttons, tab controls or dialog headers. */
+html[data-codex-prism-enabled="1"][data-codex-prism-wallpaper="1"]:not([data-codex-prism-title-style]) #root
+  :is([data-app-shell-titlebar],[data-window-titlebar],[data-app-shell-titlebar-strip],[class~="group/content-titlebar"]):not(
+    [data-app-shell-titlebar="false"],[data-app-shell-left-panel-appearance] *,[data-sidebar-navigation-root] *,[role="dialog"] *) {
+  background:var(--cp-side)!important;
+}
+html[data-codex-prism-enabled="1"][data-codex-prism-title-style][data-codex-prism-wallpaper="1"] #root {
+  & [data-app-shell-frame] {
+    --header-tint:transparent!important;
+    --codex-titlebar-tint:transparent!important;
+  }
+  /* On new chat macOS places main below the title row. Its outer shadow
+     bleeds up into the shared wallpaper and its inset highlights the join.
+     The backing owns the window outline. Keep it and the sidebar border. */
+  & [data-app-shell-main-surface]:not([role="dialog"] *) {
+    box-shadow:none!important;
+    & > [aria-hidden="true"].pointer-events-none.top-toolbar.border-t {
+      border-top-color:transparent!important;
+    }
+  }
+  & :is([data-app-shell-titlebar-strip],[data-app-shell-tab-row],[class~="group/content-titlebar"],
+        [data-app-shell-titlebar],[data-window-titlebar]):not(
+        [data-app-shell-titlebar="false"],[data-app-shell-left-panel-appearance] *,[data-sidebar-navigation-root] *,[role="dialog"] *,[role="menu"] *) {
+    --header-tint:transparent!important;
+    --codex-titlebar-tint:transparent!important;
+    background:transparent!important;
+    backdrop-filter:none!important;
+    box-shadow:none!important;
+    text-shadow:0 1px 4px color-mix(in srgb,var(--cp-bg) 70%,transparent);
+    /* Some shells draw a separate hairline or an ::after border. Keep
+       their geometry, tab indicators and vertical split controls intact. */
+    &, &::after, & > [data-app-shell-main-titlebar]::after,
+    & > [data-app-shell-header-divider],
+    & > [aria-hidden="true"].pointer-events-none.border-b-hairline[class*="--app-shell-page-header-offset"] {
+      border-block-color:transparent!important;
+    }
+    &::before, &::after,
+    & :is(.pointer-events-none[class*="--app-shell-content-fade"],[class*="bg-[var(--codex-titlebar-tint"],
+          [data-app-shell-fade]):not([role="dialog"] *,[role="menu"] *) {
+      background:transparent!important;
+      backdrop-filter:none!important;
+      box-shadow:none!important;
+    }
+    /* A content-titlebar can stop after Share, before the native control
+       edge. Give the outer strip the only wash instead of tinting fragments. */
+    &:not(:is([data-app-shell-titlebar-strip],[data-app-shell-tab-row],[data-app-shell-titlebar],
+        [data-window-titlebar],[class~="group/content-titlebar"]) *) {
+      background:var(--cp-title-wash,transparent)!important;
+      backdrop-filter:var(--cp-menu-glass,none)!important;
+      &:is([data-app-shell-titlebar-strip],[data-app-shell-tab-row]) {
+        background:var(--cp-title-strip,var(--cp-title-wash,transparent))!important;
+      }
+    }
+  }
+  & [data-app-shell-main-surface] [class*="before:bg-surface"]:has(> :is([data-app-shell-main-pane],[data-app-shell-titlebar],[data-app-shell-titlebar-strip])) {
+    background:transparent!important;
+    &::before{background:transparent!important}
+  }
+  & [data-app-shell-main-surface] :is([data-app-shell-titlebar],[data-app-shell-titlebar-strip]) + [data-app-shell-fade] {
+    backdrop-filter:none;
+  }
+  /* Keep the sibling's text in front of the single extended wallpaper.
+     Do not change hit areas, native window dragging or safe insets. */
+  & [data-cp-wallpaper-header] {z-index:1}
+  & [data-cp-wallpaper-header="static"] {position:relative}
+}
+html[data-codex-prism-wallpaper="1"][data-codex-prism-title-style="mist"] #root {
+  --cp-title-wash:color-mix(in srgb,var(--cp-side) 47%,transparent);
+}
+html[data-codex-prism-wallpaper="1"][data-codex-prism-title-style="veil"] #root {
+  /* Bare headers can be partial. Let the frame supply their existing wash. */
+  --cp-title-strip:linear-gradient(color-mix(in srgb,var(--cp-side) 22%,transparent),transparent);
+  & :is([data-app-shell-titlebar],[data-window-titlebar],[class~="group/content-titlebar"]):not(
+      [data-app-shell-left-panel-appearance] *,[data-sidebar-navigation-root] *,[role="dialog"] *) {
+    & :is([data-app-shell-header-slot], [data-app-shell-control-edge], button, [role="button"]):not(
+        [data-app-shell-header-slot] *,[data-app-shell-control-edge] *,[role="menu"] *) {
+      opacity:var(--cp-menu-opacity,.84);
+      transition:var(--cp-menu-transition,none);
+    }
+    &:is(:hover,:focus-within,:has([aria-expanded="true"])) :is([data-app-shell-header-slot],[data-app-shell-control-edge],button,[role="button"]) {
+      opacity:1;
+    }
+  }
+}
+#codex-prism-wallpaper-layer[data-in-pane][data-through-title] {
+  position:fixed;
+  inset:0 var(--cp-paper-right) var(--cp-paper-bottom) var(--cp-paper-left);
+}
+
 
 /* Text sizes apply only to rendered paragraphs, outside user messages,
    code blocks, editable surfaces, tool buttons and composer previews. */

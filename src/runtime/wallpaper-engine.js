@@ -1,3 +1,5 @@
+/* Studio 728 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 727 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
@@ -233,9 +235,53 @@
       return layer;
     }
 
-    // Put the media in the same stacking context as the visible horizon.
-    // Electron can paint an opaque native page between body and main.
-    // Reparent the one live decoder without restarting it on a route change.
+    // A separate macOS tab or title row can sit above a clipped workspace.
+    // Extend the same media to the window edge, retaining its column. No
+    // second decoder, mirrored canvas, or move out of the active pane.
+    let outerBar;
+    function clearHeader(){
+      outerBar?.removeAttribute('data-cp-wallpaper-header');
+      outerBar=null;
+      layer?.removeAttribute('data-through-title');
+    }
+    function fitHeader(local){
+      if(!config.immersiveTitle || !local || !local.matches('[data-app-shell-main-surface],[data-app-shell-main-pane]')){
+        if(outerBar)clearHeader();
+        return;
+      }
+      const r=local.getBoundingClientRect();
+      if(r.top<=0 || r.top>128 || !r.width || !r.height){
+        if(outerBar)clearHeader();
+        return;
+      }
+      const frame=local.closest('[data-app-shell-frame]');
+      const bar=frame && [...frame.querySelectorAll(
+        '[data-app-shell-titlebar-strip],[data-app-shell-titlebar],[data-window-titlebar],[data-app-shell-tab-row],[data-app-shell-application-menu-bar] > .h-toolbar-sm'
+      )].find(n=>{
+        if(local.contains(n) || n.contains(local) || inactiveSurface(n) ||
+           n.closest('[role=dialog],[data-app-shell-left-panel-appearance],[data-sidebar-navigation-root]'))return false;
+        const rect=n.getBoundingClientRect();
+        return rect.bottom>0 && rect.top<r.top && rect.height>0 && rect.right>r.left && rect.left<r.right;
+      });
+      if(bar!==outerBar){
+        clearHeader();
+        if(!bar)return;
+        outerBar=bar;
+        bar.setAttribute('data-cp-wallpaper-header',win.getComputedStyle(bar).position==='static'?'static':'');
+      }
+      if(!bar)return;
+      for(const [edge,gap] of [['left',r.left],['right',win.innerWidth-r.right],['bottom',win.innerHeight-r.bottom]]){
+        const name='--cp-paper-'+edge,value=gap+'px';
+        if(layer.style.getPropertyValue(name)!==value)layer.style.setProperty(name,value);
+      }
+      setAttr(layer,'data-through-title','');
+    }
+
+
+    // The navigation and workspace are siblings. While sharing the backdrop,
+    // use their common frame so resizing/collapsing the navigation never
+    // re-crops the media or requires a second video or a per-frame copy.
+    const shellSelector='[data-app-shell-frame]';
     function place(pane){
       if(!activeEnabled || !layer)return;
       // Sending may briefly leave a visible shell without a composer. Moving
@@ -245,16 +291,20 @@
         const previous=layer.parentElement;
         const painted=node=>node?.isConnected && !inactiveSurface(node) &&
           node.getClientRects().length && getComputedStyle(node).visibility!=='hidden';
-        if(layer.hasAttribute('data-in-pane') && painted(previous))return;
-        pane=Array.from(doc.querySelectorAll('#root [data-app-shell-main-surface]')).find(painted);
+        if(config.immersiveSidebar && layer.hasAttribute('data-through-sidebar') && painted(previous))return;
+        if(layer.hasAttribute('data-in-pane') && painted(previous))pane=previous;
+        else pane=Array.from(doc.querySelectorAll('#root [data-app-shell-main-surface]')).find(painted);
       }
       const modern=pane && (pane.closest('[data-app-shell-workspace-row]') ||
         doc.documentElement.matches('[data-codex-window-type="electron"]'));
       const local=modern && (pane.matches('[data-app-shell-main-surface],[data-app-shell-main-pane]') ?
         pane : pane.closest('.messaging-root,.messaging-embedded'));
-      const target=local || doc.body || doc.documentElement;
+      const shell=config.immersiveSidebar && pane?.closest(shellSelector);
+      const target=shell || local || doc.body || doc.documentElement;
       if(!target)return;
-      layer.toggleAttribute('data-in-pane',!!local);
+      fitHeader(shell ? null : local);
+      layer.toggleAttribute('data-through-sidebar',!!shell);
+      layer.toggleAttribute('data-in-pane',!shell && !!local);
       if(layer.parentNode===target && layer.isConnected)return;
       if(target.moveBefore && layer.isConnected)target.moveBefore(layer,target.firstChild);
       else {
@@ -270,6 +320,7 @@
     }
 
     function removeLayer() {
+      clearHeader();
       releasePlate();
       unfreezeImage();
       stopStream();

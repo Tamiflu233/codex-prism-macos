@@ -1,3 +1,4 @@
+/* Studio 729 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
@@ -111,32 +112,81 @@ test('App and system mode show their source when matching and track only the sel
   await app('light');
   await verify('固定','dark');
 });
-test('Six local pairs switch day/night, export the displayed palette, and leave the wallpaper optional',async t=>{
+test('729 each gallery card applies its own wallpaper with both palettes, including a repeated selection',async t=>{
   const p=await pageFor(t,{accent:'amber',mascot:{enabled:true,group:'quad'},darkPalette:'iris-dark',lightPreset:'iris-light',ambientAurora:true});
   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async s=>{window.copy=s}}}));
   const look=id=>p.locator('[data-look='+id+']');
   const skin=()=>p.locator('html').getAttribute('data-codex-prism-skin');
+  const matching=p.getByRole('switch',{name:'配套壁纸'});
+  const media=p.locator('.cp-wp-media');
+  assert.equal(await media.count(),0,'An existing paired palette alone must not enable art at startup');
   await p.getByRole('button',{name:'跟随系统',exact:true}).click();
   for(const item of LOOKS){
     await look(item.id).click();
     assert.equal(await skin(),item.id+'-dark');
-    assert.equal(await p.locator('.cp-wp-media').count(),0);
-    assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),await p.evaluate(hex=>{
-      const n=document.createElement('p');n.style.color=hex;return n.style.color;
-    },item.dark[0]));
+    assert.equal(await p.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--cp-bg').trim()),item.dark[0]);
+    const patch=await p.evaluate(()=>patches.at(-1));
+    assert.equal(patch.darkPalette,item.id+'-dark');
+    assert.equal(patch.lightPreset,item.id+'-light');
+    assert.equal(patch.wallpaper.recent[0],item.id);
+    assert.equal(await matching.getAttribute('aria-checked'),'true');
+    await media.evaluate(img=>img.decode());
+    assert.equal(await media.getAttribute('data-source'),item.id);
   }
   await look('iris').click();
+  await matching.click();
+  assert.equal(await media.count(),0);
   await shot(p,'dark');
-  await p.getByRole('switch',{name:'配套壁纸'}).click();
-  await p.locator('.cp-wp-media').evaluate(n=>n.decode());
+  await look('iris').click();
+  assert.equal(await matching.getAttribute('aria-checked'),'true');
+  assert.deepEqual(await p.evaluate(()=>patches.at(-1).wallpaper.recent),['iris','tide','copper','sakura','grove','fjord']);
+  await media.evaluate(img=>img.decode());
   await shot(p,'art');
+  // Exercise a scheme change with the wallpaper running, after leaving
+  // the gallery card and its hover animation.
+  await p.mouse.move(15,15);
+  await p.waitForTimeout(500);
   await p.emulateMedia({colorScheme:'light'});
   await p.waitForSelector('html[data-codex-prism-skin="iris-light"]');
-  await p.getByRole('switch',{name:'配套壁纸'}).click();
+  assert.equal(await matching.getAttribute('aria-checked'),'true');
+  assert.equal(await media.getAttribute('data-source'),'iris');
+  await matching.click();
+  await p.emulateMedia({colorScheme:'dark'});
+  await p.waitForSelector('html[data-codex-prism-skin="iris-dark"]');
+  assert.equal(await media.count(),0);
+  await p.emulateMedia({colorScheme:'light'});
+  await p.waitForSelector('html[data-codex-prism-skin="iris-light"]');
   await p.getByRole('button',{name:'复制原生主题',exact:true}).click();
   assert.equal(await p.evaluate(()=>JSON.parse(window.copy.split('codex-theme-v1:')[1]).theme.surface),LOOKS[4].light[0]);
   await p.locator('[data-tab=studio]').click();
   await shot(p,'light');
+});
+test('729 manual art survives appearance changes, undo and reopening a paired theme',async t=>{
+  const start={language:'zh-CN',themeMode:'system',darkPalette:'fjord-dark',lightPreset:'fjord-light',
+    wallpaper:{enabled:true,scene:'fjord',recent:['fjord'],favorites:['moon'],sceneBlur:2}};
+  const p=await pageFor(t,start);
+  await p.locator('[data-tab=wallpaper]').click();
+  await p.locator('.preview[data-scene=moon]').click();
+  await p.locator('[data-tab=appearance]').click();
+  await p.emulateMedia({colorScheme:'light'});
+  await p.waitForSelector('html[data-codex-prism-skin="fjord-light"]');
+  const media=p.locator('.cp-wp-media');
+  assert.equal(await media.getAttribute('data-source'),'moon');
+  await p.locator('[data-look=copper]').click();
+  assert.equal(await media.getAttribute('data-source'),'copper');
+  await p.locator('.notice button').click();
+  assert.equal(await media.getAttribute('data-source'),'moon');
+  const saved=(await p.evaluate(()=>patches)).reduce((cfg,patch)=>normalizeConfig({
+    ...cfg,...patch,wallpaper:{...cfg.wallpaper,...patch.wallpaper}
+  }),normalizeConfig(start));
+  assert.equal(saved.darkPalette,'fjord-dark');
+  assert.equal(saved.lightPreset,'fjord-light');
+  assert.deepEqual(saved.wallpaper.recent,['moon','fjord']);
+  assert.deepEqual(saved.wallpaper.favorites,['moon']);
+  assert.equal(saved.wallpaper.sceneBlur,2);
+  const next=await pageFor(t,saved);
+  assert.equal(await next.locator('.cp-wp-media').getAttribute('data-source'),'moon');
+  assert.equal(await next.getByRole('switch',{name:'配套壁纸'}).getAttribute('aria-checked'),'false');
 });
 test('Display presets round-trip and reading preferences spare draft and code', async t=>{
   const p=await pageFor(t);
@@ -354,7 +404,6 @@ test('726 all four classic cards drop matching Sakura art and keep the theme hor
   const p=await pageFor(t,{language:'zh-CN',classicFlow:true,ambientGlow:true},true);
   for(const skin of ['warm','obsidian','crystal','alabaster']){
     await p.locator('[data-look=sakura]').click();
-    await p.getByRole('switch',{name:'配套壁纸'}).click();
     await p.locator('.cp-wp-media[data-source=sakura]').evaluate(img=>img.decode());
     await p.locator('.studio-classic summary').click();
     const card=p.locator('[data-theme-key='+skin+']');

@@ -1,3 +1,5 @@
+/* Studio 729 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 728 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
@@ -16,11 +18,14 @@ const setAttr = (el, name, val) => {
   else if (el.getAttribute(name) !== String(val)) el.setAttribute(name, String(val));
 };
 const macLight = win.matchMedia('(prefers-color-scheme: light)');
+// Let the media event update the whole surface together. Reading .matches
+// from a wallpaper frame can consume the change before Chromium dispatches it.
+let systemLight = macLight.matches;
 const isBorealis = (settings=config) => settings.themeFamily==='borealis';
 const appearanceMode = settings => isBorealis(settings)?settings.borealisMode:settings.themeMode;
 const displayMode = settings => {
   const themeMode=appearanceMode(settings);
-  return themeMode==='system' ? (macLight.matches?'light':'dark') :
+  return themeMode==='system' ? (systemLight?'light':'dark') :
   themeMode==='auto' ? (de.dataset.theme==='light'?'light':'dark') : themeMode;
 };
 const mode = () => displayMode(config);
@@ -63,22 +68,24 @@ function viewPreferences() {
   // Keep 0.2.x rollback independent of the 0.2.0 appearance migration.
   // Persist only display choices. Usage samples never leave the renderer.
   const usageKey='codex-prism:usage-v1';
-  // All hosts through 0.3.6 filter this field. Keep the independent choice
-  // separate so a rollback can still update the original three switches.
-  const ringKey='codex-prism:ring-v1';
-  const oldRing=!Object.hasOwn(initial,'hideNativeRing');
-  function readRing(){
+  // An older daemon rejects an entire patch containing an unknown key.
+  // Keep new flags separate so the signed UI can still run on an old host.
+  function readFlag(key){
     try{
-      const value=win.localStorage.getItem(ringKey);
+      const value=win.localStorage.getItem(key);
       if(value==='1' || value==='0')return value==='1';
     }catch{}
     return null;
   }
-  let pendingRing=readRing();
-  function clearRing(){
-    pendingRing=null;
-    try{win.localStorage.removeItem(ringKey);}catch{}
+  const flags=[
+    ['hideNativeRing','codex-prism:ring-v1'],
+    ['immersiveSidebar','codex-prism:sidebar-v1'],
+  ].map(([name,key])=>({name,key,legacy:!Object.hasOwn(initial,name),pending:readFlag(key)}));
+  function clearFlag(flag){
+    flag.pending=null;
+    try{win.localStorage.removeItem(flag.key);}catch{}
   }
+  const flagValue=flag=>flag.pending??(!flag.legacy && host[flag.name]===true);
   const switches=['contextCapsule','cacheHitRate','outputTps'];
   const usageKeys=[...switches,'cacheScope'];
   const oldUsage=!Object.hasOwn(initial,'cacheScope');
@@ -123,7 +130,8 @@ function viewPreferences() {
   const merge=(cfg,view)=>({...cfg,...view,mascot:{...cfg.mascot,...view.mascot}});
   function receive(next) {
     host=next;
-    next={...next,...usage(),hideNativeRing:pendingRing??(!oldRing && host.hideNativeRing===true)};
+    next={...next,...usage()};
+    for(const flag of flags)next[flag.name]=flagValue(flag);
     if(saved)return merge(next,saved);
     if(!legacy)return next;
     return merge(next,{dotBackground:true,immersiveTitle:true,titleStyle:'veil',
@@ -135,17 +143,18 @@ function viewPreferences() {
   }
   function reset() {
     if(sendHost({type:'resetConfig'})){
-      clear();clearSwitches();clearRing();
+      clear();clearSwitches();flags.forEach(clearFlag);
     }
     else dock.offline();
   }
   function save(patch) {
-    if(oldRing && Object.hasOwn(patch,'hideNativeRing')){
-      pendingRing=config.hideNativeRing;
-      try {win.localStorage.setItem(ringKey,pendingRing?'1':'0');}
+    for(const flag of flags){
+      if(!flag.legacy || !Object.hasOwn(patch,flag.name))continue;
+      flag.pending=config[flag.name];
+      try {win.localStorage.setItem(flag.key,flag.pending?'1':'0');}
       catch {dock.toast(text('仅在当前窗口生效','Changes apply to this window only.'));}
       patch={...patch};
-      delete patch.hideNativeRing;
+      delete patch[flag.name];
       if(!Object.keys(patch).length)return;
     }
     if(oldUsage && usageKeys.some(k=>Object.hasOwn(patch,k))){
@@ -158,8 +167,8 @@ function viewPreferences() {
     }
     const migrate=!oldUsage && pending;
     if(migrate)patch={...patch,...pick(config,usageKeys)};
-    const migrateRing=!oldRing && pendingRing!==null;
-    if(migrateRing)patch={...patch,hideNativeRing:config.hideNativeRing};
+    const migrateFlags=flags.filter(flag=>!flag.legacy && flag.pending!==null);
+    for(const {name} of migrateFlags)patch={...patch,[name]:config[name]};
     if(!legacy){
       // After installing the full build, carry over the hot UI choices on
       // the first explicit save. No writes during startup or host sync.
@@ -167,7 +176,7 @@ function viewPreferences() {
       if(!sendHost({type:'patchConfig',patch:out}))return dock.offline();
       if(saved)clear();
       if(migrate)clearSwitches();
-      if(migrateRing)clearRing();
+      migrateFlags.forEach(clearFlag);
       return;
     }
     const out={...patch,mascot:{...patch.mascot}};
@@ -184,10 +193,11 @@ function viewPreferences() {
     if(Object.keys(out).length && !sendHost({type:'patchConfig',patch:out}))dock.offline();
   }
   listen(win,'storage',event=>{
-    if(event.key===ringKey && !disposed){
-      if(!oldRing && (pendingRing===null || event.newValue!==null))return;
-      pendingRing=readRing();
-      config={...config,hideNativeRing:pendingRing??(!oldRing && host.hideNativeRing===true)};
+    const flag=flags.find(item=>item.key===event.key);
+    if(flag && !disposed){
+      if(!flag.legacy && (flag.pending===null || event.newValue!==null))return;
+      flag.pending=readFlag(flag.key);
+      config={...config,[flag.name]:flagValue(flag)};
       applyAll();
       return;
     }
@@ -204,7 +214,7 @@ function viewPreferences() {
       // the storage event arrive independently, in either order.
       if(!saved || event.newValue!==null)return;
       saved=null;
-      config={...host,...usage(),hideNativeRing:config.hideNativeRing};
+      config={...host,...usage(),...pick(config,flags.map(flag=>flag.name))};
     }else{
       saved=read();
       // Do not undo ordinary settings changed since the last host sync.
@@ -256,6 +266,7 @@ function applyAll(refreshDock = true) {
     'reduce-codex-motion': config.reduceCodexMotion ? '1' : null,
     'dot-background':config.dotBackground?'1':null,
     'title-style':!ceramic && config.immersiveTitle?config.titleStyle:null,
+    'immersive-sidebar':!ceramic && config.wallpaper.enabled && config.immersiveSidebar?'1':null,
     corners: config.cornerStyle, bubble: config.bubbleStyle, glow: +(!ceramic && config.ambientGlow && config.intensity > 0),
     ligatures: +config.codeLigatures, 'ui-font': +(config.uiFont !== 'default'),
     'code-font': +(config.codeFont !== 'default'),
@@ -316,7 +327,10 @@ function boot() {
     styleChanges.observe(doc.head, { childList: true });
     lifetime.signal.addEventListener('abort', () => { hostChanges.disconnect(); styleChanges.disconnect(); });
     listen(reducedQuery, 'change', applyAll);
-    listen(macLight,'change',()=>{if(appearanceMode(config)==='system')applyAll();});
+    listen(macLight,'change',event=>{
+      systemLight=event.matches;
+      if(appearanceMode(config)==='system')applyAll();
+    });
     win.__codexPrismApplyHostState = (next, includesMedia) => {
       if (disposed || !next) return false;
       const { _revision, _thumbs, ...settings } = next;

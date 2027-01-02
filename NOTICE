@@ -221,6 +221,37 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 731 · Modified 2027-01-02
+GPL-3.0-only. Remove the hairline and shadow between immersive title bars
+and wallpaper on new chat. Update local guide, installer and renderer tests.
+Corresponding source: Codex-Prism-Mac-Studio-731-source.zip
+
+Independent Codex Prism macOS Studio build 730 · Modified 2027-01-02
+GPL-3.0-only. Share title shading across split native toolbars. Keep the
+ambient light and composer tint through submit and size changes. Update
+the installer, local usage guide and offline regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-730-source.zip
+
+Independent Codex Prism macOS Studio build 729 · Modified 2027-01-02
+GPL-3.0-only. Pair six gallery looks with their wallpapers on selection.
+Synchronize system appearance changes across animated wallpaper frames.
+Refit the composer rim, liquid glass and task light when attachments or
+multiline drafts change the surface. Updated the manager and regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-729-source.zip
+
+Independent Codex Prism macOS Studio build 728 · Modified 2027-01-02
+GPL-3.0-only. Optional shared wallpaper for the left navigation and main
+workspace, with an independent title bar preference. Includes settings,
+installer updates and offline regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-728-source.zip
+
+Independent Codex Prism macOS Studio build 727 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Extend the wallpaper into the macOS window
+title bar. Separate typing snow from pixel companions. Track active task
+steps, timer and completion across native layout changes. Updated the
+manager build and offline regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-727-source.zip
+
 Independent Codex Prism macOS Studio build 726 · Modified 2027-01-02
 GPL-3.0-only. Local trial. Restore classic backgrounds on palette selection,
 render selected landscape art at display scale, and separate its blur from

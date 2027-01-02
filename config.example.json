@@ -60,6 +60,7 @@
   "cacheScope": "session",
   "outputTps": true,
   "immersiveTitle": true,
+  "immersiveSidebar": false,
   "titleStyle": "veil",
   "deepSleep": true,
   "highRefresh": true,

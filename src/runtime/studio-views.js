@@ -1,3 +1,7 @@
+/* Studio 731 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 729 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 728 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 727 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
@@ -20,6 +24,8 @@ function studioSnapshot(){
 }
 function studioApply(ui,patch){
   const before=Object.fromEntries(Object.keys(patch).map(key=>[key,config[key]]));
+  // Undo only the scene choice. Leave the user's media library and optics intact.
+  if(patch.wallpaper)before.wallpaper=Object.fromEntries(Object.keys(patch.wallpaper).map(k=>[k,config.wallpaper[k]]));
   patchConfig(patch);
   ui.toast(text('已应用','Applied'),text('撤销','Undo'),()=>patchConfig(before));
 }
@@ -109,6 +115,9 @@ function studioGallery(ui,classic) {
         'Click the clock to reshape it or double-click to switch dials. Return to Prism to restore your colors, wallpaper, pets and calendar.')));
     return section;
   }
+  // Pair art only on explicit selection, never on startup or a light/dark change.
+  const pairedWallpaper=scene=>({enabled:true,scene,
+    recent:[scene,...config.wallpaper.recent.filter(key=>key!==scene)].slice(0,12)});
   for(const look of catalogs.looks) {
     const selected=look===current;
     const title=text(...look.name);
@@ -123,23 +132,23 @@ function studioGallery(ui,classic) {
     const cover=el('div','studio-cover',image,selected && el('span','checked',icon('check',13)));
     sceneTone(cover,look.id);
     const b=button('studio-look',title,()=>{
-      studioApply(ui,{darkPalette:look.id+'-dark',lightPreset:look.id+'-light',accent:'follow',autoTint:false});
+      studioApply(ui,{darkPalette:look.id+'-dark',lightPreset:look.id+'-light',accent:'follow',autoTint:false,
+        wallpaper:pairedWallpaper(look.id)});
     },cover,el('span','studio-tag',title,dots));
     b.dataset.look=look.id;
-    b.title=text('应用深浅两套配色和主题强调色，不换壁纸','Apply both palettes and the theme accent. Keep the wallpaper.');
+    b.title=text('应用深浅配色、主题强调色和配套壁纸','Apply both palettes, the theme accent and matching wallpaper.');
     gallery.append(pressed(b,selected));
   }
   section.append(gallery);
-  if(!current)section.append(note(text('选择一组配色会同步强调色。壁纸可以单独开启。','Each pair sets its own accent. Matching wallpaper is optional.')));
+  if(!current)section.append(note(text('选择主题会应用配套壁纸，之后可单独关闭或更换。','Selecting a theme applies its wallpaper. You can change it or turn it off separately.')));
   if(current) {
     const name=text(...current.name);
     const active=config.wallpaper.enabled && config.wallpaper.scene===current.id;
     const use=text('配套壁纸','Matching wallpaper');
     const toggleScene=toggle(use,active,on=>{
       const w=config.wallpaper;
-      const recent=[current.id,...w.recent.filter(x=>x!==current.id)].slice(0,12);
       const prior={enabled:w.enabled,scene:w.scene,recent:w.recent};
-      patchConfig({wallpaper:on?{enabled:true,scene:current.id,recent}:{enabled:false}});
+      patchConfig({wallpaper:on?pairedWallpaper(current.id):{enabled:false}});
       ui.toast(on?text('已应用配套壁纸','Matching wallpaper applied'):text('壁纸已关闭','Wallpaper off'),
         text('撤销','Undo'),()=>patchConfig({wallpaper:prior}));
     },text('单独应用同名壁纸，不会删除图库中的文件。','Apply the matching artwork separately. Your library is unchanged.'));
@@ -222,7 +231,7 @@ function studioView(ui) {
   sample.style.fontSize=(config.readingSize||15)+'px';
   sample.style.lineHeight=({compact:1.45,relaxed:1.9})[config.readingLeading]||1.65;
   return [
-    el('section','themes',heading(text('快速调整','Quick settings'),el('span','metric','MAC · 726')),quick,
+    el('section','themes',heading(text('快速调整','Quick settings'),el('span','metric','MAC · 731')),quick,
       note(text('每个按钮只调整相关设置，应用后可撤销。','Adjust only related settings, with undo.'))),
     card(heading(text('对话与代码','Conversation & code')),
       opt('turnNavigator','对话目录','Turn outline','从对话右侧搜索已加载的提问，回车跳转。','Search loaded prompts at the right edge. Press Return to jump.'),

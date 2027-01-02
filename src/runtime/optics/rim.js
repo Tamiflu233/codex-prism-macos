@@ -1,3 +1,4 @@
+/* Studio 729 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 715 · modified 2027-01-01 · GPL-3.0-only */
 /* Obsidian Prism © 2026 RMvdesi · GPL-3.0-only · RMvdesi/obsidian-prism @ 7a8f205
  * Adapted for Codex Prism, 2026-12-14. Private renderer scope and Codex DOM bindings. */
@@ -363,7 +364,21 @@ const rimCore = (function (root) {
       const es = Array.isArray(arg) && arg.length ? arg : arg?.entry?.target ? [arg.entry] : null;
       if (es) {
         const ts = new Set(es.map((x) => x?.target).filter(Boolean));
-        if (ts.size) { for (const e of pB) if (ts.has(e.box)) e.br = -1; } else rstBr();
+        if (!ts.size) rstBr();
+        for (const e of pB) {
+          if (!ts.has(e.box)) continue;
+          e.br = -1;
+          // ResizeObserver runs before paint. Refit just the lit composer,
+          // even while input priority holds the general animation loop.
+          // Otherwise 100% CSS height stretches the previous bitmap.
+          if (e.cl || !e.ctx || !e.box.hasAttribute('data-composer-surface-variant')) continue;
+          const rect = gbr(e.box);
+          if (!canDraw() || !inVp(rect)) { clrEnt(e); continue; }
+          e.rect = rect;
+          e.br = readRad(e.box, 10);
+          const dark = isDk();
+          paintRim(e, true, ptr.x-rect.left, ptr.y-rect.top, dark ? 240 : 220, dark, toneKeyOf(dark), readAmb());
+        }
       } else rstBr();
       if (!raf && isFn(G.requestAnimationFrame) && (hasLitRim() || ptrIn())) wake();
     });

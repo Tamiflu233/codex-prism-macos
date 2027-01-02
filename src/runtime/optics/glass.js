@@ -1,3 +1,4 @@
+/* Studio 729 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
@@ -55,10 +56,10 @@ function mountLiquidGlass(pacer, deferring) {
     doc.body.append(svg);
   }
   function suspend() {
-    pointer=null;
     cancelAnimationFrame(frame); frame=0;
   }
   function resetLight() {
+    pointer=null;
     suspend();
     if (!specular) return;
     specular.style.removeProperty('--cp-hot');
@@ -110,23 +111,34 @@ function mountLiquidGlass(pacer, deferring) {
       box.append(specular);
     }
     if (!moving()) resetLight();
-    const radius=parseFloat(getComputedStyle(box).borderTopLeftRadius)||18;
+    resize();
+    if (displacement) setAttr(displacement,'scale',(power*22).toFixed(2));
+  }
+  function resize() {
+    if (!box?.isConnected || !specular?.isConnected) return;
+    // The CSS corner transition can report a different fractional radius
+    // on every startup frame. Cache the lens for its destination instead.
+    const style=getComputedStyle(box);
+    const radius=parseFloat(style.getPropertyValue('--cp-radius')) || parseFloat(style.borderTopLeftRadius) || 18;
     const w=box.offsetWidth, h=box.offsetHeight;
     if (w<4 || h<4) return;
-    const key=[w,h,radius].join('/');
+    const size=w+'/'+h+'/', key=size+radius;
     if (geometry!==key) {
       const initial=!geometry;
+      const resized=!geometry.startsWith(size);
       geometry=key;
       clearTimeout(pending); pending=0;
-      if (initial) setAttr(box,'data-cp-glass','frost');
+      deferred=null;
+      // Drop only the old refraction map before it can stretch. The blur,
+      // tint and edge lighting remain in place until a matching map is ready.
+      if (resized && !maps.has(key)) setAttr(box,'data-cp-glass','frost');
+      if (pointer) positionLight();
       if (CSS.supports('backdrop-filter','url("#'+id+'")')) {
-        // Reuse the prior lens while the editor is animating to its new size.
         // Encode only the final rectangle after a burst of resize notifications.
         if(initial || maps.has(key)) refreshMap(w,h,radius,key);
         else pending=setTimeout(()=>refreshMap(w,h,radius,key),180);
       }
     }
-    if (displacement) setAttr(displacement,'scale',(power*22).toFixed(2));
   }
   let paintedAt=0;
   function paint(now) {
@@ -134,6 +146,9 @@ function mountLiquidGlass(pacer, deferring) {
     if (!pointer || !specular || !box?.isConnected) return;
     if (now-paintedAt<pacer.gap(now)) {frame=requestAnimationFrame(paint);return;}
     paintedAt=now;
+    positionLight();
+  }
+  function positionLight() {
     const r=box.getBoundingClientRect();
     const x=pointer.x-r.x, y=pointer.y-r.y;
     const gap=Math.hypot(Math.max(-x,0,x-r.width),Math.max(-y,0,y-r.height));
@@ -155,5 +170,5 @@ function mountLiquidGlass(pacer, deferring) {
     const draft=deferred; deferred=null;
     if (draft) refreshMap(...draft);
   }
-  return {apply,move,resetLight,suspend,flush,destroy(){release();maps.clear();}};
+  return {apply,resize,move,resetLight,suspend,flush,destroy(){release();maps.clear();}};
 }
