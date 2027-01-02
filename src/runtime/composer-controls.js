@@ -1,3 +1,5 @@
+/* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 722 · modified 2027-01-02 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-22
  * Mac Studio 703 · Context vial and cache scope inspired by RMvdesi/obsidian-prism.
@@ -350,7 +352,10 @@ function mountUsageCapsule(schedule) {
     reset();unmount();box=null;flags='';
   }
   function apply(next){
-    const options=[config.hideNativeRing,config.contextCapsule,config.cacheHitRate,config.outputTps,
+    // React may keep the same editor (and a multiline draft) across routes.
+    // Include placement so a thread meter can't survive a return to ChatGPT.
+    const chatHome=!!next?.closest('[data-cp-home-placement="chatgpt"]');
+    const options=[chatHome,config.hideNativeRing,config.contextCapsule,config.cacheHitRate,config.outputTps,
       config.statsLayout,config.contextVial,config.language,de.lang].join('/');
     const scopeChanged=scope!==config.cacheScope;
     scope=config.cacheScope;
@@ -448,11 +453,12 @@ function mountUsageCapsule(schedule) {
     if(!box || !enabled())return;
     // The entire editor row belongs to the draft, even before typing. Keep
     // listening for usage while the bar and its hover targets are absent.
-    if(box.dataset.composerLayout==='single-line' ||
+    if(box.closest('[data-cp-home-placement="chatgpt"]') ||
+        box.dataset.composerLayout==='single-line' ||
         box.querySelector('[data-composer-input-layout="single-line"],[data-composer-layout="single-line"]')){
       unmount();return;
     }
-    if(!meter && ((!model && !displayed) || !box.closest('[data-composer-placement="thread"],[data-thread-scroll-footer],[data-thread-find-composer]'))){
+    if(!meter && ((!model && !displayed) || !studioThreadComposer(box))){
       unmount();return;
     }
     const toolbar=box.querySelector('[data-composer-body]');

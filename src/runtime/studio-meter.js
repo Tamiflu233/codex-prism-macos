@@ -1,3 +1,5 @@
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 715 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 703 · 2026-12-21 · GPL-3.0-only
  * Original implementation for the macOS composer. Interaction inspired by
  * YunMoQing/Codex-Iris-Prism and RMvdesi/obsidian-prism. Counters only. */
@@ -11,7 +13,7 @@ function studioModelName(model) {
   }
   return node.textContent.trim().replace(/\s+/g,' ').slice(0,80);
 }
-// Only accept Codex limits broadcast by this window. Other products may use
+// Accept only Codex counters from the window or filtered CLI reply. Other products may use
 // identical timings and percentages. Do not derive the period from the slot.
 function studioQuota(params) {
   const raw=params?.rateLimitsByLimitId?.codex ?? params?.rateLimits;
@@ -61,6 +63,7 @@ function studioUsagePanel(format) {
     setAttr(panel,'data-cp-band',band);
     setAttr(panel,'data-empty',percent==null?'':null);
     // Below this point even one bubble can obscure the meniscus on short cards.
+    setAttr(liquid,'data-cp-caution',percent>=85?'':null);
     setAttr(liquid,'data-cp-flow',percent>=18?'':null);
     const level=(percent??0)+'%';
     if(panel.style.getPropertyValue('--cp-fill')!==level)panel.style.setProperty('--cp-fill',level);

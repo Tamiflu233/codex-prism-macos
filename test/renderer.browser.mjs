@@ -1,3 +1,4 @@
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · desktop renderer regressions.
  * Run with npm run test:renderer. Only this optional suite uses playwright-core.
@@ -476,6 +477,42 @@ test('composer glow has no opaque inset strips across window sizes',async t => {
       assert.doesNotMatch(image,/\brgb\(/);
     }
   }
+});
+
+test('Borealis thread waves reach the bottom through the native footer, without dark inset strips',async t=>{
+  const page=await fixture(t,{themeFamily:'borealis',borealisPalette:'mint',borealisMode:'dark'});
+  await page.addStyleTag({content:`[data-thread-composer-backdrop] {
+    --composer-surface-overlay-background:#0e0e11;
+    background:var(--composer-surface-overlay-background);
+  }`});
+  const footer=page.locator('.host-footer');
+  for(const [width,mode] of [[1472,'dark'],[910,'light']]){
+    await page.setViewportSize({width,height:680});
+    if(mode==='light')await page.evaluate(cfg=>window.__codexPrismApplyHostState(cfg,false),
+      normalizeConfig({themeFamily:'borealis',borealisPalette:'mint',borealisMode:mode}));
+    await page.locator('.cb-ambient-wave.is-front path').waitFor({state:'attached',timeout:3000});
+    // Compare the actual paint inside and outside both 16 px insets.
+    const box=await footer.boundingBox();
+    const clip={x:box.x,y:box.y+box.height-6,width:box.width,height:4};
+    const png=await page.screenshot({clip,scale:'css'});
+    const [edge,left,right]=await page.evaluate(async data=>{
+      const image=new Image();
+      image.src='data:image/png;base64,'+data;
+      await image.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=image.width;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(image,0,0);
+      return [6,26,image.width-26].map(x=>[...ctx.getImageData(x,1,1,1).data].slice(0,3));
+    },png.toString('base64'));
+    for(const sample of [left,right])
+      assert.ok(sample.every((v,i)=>Math.abs(v-edge[i])<6),`${mode} wave: ${sample} vs edge ${edge}`);
+    assert.equal(await page.locator('[data-thread-composer-backdrop]').evaluate(n=>getComputedStyle(n).backgroundColor),transparent);
+    assert.equal(await footer.evaluate(n=>getComputedStyle(n,'::after').content),'none');
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('.cb-ambient-host').waitFor({state:'detached',timeout:3000});
+  assert.equal(await footer.evaluate(n=>getComputedStyle(n,'::after').backgroundColor),'rgb(14, 14, 17)');
 });
 
 async function editor(t) {
@@ -2009,14 +2046,16 @@ test('the dock persists each motion switch and previews stay local',async t=>{
   await page.locator('[data-tab=motion]').click({timeout:2400});
   const controls=page.locator('[data-setting]');
   assert.deepEqual((await controls.evaluateAll(list=>list.map(b=>b.dataset.setting))).sort(),
-    ['adaptiveFps','highRefresh','longChat','deepSleep','taskFlow','taskIsland','petWorkbench','blurSaver','inputPriority','onDemand','smartVideo','freezeOnScroll'].sort());
+    ['energySaver','adaptiveFps','highRefresh','longChat','deepSleep','taskFlow','taskIsland','petWorkbench','blurSaver','inputPriority','onDemand','smartVideo','freezeOnScroll'].sort());
   for(const key of await controls.evaluateAll(list=>list.map(b=>b.dataset.setting))){
     const control=page.locator('[data-setting="'+key+'"]');
-    await control.click({timeout:2000});
-    assert.equal(await control.getAttribute('aria-checked'),'false');
-    assert.deepEqual(await page.evaluate(()=>window.requests.at(-1)),{type:'patchConfig',patch:{[key]:false}});
-    await control.click({timeout:2000});
-    assert.equal(await control.getAttribute('aria-checked'),'true');
+    const initial=key!=='energySaver';
+    assert.equal(await control.getAttribute('aria-checked'),String(initial));
+    for(const next of [!initial,initial]){
+      await control.click({timeout:2000});
+      assert.equal(await control.getAttribute('aria-checked'),String(next));
+      assert.deepEqual(await page.evaluate(()=>window.requests.at(-1)),{type:'patchConfig',patch:{[key]:next}});
+    }
   }
   await page.locator('[data-activity=testing]').click();
   await page.waitForSelector('#codex-prism-task-island[data-phase=testing]',{timeout:1800});
@@ -3669,4 +3708,148 @@ test('New Chat keeps a native-resolution glyph atlas on Retina and caps oversize
       await p.screenshot({path:process.env.PRISM_PREVIEW+'/retina.png',clip:{x:628,y:240,width:434,height:230}});
     }
   }
+});
+
+test('Electron keeps one live video and aura on pane switches and shell repairs',async t=>{
+  const {page,video,update}=await playingPaper(t,{darkPalette:'warm',classicFlow:true,smartVideo:false});
+  await page.evaluate(()=>{
+    window.mediaBefore=document.querySelector('.cp-wp-media');
+    window.mediaUrl=mediaBefore.src;
+    document.documentElement.dataset.codexWindowType='electron';
+  });
+  const mounted='main > #codex-prism-wallpaper-layer[data-in-pane] video';
+  await page.locator(mounted).waitFor();
+  const first=await video.evaluate(v=>v.currentTime);
+  await page.evaluate(()=>{
+    const old=document.querySelector('main');
+    const next=document.createElement('main');
+    next.dataset.appShellMainSurface='default';
+    next.id='next-pane';
+    next.append(old.querySelector('[data-app-action-timeline-scroll]').cloneNode(true));
+    old.hidden=true;
+    old.after(next);
+  });
+  await page.locator('#next-pane > #codex-prism-wallpaper-layer video').waitFor();
+  await page.locator('#next-pane .cp-atmosphere[data-cp-flow]').waitFor();
+  await page.waitForFunction(first=>mediaBefore.currentTime>first+.15,first);
+  assert.ok(await video.evaluate(n=>n===mediaBefore && n.src===mediaUrl && !n.paused));
+  await page.evaluate(()=>{
+    document.querySelector('#codex-prism-wallpaper-layer').remove();
+    document.querySelector('.cp-atmosphere').remove();
+  });
+  await page.locator(mounted).waitFor();
+  await page.locator('#next-pane .cp-horizon').waitFor();
+  assert.equal(await page.locator('.cp-wp-media').count(),1);
+  await update({classicFlow:false});
+  assert.equal(await page.locator('.cp-atmosphere[data-cp-flow]').count(),0);
+  assert.ok(await video.evaluate(n=>n===mediaBefore && n.src===mediaUrl && !n.paused));
+  await update({classicFlow:true,wallpaper:{enabled:true,scene:'iris'}});
+  await page.locator('main img.cp-wp-media').evaluate(n=>n.decode());
+  assert.equal(await video.count(),0);
+  await page.evaluate(()=>window.__codexPrismDispose());
+  assert.equal(await page.locator('.cp-atmosphere,#codex-prism-wallpaper-layer').count(),0);
+});
+
+// Studio 720 · modified 2027-01-02 · GPL-3.0-only
+test('720 energy saver pauses the real wallpaper, releases the lens and caret, and resumes in place',async t=>{
+  const {page,video,update}=await playingPaper(t,{motionLevel:'smooth',energySaver:false,macSaver:false,
+    liquidGlass:true,glassStrength:70,smoothCaret:true,performanceMode:false,inputPriority:false,
+    freezeOnScroll:false,smartVideo:false,onDemand:false,blurSaver:false});
+  const editor=page.locator('.ProseMirror'),media=await video.elementHandle();
+  const src=await video.evaluate(n=>n.src);
+  await editor.focus();
+  await page.keyboard.insertText('保留这段草稿');
+  const active=async()=>{
+    await page.locator('[data-cp-glass=lens]').waitFor();
+    await page.locator('[data-codex-prism-caret-visible]').waitFor();
+    await page.waitForFunction(()=>document.querySelector('video.cp-wp-media')?.paused===false);
+    assert.equal(await page.locator('html').getAttribute('data-codex-prism-motion'),'smooth');
+    assert.deepEqual(await video.evaluate((n,old)=>[n===old,n.src],media),[true,src]);
+  };
+  await active();
+  await update({energySaver:true});
+  await page.locator('.cp-smooth-caret').waitFor({state:'detached'});
+  assert.equal(await page.locator('#codex-prism-lens-defs,.cp-glass-light,[data-cp-glass]').count(),0);
+  assert.equal(await page.locator('html').getAttribute('data-codex-prism-motion'),'reduced');
+  assert.notEqual((await caret(page)).native,transparent);
+  assert.deepEqual(await video.evaluate((v,old)=>[v===old,v.src,v.readyState>=2,v.paused],media),[true,src,true,true]);
+  const stoppedAt=await video.evaluate(v=>v.currentTime);
+  await page.keyboard.insertText('。');
+  await page.waitForTimeout(180);
+  assert.deepEqual(await video.evaluate(v=>[v.paused,v.currentTime]),[true,stoppedAt]);
+  await update({energySaver:false});
+  await active();
+  await page.waitForFunction(t=>document.querySelector('video.cp-wp-media').currentTime!==t,stoppedAt);
+  assert.equal(await editor.innerText(),'保留这段草稿。');
+});
+
+// Studio 723 · modified 2027-01-02 · GPL-3.0-only
+test('723 Borealis water masks scrolled transcript pixels but leaves the native footer above both waves',async t=>{
+  // The native transcript is a scrolling sibling, not part of the footer.
+  // A vivid strip makes text leaks detectable even at fractional zoom.
+  const markup=html.replace('<div data-app-action-timeline-scroll>',`<div data-app-action-timeline-scroll class="thread-scroll-container">
+    <div class="column"><div class="turn">A response behind the input</div></div>`)
+    .replace('<div data-thread-scroll-footer>',`<div data-thread-scroll-footer="true">
+      <button id="footer-action" aria-label="Footer action"></button>`)
+    .replace('</style>',`
+      .thread-scroll-container{height:100%;overflow-y:auto}
+      .column{position:relative;height:150%;container-type:inline-size;overflow:clip}
+      .turn{position:absolute;top:60%;height:200px;left:0;width:68%;background:#ff00ff}
+      .host-footer{z-index:20}
+      #footer-action{position:absolute;right:5%;bottom:1px;width:22px;height:12px;
+        border:0;padding:0;background:#00f;pointer-events:auto;z-index:1}
+      </style>`);
+  const page=await fixture(t,{themeFamily:'borealis',borealisPalette:'terracotta',borealisMode:'dark'},markup,compileRuntimeBundle,2);
+  page.setDefaultTimeout(3000);
+  await page.locator('.cb-ambient-wave.is-front path').waitFor({state:'attached'});
+  const footer=page.locator('[data-thread-scroll-footer]');
+  const stage=page.locator('.cb-ambient-wave-stage');
+  for(const [width,zoom] of [[1472,1],[978,1.125]]){
+    await page.setViewportSize({width,height:680});
+    await page.evaluate(scale=>{
+      document.querySelector('main').style.zoom=scale;
+      document.querySelector('.thread-scroll-container').scrollTop=48;
+      document.querySelector('#footer-action').onclick=()=>window.footerClicked=true;
+      window.footerClicked=false;
+    },zoom);
+    const bounds=await footer.boundingBox();
+    const clip={x:Math.ceil(bounds.x),y:Math.floor(bounds.y+bounds.height)-100,
+      width:Math.floor(bounds.width)-1,height:100};
+    const png=await page.screenshot({clip,scale:'css'});
+    const samples=async png=>page.evaluate(async data=>{
+      const image=new Image();
+      image.src='data:image/png;base64,'+data;
+      await image.decode();
+      const c=document.createElement('canvas');
+      c.width=image.width;c.height=image.height;
+      const ctx=c.getContext('2d');
+      ctx.drawImage(image,0,0);
+      const rgb=(x,y)=>[...ctx.getImageData(x,y,1,1).data].slice(0,3);
+      return [rgb(6,20),rgb(6,94),rgb(c.width/2,94),rgb(c.width*.95-10,94)];
+    },png.toString('base64'));
+    const [above,side,below,action]=await samples(png);
+    await page.locator('.turn').evaluate(turn=>turn.style.visibility='hidden');
+    const [background,edge,center]=await samples(await page.screenshot({clip,scale:'css'}));
+    await page.locator('.turn').evaluate(turn=>turn.style.removeProperty('visibility'));
+    assert.notDeepEqual(above,background);
+    // The native input shadow can still be settling by a couple of levels.
+    for(const [actual,expected] of [[side,edge],[below,center]])
+      assert.ok(actual.every((v,i)=>Math.abs(v-expected[i])<=3),
+        'submerged transcript at '+zoom+'×: '+actual+' vs '+expected);
+    assert.deepEqual(action,[0,0,255]);
+    await page.locator('#footer-action').click();
+    assert.equal(await page.evaluate(()=>window.footerClicked),true);
+    assert.equal(await stage.evaluate(n=>getComputedStyle(n).pointerEvents),'none');
+    // React can replace the footer without replacing its parent pane.
+    await footer.evaluate(old=>{
+      const fresh=old.cloneNode(true);
+      fresh.querySelector('.cb-ambient-wave-stage')?.remove();
+      old.replaceWith(fresh);
+    });
+    await footer.locator('.cb-ambient-wave-stage').waitFor();
+    assert.equal(await stage.count(),1);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await stage.waitFor({state:'detached'});
+  assert.equal(await footer.evaluate(n=>getComputedStyle(n).isolation),'auto');
 });

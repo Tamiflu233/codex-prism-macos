@@ -1,3 +1,5 @@
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Codex Prism Mac, local Studio gallery · 2026-12-21 · GPL-3.0-only */
 :host {
@@ -45,6 +47,10 @@
 .studio-classic {font-size:12px}
 .studio-classic summary {cursor:pointer;user-select:none;color:var(--ink-secondary);padding:4px 0}
 .studio-classic .theme-grid {margin-top:7px}
+.studio-energy {display:inline-flex;gap:7px;align-items:center;font-weight:580}
+.studio-energy svg {color:var(--accent)}
+.studio-energy-control .hint {margin:4px 0 0}
+.studio-energy-control:has([aria-checked=true]) .studio-energy {color:var(--accent)}
 .studio-kits {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .studio-kit {
   display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 2px 9px;gap:7px;
@@ -52,6 +58,7 @@
   &:hover {background:var(--accent-soft);border-color:var(--accent-edge)}
   & svg {color:var(--accent)}
   &[data-kit="spark"] svg {color:light-dark(#8e479a,#dba8fa)}
+  &[aria-pressed=true] {background:var(--accent-soft);border-color:var(--accent-edge);color:var(--accent)}
   &[data-kit="leaf"] svg {color:light-dark(#2e7745,#99deab)}
 }
 .studio-slot b {font:11px var(--font-mono);color:var(--ink-muted)}
@@ -104,3 +111,16 @@
   }
   .scene-name,.studio-cover .checked,.scene-tile .checked {z-index:1}
 }
+
+/* Studio 713 · 2027-01-01 · GPL-3.0-only */
+.studio-borealis {display:grid;grid-template-columns:repeat(auto-fit,minmax(69px,1fr));gap:8px}
+.studio-ceramic {
+  position:relative;display:grid;place-items:center;gap:6px;padding:10px 1px 8px;
+  color:var(--ink);background:linear-gradient(150deg,var(--glaze),var(--clay));border-radius:14px;
+  font-size:11px;font-weight:550;box-shadow:0 0 0 1px var(--hairline),inset 0 1px #fff2;
+}
+.studio-family {display:grid;grid-template-columns:1fr 1fr}
+.studio-ceramic img {width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 4px 5px #0002)}
+.studio-ceramic svg {position:absolute;right:5px;top:5px}
+.studio-ceramic:hover,.studio-ceramic:focus-visible {box-shadow:0 0 0 1px var(--wash)}
+.studio-ceramic[aria-pressed=true] {box-shadow:0 0 0 2px var(--accent)}

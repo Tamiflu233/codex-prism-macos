@@ -1,0 +1,117 @@
+/* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 715 · GPL-3.0-only · Adapted 2027-01-01 from TsunamiFisher/codex-borealis src/ui/living.js and living.css. */
+@keyframes ag-br-lv-comp-press{0%{transform:translate3d(0,0,0) scale(1)}36%{transform:translate3d(0,1.5px,0) scale(.993)}100%{transform:translate3d(0,0,0) scale(1)}}
+@keyframes ag-br-lv-msg-launch{0%{opacity:0;transform:translate3d(10px,16px,0) scale(.94)}62%{opacity:1;transform:translate3d(-1px,-2px,0) scale(1.01)}100%{opacity:1;transform:none}}
+@keyframes ag-br-lv-confetti{0%{opacity:1;transform:translate3d(0,0,0) scale(.45) rotate(0deg)}24%{opacity:1;transform:translate3d(calc(var(--dx,0px) * .68),calc(var(--dy,-18px) * .68),0) scale(1.06) rotate(calc(var(--rot,60deg) * .5))}100%{opacity:0;transform:translate3d(var(--dx,0px),var(--dy,-24px),0) scale(.62) rotate(var(--rot,90deg))}}
+@keyframes ag-br-lv-copy-check{0%{transform:scale(.88)}52%{transform:scale(1.08)}100%{transform:scale(1)}}
+html[data-codex-prism-borealis]{
+ --cb-sp-fast:cubic-bezier(.22,1.15,.36,1);
+ --cb-eo:cubic-bezier(.31,.94,.34,1);
+ --cb-cb:cubic-bezier(.22,1,.36,1);
+ --cb-wf-bk:13%;
+ --cb-wf-fr:24%;
+}
+html[data-codex-prism-borealis][data-codex-prism-theme=dark]{--cb-wf-bk:16%;--cb-wf-fr:28%}
+/* Keep native positioning, including absolute split panes. Only the active
+   conversation backing may sit between the dot field and message content. */
+[data-cb-ambient-surface="1"] {isolation:isolate}
+[data-cb-ambient-surface="1"][data-cp-clay-position] {position:relative!important}
+html[data-codex-prism-borealis] #root [data-cb-ambient-surface="1"] {
+  background-color:var(--cp-bg)!important;
+  & > :has(> [data-app-shell-main-pane]),
+  & > [class*="before:bg-surface"]::before,
+  & > [class*="before:bg-surface"] > [data-app-shell-main-pane],
+  & :is([data-app-shell-main-pane][data-app-shell-workspace-layout],[data-app-shell-pane-content-viewport],
+    [data-app-shell-active-page="true"]):not([role=dialog] *) {background:transparent!important}
+  /* Codex paints an inset gradient and solid bottom strip outside the
+     composer. Leave the native footer geometry and input shadow intact. */
+  & :is([data-app-action-timeline-scroll],.thread-scroll-container) > :has(> [data-thread-scroll-footer]) {
+    &::before,&::after {content:none!important}
+    & [data-thread-composer-backdrop] {--composer-surface-overlay-background:transparent!important}
+  }
+}
+.cb-ambient-host{
+ position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:layout style paint;
+}
+.cb-ambient-dots-canvas{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
+.cb-ambient-wave-stage{position:absolute;left:0;right:0;bottom:0;z-index:2;height:104px;pointer-events:none;overflow:hidden}
+/* Limit the negative layer to this footer. Its controls stay above the water
+   while the opaque SVG paths cover the moving messages below the waterline. */
+[data-thread-scroll-footer]:has(> .cb-ambient-wave-stage){isolation:isolate}
+[data-thread-scroll-footer] > .cb-ambient-wave-stage{z-index:-1}
+.cb-ambient-wave{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:1}
+.cb-ambient-wave.is-back{color:color-mix(in srgb,var(--ag-br-wave-col) var(--cb-wf-bk),var(--cp-bg));opacity:1}
+.cb-ambient-wave.is-front{color:color-mix(in srgb,var(--ag-br-wave-col) var(--cb-wf-fr),var(--cp-bg));opacity:1}
+.ag-br-celebrate-burst{position:fixed;z-index:2147482900;pointer-events:none;width:0;height:0;overflow:visible}
+.ag-br-lv-confetti-bit{position:absolute;left:-4px;top:-4px;animation:ag-br-lv-confetti .52s var(--cb-cb) forwards}
+.ag-br-lv-comp-press{animation:ag-br-lv-comp-press 280ms var(--cb-eo)}
+.ag-br-lv-msg-launch{animation:ag-br-lv-msg-launch 400ms var(--cb-sp-fast)}
+.ag-br-lv-copy-check{animation:ag-br-lv-copy-check 290ms var(--cb-sp-fast)}
+
+html[data-codex-prism-borealis] #root [data-composer-trailing-controls] button:has(> .cp-clay-action) {
+  position:relative;isolation:isolate;
+}
+.cp-clay-action {
+  position:absolute;inset:-14%;width:128%;height:128%;pointer-events:none;z-index:-1;
+  opacity:.8;mask:radial-gradient(circle,transparent 12%,#0009 32%,black 49%,transparent 61%);
+}
+
+/* Studio 719 · modified 2027-01-02 · GPL-3.0-only
+   Voice glyph timing adapted from codex-borealis living.css. The two
+   decorative layers never participate in layout or native hit testing. */
+@keyframes cp-voice-breathe {
+  0%,100% {transform:scaleY(.88);opacity:.82}
+  50% {transform:scaleY(1.06);opacity:1}
+}
+@keyframes cp-voice-sing {
+  0%,100% {transform:scaleY(var(--low,.62))}
+  50% {transform:scaleY(var(--high,1.38))}
+}
+@keyframes cp-voice-swirl {to {transform:rotate(360deg)}}
+html[data-codex-prism-enabled="1"][data-codex-prism-borealis] #root [data-composer-surface-variant] [data-composer-trailing-controls] button[data-cp-clay-voice] {
+  position:relative;isolation:isolate;border-radius:50%!important;
+  background:color-mix(in srgb,var(--cp-ink) 4%,var(--cp-card))!important;
+  box-shadow:0 2px 5px #0002!important;color:transparent!important;
+  & > :not(.cp-clay-voice,.cp-clay-action) {opacity:0!important}
+  & > .cp-clay-action {
+    mask:none;max-width:none;z-index:0;opacity:0;transition:opacity 220ms ease-out;
+  }
+  &:has(> .cp-clay-voice[data-hot]) > .cp-clay-action {opacity:1;transition-duration:135ms}
+  & > .cp-clay-voice {
+    position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;
+    gap:2px;pointer-events:none;color:color-mix(in srgb,var(--cp-ink) 88%,var(--cp-tint));transition:color .16s;
+    & > i {
+      display:block;width:2px;height:5.5px;border-radius:2px;background:currentColor;
+      animation:cp-voice-breathe var(--idle) ease-in-out var(--delay) infinite;
+    }
+    & > i:first-child {--idle:2.4s;--delay:0s;--speed:.76s;--beat:0s}
+    & > i:nth-child(2) {height:10px;--idle:2.1s;--delay:-.32s;--speed:.68s;--beat:-.11s;--low:.78;--high:1.22}
+    & > i:last-child {--idle:2.5s;--delay:-.64s;--speed:.8s;--beat:-.22s}
+    &[data-hot] {color:white}
+    &[data-hot] > i {
+      animation:cp-voice-sing var(--speed) ease-in-out var(--beat) infinite;
+      box-shadow:0 .5px 2px #13133477;
+    }
+    &[data-paused] > i {animation-play-state:paused}
+    &[data-fallback]::before {
+      content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;opacity:0;
+      transition:opacity .2s;box-shadow:inset -1px 1px 1px #fffe,inset 2px -3px 5px #16245255;
+      background:radial-gradient(ellipse at 32% 20%,#fff8,transparent 41%),
+        conic-gradient(from 32deg at 30% 60%,#f8749a,#e5c24a,var(--cp-tint),#4068f4,#f8749a);
+    }
+    &[data-fallback][data-hot]::before {opacity:1;animation:cp-voice-swirl 3.6s linear infinite}
+  }
+  &[data-cp-clay-voice="home"] {
+    background:transparent!important;box-shadow:none!important;
+    & > .cp-clay-voice {color:var(--cp-muted)}
+    & > .cp-clay-voice[data-hot] {color:var(--cp-tint)}
+    & > .cp-clay-voice::after {
+      content:"";position:absolute;width:6px;height:6px;left:calc(50% + 4px);top:calc(50% - 9px);
+      background:currentColor;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);
+      transition:transform 250ms ease;
+    }
+    & > .cp-clay-voice[data-hot]::after {transform:rotate(90deg) scale(1.3)}
+  }
+}

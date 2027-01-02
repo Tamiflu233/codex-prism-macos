@@ -1,3 +1,4 @@
+/* Studio 715 · modified 2027-01-01 · GPL-3.0-only */
 /* Obsidian Prism © 2026 RMvdesi · GPL-3.0-only · RMvdesi/obsidian-prism @ 7a8f205
  * Adapted for Codex Prism, 2026-12-14. Private renderer scope and Codex DOM bindings. */
 // Obsidian Prism — 300Hz GPU Canvas Prism Rim Module (prism-rim-canvas.js)
@@ -32,7 +33,7 @@ const rimCore = (function (root) {
   const isP = (b) => ga(b, PB) === '1', CAP = { capture: true, passive: true };
   const parseAmbientScale = (r) => rippleCore?.parseAmbientScale ? rippleCore.parseAmbientScale(r) : r == null || r === '' ? 1 : mx(0, mn(1, +r > 1 ? +r / 100 : Number.isFinite(+r) ? +r : 1));
   function createPrismRimCanvasController({
-    isDestroyed: dead, isDarkTheme: isDk, motionReduced: mRed, getMinFrameGapMs: gGap, getAmbientIntensity: gAmb, getAccentTone: gAcc,
+    isDestroyed: dead, isDarkTheme: isDk, motionReduced: mRed, getMinFrameGapMs: gGap, getAmbientIntensity: gAmb, getAccentTone: gAcc, getStudioStops,
     canMountRealCanvas: canCv, setAttrIfChanged: sA, runGuardedMut: gM, getActiveCrystalTrack: gTrk, setCrystalPointerClient: sCrys,
     onPointerActivity: onAct, onComposerRimUpdate: onComp, isSuspended, getBubbles, getActiveBox,
   }) {
@@ -64,19 +65,20 @@ const rimCore = (function (root) {
     const readWpSpec = (ev, noGcs) => {
       const h = getHtml();
       let next = null, sig = '';
+      let sp=getStudioStops?.();
       if (h && wpOn() && ga(h, 'data-codex-prism-tint') === '1') {
         const dt = ev?.detail;
-        let sp = dt && [0,1,2,3].map((i) => String(dt['glow' + i] || dt['sp' + i] || dt['prism' + i] || '').trim());
+        sp = dt && [0,1,2,3].map((i) => String(dt['glow' + i] || dt['sp' + i] || dt['prism' + i] || '').trim());
         if (!okC(sp)) sp = rdSp(h.style);
         if (!okC(sp)) {
           if (noGcs) return -1;
           const gcs = winOf()?.getComputedStyle || G.getComputedStyle;
           if (isFn(gcs)) T(() => { sp = rdSp(gcs(h)); });
         }
-        if (okC(sp)) {
-          const s3 = sp[3]; sig = sp.join('|');
-          next = [[0,W98],[.1,sp[0]],[.34,sp[1]],[.6,sp[2]],[.85,s3],[1,s3[0]==='#'&&s3.length===7?s3+'00':rz('0,0,0')]];
-        }
+      }
+      if (okC(sp)) {
+        const s3 = sp[3]; sig = sp.join('|');
+        next = [[0,W98],[.1,sp[0]],[.34,sp[1]],[.6,sp[2]],[.85,s3],[1,s3[0]==='#'&&s3.length===7?s3+'00':rz('0,0,0')]];
       }
       if (sig === wpSig) return false;
       wpSpec = next; wpSig = sig;

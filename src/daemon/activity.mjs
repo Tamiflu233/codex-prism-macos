@@ -1,3 +1,4 @@
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism Mac Studio 704 · GPL-3.0-only · 2026-12-22
  * Account activity only, via the documented Codex app-server stdio protocol.
@@ -36,7 +37,35 @@ function snapshot(result) {
 
 // The caller supplies the trusted CLI path. Neither paths nor request fields
 // come from the renderer. Leave authentication to the CLI's own sign-in.
-export async function readActivity(executable,{signal,timeoutMs=12000}={}) {
+export function readActivity(executable,options) {
+  return readReport(executable,{id:1,method:'account/usage/read'},snapshot,options);
+}
+
+// Retain only the two published Codex windows. Do not pass through the account,
+// plan, credits, unrelated products, or an arbitrary server error string.
+function quotaSnapshot(result) {
+  const limits=result.rateLimitsByLimitId?.codex ?? result.rateLimits;
+  if (!record(limits) || (limits.limitId ? limits.limitId!=='codex' :
+      limits.limitName && !/^codex$/i.test(limits.limitName)))return null;
+  const rateLimits={limitId:'codex'};
+  for (const key of ['primary','secondary']) {
+    const w=limits[key];
+    if(!record(w))continue;
+    const {usedPercent,windowDurationMins,resetsAt}=w;
+    if(!Number.isFinite(usedPercent) || usedPercent<0 || usedPercent>100 ||
+       !Number.isSafeInteger(windowDurationMins) ||
+       Math.min(Math.abs(windowDurationMins-300),Math.abs(windowDurationMins-10080))>1)continue;
+    if(resetsAt!=null && (!Number.isSafeInteger(resetsAt) || resetsAt>8640000000000 || resetsAt*1000<=Date.now()))continue;
+    rateLimits[key]={usedPercent,windowDurationMins,resetsAt:resetsAt??null};
+  }
+  return {rateLimits};
+}
+export function readQuota(executable,options) {
+  return readReport(executable,{id:1,method:'account/rateLimits/read',params:{excludeResetCreditDetails:true}},
+    quotaSnapshot,options);
+}
+
+async function readReport(executable,request,parse,{signal,timeoutMs=12000}={}) {
   if (typeof executable !== 'string' || !isAbsolute(executable) || signal?.aborted ||
       !Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 60000) throw unavailable();
   const env = {};
@@ -97,8 +126,8 @@ export async function readActivity(executable,{signal,timeoutMs=12000}={}) {
       if (expected === 0) {
         expected = 1;
         send({method:'initialized',params:{}});
-        send({id:1,method:'account/usage/read'});
-      } else finish(snapshot(reply.result));
+        send(request);
+      } else finish(parse(reply.result));
     }
     child.stdout.setEncoding('utf8');
     child.stdout.on('data',chunk => {

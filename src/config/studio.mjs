@@ -1,3 +1,5 @@
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Codex Prism · independent Mac edition · GPL-3.0-only · 2026-12-21
  * Local paired palettes and the subset saved by visual presets.
@@ -22,7 +24,25 @@ export const LOOKS = [
     dark:['#091b21','#06151b','#112d36','#e0f8fa','#70daca','#599dea'],
     light:['#edf9f8','#d7eeec','#fcffff','#123440','#096b70','#2863a5']},
 ];
+// Studio 713 · 2027-01-01. Adapted from RMvdesi/prism-borealis-console
+// v0.2.5 borealis-styles-tokens.css. Light mode uses the stronger ink accent
+// for small text. These are paired palettes, never wallpaper scene keys.
+export const BOREALIS = [
+  {id:'borealis-terracotta',name:['暖陶','Terracotta'],
+    dark:['#1c1816','#151211','#25201d','#f5efea','#e6915c','#f5b88f'],
+    light:['#f8f5f0','#f1ece6','#ffffff','#241d19','#8a4319','#c25e28']},
+  {id:'borealis-lilac',name:['丁香','Lilac'],
+    dark:['#141217','#18151e','#221e2d','#f0eff5','#a98ef5','#cbb8ff'],
+    light:['#f7f5fb','#efecf6','#ffffff','#201a2e','#58369e','#7350c4']},
+  {id:'borealis-mint',name:['薄荷','Mint'],
+    dark:['#161d1b','#101514','#1e2724','#edf5f2','#5ec4a6','#9be2cd'],
+    light:['#f4f8f6','#eaf1ee','#ffffff','#162420','#115e4b','#1d836b']},
+  {id:'borealis-midnight',name:['深海夜','Deep Night'],
+    dark:['#171b22','#101318','#1f242e','#f0f4f8','#4fc3e8','#9ee0f8'],
+    light:['#f4f7fa','#ebf0f5','#ffffff','#15202b','#1a5276','#2b76a8']},
+];
 export const PRESET_KEYS = [
+  'themeFamily','borealisPalette','borealisMode','borealisStage','borealisThread','borealisLive','borealisSkin','borealisFps','borealisLiteOrb','borealisSound',
   'themeMode','darkPalette','lightPreset','accent','autoTint','liquidGlass','glassStrength','intensity',
   'ripple','motionLevel','performanceMode','highRefresh','smartVideo','onDemand','freezeOnScroll',
   'inputPriority','blurSaver','cornerStyle','bubbleStyle','ambientGlow','classicFlow','inkFlow','ambientAurora',

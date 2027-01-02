@@ -1,7 +1,8 @@
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* GPL-3.0-only · Mac Studio 700 · 2026-12-21 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LOOKS,PRESET_KEYS} from '../src/config/studio.mjs';
+import {BOREALIS,LOOKS,PRESET_KEYS} from '../src/config/studio.mjs';
 import {normalizeConfig,SCENES} from '../src/config/schema.mjs';
 import {mkdtempSync,rmSync,realpathSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -26,6 +27,30 @@ test('All paired themes have matching art, valid colors and sufficient palette c
         const a=y(bg),b=y(ink);
         const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
         assert.ok(ratio>=4.5,look.id+' '+ink+' on '+bg+' '+ratio);
+      }
+    }
+  }
+});
+test('Borealis persists four independent pairs with readable accent text and no phantom scene',()=>{
+  assert.equal(new Set(BOREALIS.map(x=>x.id)).size,4);
+  for(const look of BOREALIS){
+    assert.ok(!SCENES.includes(look.id));
+    const patch={themeMode:'auto',themeFamily:'borealis',borealisMode:'light',borealisPalette:look.id.slice(9),
+      darkPalette:'warm',lightPreset:'alabaster',borealisStage:false};
+    const old=normalizeConfig({themeMode:'dark',darkPalette:look.id+'-dark',lightPreset:look.id+'-light'});
+    assert.equal(old.themeFamily,'borealis');
+    assert.equal(old.borealisMode,'dark');
+    assert.equal(old.borealisPalette,patch.borealisPalette);
+    assert.deepEqual(normalizeConfig(old),old);
+    const cfg=normalizeConfig({...patch,presets:[patch]});
+    for(const [key,value] of Object.entries(patch)){
+      assert.equal(cfg[key],value);
+      assert.equal(cfg.presets[0][key],value);
+    }
+    for(const colors of [look.light,look.dark]){
+      for(const bg of colors.slice(0,3))for(const ink of colors.slice(3,5)){
+        const a=y(bg),b=y(ink);
+        assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,look.id+' '+ink+' on '+bg);
       }
     }
   }

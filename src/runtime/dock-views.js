@@ -1,4 +1,5 @@
-/* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
 /* macOS port · modified 2026-12-17 · GPL-3.0-only */
 /* Codex Prism Dock · GPL-3.0-only · 2026-12-14
  * Only trusted paths go into SVG. Filenames and labels are always text nodes. */
@@ -64,6 +65,16 @@ function toggle(label,on,run,help='') {
   if(help){b.title=help;b.setAttribute('aria-description',help);}
   setAttr(b,'aria-checked',!!on);
   return b;
+}
+function energyControl() {
+  const title=text('能效模式','Energy saver');
+  const hint=text('暂停动态壁纸、实时 3D、玻璃折射和装饰动画，关闭后沿用原设置。',
+    'Pause animated wallpapers, live 3D, refraction and decorative motion. Turn off to resume your settings.');
+  const sw=toggle(title,config.energySaver,v=>patchConfig({energySaver:v}),hint);
+  sw.dataset.setting=sw.dataset.focus='energySaver';
+  const row=line(el('span','studio-energy',icon('leaf',16),title),sw);
+  return el('div','studio-energy-control',row,note(systemSaver()?
+    text('macOS 低电量精简也在生效。可在「工坊」中关闭。','Mac Low Power Mode is active for this launch. Manage it in Studio.'):hint));
 }
 function prismSwitch(label) {
   return toggle(label,config.enabled,v=>patchConfig({enabled:v}),
@@ -199,9 +210,10 @@ function appearanceView(ui) {
   const bubble=text('气泡材质','Message style'), corner=text('圆角','Corners'), glow=text('环境光','Ambient light');
   return [
     studioGallery(ui,themes),
-    surfaces,
+    ...isBorealis()?[]:[surfaces,
     card(heading(text('新聊天','New chat')),
       usageToggle('homeActivity',text('活动热力图','Activity heatmap'),text('在新聊天输入框上方显示每日 Token。仅在打开新聊天或点刷新时通过本机 Codex CLI 读取账户汇总，不读取对话。','Show daily tokens above the new chat composer. Uses the local Codex CLI for account totals when opening or refreshing. No chat history.'))),
+    ],
     card(heading(text('对话用量','Conversation usage')),
       segments(text('统计布局','Stats layout'),[['auto',text('自动','Auto')],['compact',text('精简','Compact')],['off',text('关闭','Off')]],
         config.statsLayout,statsLayout=>patchConfig({statsLayout}),'wide'),
@@ -218,7 +230,7 @@ function appearanceView(ui) {
       usageToggle('outputTps',text('输出速度 · TPS','Output speed · TPS'),text('显示两次用量更新之间平均每秒输出的 token 数，包含等待时间。','Show average output tokens per second between reports, including waits.')),
       config.outputTps && note(text('TPS 是两次用量更新之间每秒输出的 token 数，包含等待时间。新一轮先沿用上次读数，无法确认会话时显示 —。',
         'TPS counts output tokens per second between usage reports, including waits. The previous reading stays until a new one is available for the same chat.'))),
-    card(line(el('span','tint-label',autoLabel,tintStrip),
+    ...isBorealis()?[]:[card(line(el('span','tint-label',autoLabel,tintStrip),
           toggle(autoLabel,autoOn,on=>patchConfig(on?{accent:'follow',autoTint:true}:{autoTint:false}),
             text('从壁纸提取强调色。手动选择强调色会关闭自动取色。','Pick an accent from the wallpaper. Choosing an accent manually overrides it.'))),
       autoOn && !config.wallpaper.enabled && note(text('打开壁纸后，强调色会随画面变化。','Enable a wallpaper to sample its colors.')),
@@ -231,13 +243,13 @@ function appearanceView(ui) {
     card(line(glow,toggle(glow,config.ambientGlow,v=>patchConfig({ambientGlow:v}),
       text('显示输入框附近的柔和光晕。字符波纹可单独设置。','Show a soft glow near the input box. Character ripples have a separate setting.'))),slider(text('光效强度','Intensity'),'intensity',100),
       line(text('字符波纹','Character ripples'),segments(text('字符波纹','Character ripples'),[['off',text('关闭','Off')],['home',text('新对话','New chat')],['all',text('全部','All')]],config.ripple,v=>patchConfig({ripple:v}))),
-      note(lowPower() ? text('低电量启动时暂停字符波纹。','Ripples pause on low-power launches.') : config.performanceMode ? text('要显示字符波纹，请先关闭「动效 → Prism 轻量模式」。','Turn off Lightweight Prism in Motion to show character ripples.') :
+      note(lowPower() ? text('能效模式或低电量精简已暂停字符波纹。','Energy saver or Mac Low Power Mode has paused character ripples.') : config.performanceMode ? text('要显示字符波纹，请先关闭「动效 → Prism 轻量模式」。','Turn off Lightweight Prism in Motion to show character ripples.') :
         !config.intensity ? text('光效强度为 0，调高后才能看到字符波纹。','Raise intensity above zero to see character ripples.') :
         !moving() ? text('当前只显示静态字符。启用「顺滑」或「灵动」并允许系统动画后，字符才会动。','For moving characters, select Smooth or Ultra and allow system animations.') :
         text('背景字符会跟随鼠标变化。选「全部」也会在已有对话中显示。','Show characters that react to the pointer. New chat shows them before the first message. All also shows them in existing chats.'))),
     nativeExportCard(ui),
     line(nativeLabel,toggle(nativeLabel,native,on=>patchConfig(on ? {themeMode:'auto',darkPalette:'host',lightPreset:'host'} : {darkPalette:'obsidian',lightPreset:'crystal'}),
-      text('使用 Codex 自带的深浅配色，保留 Prism 的其他效果。','Use the built-in Codex palette and keep other Prism effects.'))),
+      text('使用 Codex 自带的深浅配色，保留 Prism 的其他效果。','Use the built-in Codex palette and keep other Prism effects.')))],
   ];
 }
 function wallpaperView(ui) {
@@ -273,7 +285,7 @@ function wallpaperView(ui) {
         return;
       }
       if (media && !paper.getPreviewUrl(key)) ui.loading();
-      patchConfig({enabled:true,wallpaper:{enabled:true,scene:scene?key:'',recent,
+      patchConfig({enabled:true,...(config.accent==='follow'?{autoTint:true}:{}),wallpaper:{enabled:true,scene:scene?key:'',recent,
         ...(media && {...media,kind:media.mime.startsWith('video/')?'video':'image'})}});
     };
     const preview = thumb ? el('img','') : icon(media?.mime.startsWith('video/')?'play':'wallpaper',22);
@@ -306,6 +318,10 @@ function wallpaperView(ui) {
   return [
     el('section','themes',heading(text('壁纸画廊','Wallpapers'),power),
       wp.enabled && note(text('当前壁纸 · ','Current wallpaper · ')+(items.find(x=>x.key===active)?.name || wp.name)),tabs,list.length?tiles:note(empty),upload),
+    card(line(text('背景光影','Background motion'),toggle(text('背景光影','Background motion'),config.classicFlow,
+      value=>patchConfig({classicFlow:value}),text('让主题极光叠加在壁纸上。','Animate the theme aurora over the wallpaper.'))),
+      config.classicFlow && (!config.ambientGlow || !config.intensity || !moving() || lightweight() || config.reduceCodexMotion) &&
+      note(text('极光已暂停，请检查环境光、强度和动效设置。','Aurora paused. Check ambient light, intensity and motion settings.'))),
     card(heading(text('光学调节','Optics'),wp.blur>0 && button('chip',text('清晰原图','Clear image'),()=>{
       const blur=wp.blur;
       update({blur:0});
@@ -331,7 +347,7 @@ function motionView(ui) {
       if(!effects.preview(kind))ui.toast(text('打开对话后即可预览','Open a conversation to preview'));
     },icon('play',12),name);
     b.dataset.activity=kind;
-    b.disabled=!config.enabled || !(config.taskIsland || (moving() && (config.taskFlow || (config.petWorkbench && config.mascot.enabled))));
+    b.disabled=!config.enabled || !(config.taskIsland || (moving() && (config.taskFlow || (!isBorealis() && config.petWorkbench && config.mascot.enabled))));
     previews.append(b);
   }
   const light=text('Prism 轻量模式','Lightweight Prism'), reduce=text('简化 Codex 动效','Reduce Codex motion');
@@ -353,7 +369,7 @@ function motionView(ui) {
       button('chip',val==='default'?text('默认','Default'):val,()=>patchConfig({[key]:val})),config[key]===val))));
   }
   return [
-    card(heading(text('动效强度','Motion')),
+    card(energyControl(),heading(text('动效强度','Motion')),
       segments('motion',[['off',text('关闭','Off')],['reduced',text('轻微','Minimal')],['smooth',text('顺滑','Smooth')],['ultra',text('灵动','Ultra')]],config.motionLevel,v=>patchConfig({motionLevel:v}),'wide'),
       note(text('顺滑和灵动可显示推理滑块星光与上下文试管气泡。省电或减少动态效果时保持静态。','Smooth and Ultra add slider stars and context bubbles. Power saving and reduced motion keep them still.')),
       line(caretTitle,toggle(caretTitle,config.smoothCaret,v=>patchConfig({smoothCaret:v}),
@@ -364,9 +380,9 @@ function motionView(ui) {
         text('任务开始或完成时，输入框边缘会闪过一道光。','A light runs around the input box when a task starts or finishes.')),
       option('taskIsland',text('顶部任务进度','Task progress at the top'),
         text('在窗口顶部显示当前步骤、耗时和已报告的文件数与测试结果。','Show the current step, elapsed time and any reported file counts or test results.')),
-      option('petWorkbench',text('桌宠工作台','Pet workbench'),
+      !isBorealis() && option('petWorkbench',text('桌宠工作台','Pet workbench'),
         text('写代码、测试或等待确认时，桌宠会换上对应的道具。','Pets use different props for coding, testing and approval requests.')),
-      !config.mascot.enabled && note(text('在「伙伴」中打开桌宠即可看到工作台。','Enable a companion in Pets to see its desk.')),
+      !isBorealis() && !config.mascot.enabled && note(text('在「伙伴」中打开桌宠即可看到工作台。','Enable a companion in Pets to see its desk.')),
       previews,note(text('只在本机预览，不会执行命令或发送消息。','Local previews never run commands or send messages.'))),
     card(heading(text('渲染性能','Rendering'),icon('system',16)),
       option('adaptiveFps',text('自适应帧率','Adaptive frame rate'),
@@ -377,7 +393,7 @@ function motionView(ui) {
         text('对话达到 24 轮后，只给屏幕附近和最新一轮的消息绘制气泡特效。','From 24 turns on, draw bubble effects only near the screen and on the latest turn.')),
       option('deepSleep',text('最小化时深度休眠','Free effects when hidden'),
         text('窗口隐藏或最小化后，暂停视频并释放光效和桌宠占用的显存。返回时自动恢复。','Pause video and free graphics memory for lighting and pets while hidden or minimized. Restore them when visible.'))),
-    card(heading(text('智能节能','Smart power saving'),icon('motion',16)),
+    ...(isBorealis()?[]:[card(heading(text('智能节能','Smart power saving'),icon('motion',16)),
       option('onDemand',text('空闲时暂停装饰','Pause idle effects'),
         text('约 5 秒后暂停交互光晕和闲置桌宠。背景光影与新聊天字符波纹可单独关闭。','Pause interactive glow and idle pets after 5 seconds. Background motion and new chat ripples have separate controls.')),
       option('smartVideo',text('阅读时降低视频帧率','Lower video FPS when idle'),
@@ -388,13 +404,20 @@ function motionView(ui) {
         text('要让后台视频继续播放，请同时关闭此项和「壁纸 → 失焦时暂停视频」。','Pause video and lighting when switching windows. To keep video playing, also turn off Pause video on blur in Gallery.')),
       option('inputPriority',text('打字时暂停视频','Pause video while typing'),
         text('打字或选词结束约 0.3 秒后续播。新对话的字符波纹保持动态。','Pause video and defer glass updates during typing and IME composition. Video resumes after about 0.3 s. New chat ripples keep moving.'))),
+    ]),
     card(heading(text('性能','Performance')),
+      ...(isBorealis()?[
+        line(light,toggle(light,config.performanceMode,v=>patchConfig({performanceMode:v}))),
+        line(reduce,toggle(reduce,config.reduceCodexMotion,v=>patchConfig({reduceCodexMotion:v}))),
+        note(text('轻量模式或减少动态效果会暂停首页浮动，保留时钟。','Lightweight or reduced motion pauses the floating objects but keeps the clock.'))
+      ]:[
       line(light,toggle(light,config.performanceMode,v=>patchConfig({performanceMode:v}),
         text('保留壁纸、光标和桌宠，关闭字符波纹、动态边光和玻璃折射。','Keep wallpaper, the caret and pets. Turn off character ripples, moving edges and refraction.'))),
       note(text('关闭字符波纹、动态边光和玻璃折射。保留壁纸、静态光晕、光标和桌宠。','Turn off character ripples, moving edges and refraction. Keep wallpaper, a static glow, the caret and pets.')),
       line(reduce,toggle(reduce,config.reduceCodexMotion,v=>patchConfig({reduceCodexMotion:v}),
         text('缩短 Codex 界面过渡，保留进度提示和 Prism 特效。','Shorten Codex transitions and keep progress indicators and Prism effects.'))),
-      note(text('减少左栏、对话和菜单的过渡动画。保留进度提示和 Prism 字符波纹。','Reduce sidebar, chat and menu transitions. Keep progress indicators and Prism ripples.'))),
+      note(text('减少左栏、对话和菜单的过渡动画。保留进度提示和 Prism 字符波纹。','Reduce sidebar, chat and menu transitions. Keep progress indicators and Prism ripples.')),
+      ])),
     font('uiFont',text('界面字体','Interface font'),text('光线穿过棱镜 Aa 0123','Light through glass Aa 0123')),
     font('codeFont',text('代码字体','Code font'),'const hue = x => x * 360'),
     line(liga,toggle(liga,config.codeLigatures,v=>patchConfig({codeLigatures:v}),
@@ -740,15 +763,44 @@ function compatibilityCard() {
       [text('侧栏','Sidebar'),visible('#root [data-app-shell-left-panel-appearance],#root [data-app-shell-workspace-row] > aside:has([data-sidebar-navigation-root])')],
       [text('输入框','Composer'),visible(composer)],
       [text('输入工具栏','Toolbar'),visible(composer+' [data-composer-body]')],
+      [text('新聊天布局','New chat layout'),visible('#root [data-cp-home-placement] '+composerSel,config.enabled)],
+      [text('互动首页','Borealis home'),visible('#root .cp-borealis-stage',config.enabled && isBorealis() && config.borealisStage)],
+      [text('实时 3D','Live 3D'),visible('#root .cp-borealis-stage .cp-clay-frame',config.enabled && isBorealis() && config.borealisStage && config.borealisLive)],
       [text('统计条','Usage strip'),visible(composer+' .cp-usage',stats)],
       [text('模型入口','Model picker'),visible(composer+' :is([data-selected-reasoning-effort],[data-composer-navigation-target="reasoning"])')],
       [text('阅读区域','Conversation'),visible('#root :is([data-app-action-timeline-scroll],.thread-scroll-container)')],
-      [text('壁纸','Wallpaper'),visible('#codex-prism-wallpaper-layer .cp-wp-media',config.enabled && config.wallpaper.enabled)],
-      [text('伙伴','Pets'),visible('#codex-prism-mascot-host .cp-rig-mascot-actor',config.enabled && config.mascot.enabled)]
+      [text('壁纸','Wallpaper'),visible('#codex-prism-wallpaper-layer .cp-wp-media',config.enabled && !isBorealis() && config.wallpaper.enabled)],
+      [text('伙伴','Pets'),visible('#codex-prism-mascot-host .cp-rig-mascot-actor',config.enabled && !isBorealis() && config.mascot.enabled)]
     ];
     results.replaceChildren(...rows.map(([label,state])=>line(label,el('span',state===found?'metric':'hint',state))));
+    // Keep the diagnostic useful if a future app build changes the home
+    // structure again. Only report a fixed vocabulary of native elements.
+    const input=Array.from(doc.querySelectorAll(composer)).find(n=>!inactiveSurface(n) && n.offsetWidth && n.offsetHeight);
+    if(input && !input.closest('[data-cp-home-placement]')){
+      const page=input.closest('[data-app-shell-active-page="true"]') || input.closest(chatHomePage);
+      const form=input.closest('form');
+      const facts=[
+        studioDotComposer(input) && 'Dot',
+        input.closest(chatHomeExclude) && text('弹层','Overlay'),
+        form && text('表单','Form'),
+        form?.matches('[data-composer-placement="home"]') && text('首页定位','Home placement'),
+        form?.matches('[data-composer-placement="thread"]') && text('会话定位','Thread placement'),
+        input.closest('[data-home-feed-composer]') && text('首页输入区','Home feed'),
+        input.closest('[data-merged-composer-mode="work"]') && text('合并工作模式','Merged work mode'),
+        input.closest('[data-merged-composer-mode="chat"]') && text('合并聊天模式','Merged chat mode'),
+        input.closest('[inert]') && text('临时停用','Inert'),
+        form && hasHomeProjects(form) && text('项目控件','Project controls'),
+        input.closest('[data-thread-scroll-footer]') && text('底栏','Footer'),
+        input.closest(chatHomeShell) && text('首页容器','Home container'),
+        (input.matches(chatHomeCompact) || input.querySelector(chatHomeCompact)) && text('单行','Single line'),
+        page?.querySelector(chatHomeHeading) && text('标题','Heading'),
+        page?.querySelector(chatHomeTurn) && text('消息容器','Turn container')
+      ].filter(Boolean);
+      if(facts.length)results.prepend(note(text('当前结构　','Layout  ')+facts.join(' · ')));
+    }
     results.hidden=false;
   });
+  check.setAttribute('data-cp-check-window','');
   return card(heading(text('界面兼容性','Interface compatibility')),
     note(text('仅在本机识别当前可见的界面元素。折叠或空白页可能显示「未显示」。结果不代表功能已验证。',
       'Local snapshot of visible controls only. Collapsed panels or empty pages may show “Not shown”. This does not test functionality.')),
@@ -762,12 +814,12 @@ function systemView(ui) {
       line(lang,segments(lang,[['auto',text('自动','Auto')],['zh-CN','中文'],['en','EN']],config.language,v=>patchConfig({language:v}))),
       line(text('面板宽度','Dock width'),button('chip',config.dockWidth+' px',()=>patchConfig({dockWidth:424}),config.dockWidth+' px',icon('reload',13)))),
     compatibilityCard(),
-    card(heading(text('Studio 整包升级','Studio upgrades'),'711'),
+    card(heading(text('Studio 整包升级','Studio upgrades'),'725'),
       note(text('下载新版管理器，保存工作并按 ⌘Q 退出客户端，再安装并从 Prism 启动。设置和壁纸会保留。','Download the new manager, save your work and quit with ⌘Q. Install and reopen Prism. Settings and wallpapers are preserved.')),
       Object.assign(el('a','source',text('Studio 发布页','Studio releases')),{href:'https://github.com/Tamiflu233/codex-prism-macos/releases/latest',target:'_blank',rel:'noopener noreferrer'}),
       note(text('下方仅检查原 Mac 项目，无法升级 Studio 或修复启动器。','The upstream check below cannot upgrade Studio or replace the launcher.'))),
     updateCard(ui),
-    card(heading('Prism · macOS', 'Studio 711 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
+    card(heading('Prism · macOS', 'Studio 725 · '+UI_VERSION),note(text('退出应用后从原图标启动，即可使用原版。','Quit and reopen from the original app icon to run without Prism.'))),
     supportCard(ui),
     card(heading(text('显示页签','Visible tabs')),...tabInfo().slice(0,-1).map(([id,label])=>line(label,toggle(label,!config.hiddenTabs.includes(id),v=>ui.hide(id,!v),text('在面板右侧显示这个页签。隐藏后可在这里恢复。','Show this tab on the right. You can restore hidden tabs here.')))),
       note(text('右键点击右侧页签也可以隐藏。','Right-click a tab to hide it.'))),
@@ -779,7 +831,8 @@ function systemView(ui) {
         {href:'https://github.com/XiGuaOhh/codex-prism',target:'_blank',rel:'noopener noreferrer'}),
       note(text('非官方移植，原作来自 RMvdesi / Obsidian Prism。','Unofficial port of Obsidian Prism by RMvdesi.')),
       Object.assign(el('a','source','github.com/RMvdesi/obsidian-prism'),{href:'https://github.com/RMvdesi/obsidian-prism',target:'_blank',rel:'noopener noreferrer'}),
-      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 711 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 711 is an independent local build.')),
+      Object.assign(el('a','source','Borealis · TsunamiFisher / Codex Borealis'),{href:'https://github.com/TsunamiFisher/codex-borealis',target:'_blank',rel:'noopener noreferrer'}),
+      note(text('基于 YZLSHAKE 的 Mac 移植。Studio 725 为独立本地构建。','Based on the Mac port by YZLSHAKE. Studio 725 is an independent local build.')),
       note('0DNANCY · AG Pulse · LLYSH-HANNARI · yiheng8023 · chimney'),
       el('code','source',VERSION)),
     button('upload',text('重置界面设置','Reset appearance'),()=>ui.ask(text('恢复初始设置？保留壁纸图库、收藏和搭配。','Restore defaults and keep the gallery and saved looks?'),text('重置','Reset'),preferences.reset)),

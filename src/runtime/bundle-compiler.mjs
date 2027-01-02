@@ -1,9 +1,11 @@
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 701 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · Mac sponsorship update 2026-12-17
  * Keep the port scoped to one closure. The previous build must dispose before
  * any replacement factories or listeners are created. */
-import { LOOKS, PRESET_KEYS } from '../config/studio.mjs';
+import { BOREALIS, LOOKS, PRESET_KEYS } from '../config/studio.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { Script } from 'node:vm';
@@ -16,9 +18,9 @@ const scripts = [
   'optics/spring.js', 'optics/ripple-core.js', 'optics/rim.js', 'optics/caret.js',
   'optics/bond.js', 'optics/winter.js', 'optics/rig.js',
   'optics/color.js', 'optics/glass.js', 'scenes.js', 'spectrum-loop.js', 'reading-frame.js', 'wallpaper-engine.js', 'smooth-caret.js', 'mascot-companion.js',
-  'scheduling.js', 'task-signals.js', 'task-feedback.js', 'studio-meter.js', 'composer-controls.js', 'studio-reading.js', 'studio-ink.js', 'studio-days.js', 'studio-home.js', 'conversation.js', 'native-theme.js', 'dock-views.js', 'studio-views.js', 'prism-dock.js', 'runtime-entry.js',
+  'scheduling.js', 'task-signals.js', 'task-feedback.js', 'studio-meter.js', 'composer-controls.js', 'studio-reading.js', 'studio-ink.js', 'studio-days.js', 'borealis-motion.js', 'borealis-thread.js', 'borealis-islands.js', 'borealis-live.js', 'borealis.js', 'studio-home.js', 'conversation.js', 'native-theme.js', 'dock-views.js', 'studio-views.js', 'prism-dock.js', 'runtime-entry.js',
 ];
-const styles = ['theme-styles.css','composer-controls.css','studio-meter.css','studio-effort.css','task-feedback.css','studio-reading.css','studio-ink.css','studio-home.css'];
+const styles = ['theme-styles.css','composer-controls.css','studio-meter.css','studio-effort.css','task-feedback.css','studio-reading.css','studio-ink.css','studio-home.css','borealis.css','borealis-motion.css','borealis-thread.css'];
 const dock = ['optics/dock-tokens.css', 'optics/dock-layout.css', 'dock.css','studio-dock.css'];
 export const UI_PARTS = Object.freeze([...scripts,...styles,...dock]);
 export const BASE_VERSION = JSON.parse(fs.readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version;
@@ -36,6 +38,17 @@ function readPart(name) {
     lastTemplate = null;
   }
   return cache.get(name).source;
+}
+
+// Prerendered from the upstream WebGL models. Only selected images are
+// decoded in the renderer. No runtime file reads, network or WebGL dependency.
+function ceramicArt() {
+  const read=(base,format='webp')=>'data:image/'+format+';base64,'+
+    fs.readFileSync(new URL('../../assets/borealis/'+base+'.'+format,import.meta.url),'base64');
+  return {title:read('title','png'),...Object.fromEntries(BOREALIS.map(({id})=>{
+    const key=id.slice(9);
+    return [key,Object.fromEntries(['star','rings','braces','command','orb'].map(name=>[name,read(key+'-'+name)]))];
+  }))};
 }
 
 function macSupportCodes() {
@@ -61,7 +74,7 @@ export function compileRuntimeBundle(initialConfig = createDefaultConfig(), upda
     // Ship only the poster to idle windows. The daemon sends the MP4 on selection.
     const jpeg = readSpectrumAsset(spectrumPoster);
     const videoPreview = jpeg ? 'data:image/jpeg;base64,' + jpeg.toString('base64') : '';
-    const data = JSON.stringify({ macLowPower, looks: LOOKS, presetKeys: PRESET_KEYS, scenes: SCENES, habitats: HABITATS, maxLibrary: MAX_LIBRARY,
+    const data = JSON.stringify({ macLowPower, ceramicArt:ceramicArt(), borealis: BOREALIS, looks: LOOKS, presetKeys: PRESET_KEYS, scenes: SCENES, habitats: HABITATS, maxLibrary: MAX_LIBRARY,
       macSupport, spectrum: SPECTRUM, videoPreview });
     const body = `(() => {
       'use strict';

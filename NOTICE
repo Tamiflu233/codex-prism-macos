@@ -221,6 +221,135 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 725 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Keep the desktop welcome scene through the
+startup editor handoff, recheck same-size visibility changes, and reset
+account metrics independently of the visible scene. Updated local layout
+diagnostics, installer version and offline regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-725-source.zip
+
+Independent Codex Prism macOS Studio build 724 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Revised detection of the ChatGPT welcome screen
+for split, grid and form-free layouts, including late headings and cached
+pages. Release orphaned conversation clocks before positioning the home
+editor. Added a local layout diagnostic shortcut and regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-724-source.zip
+
+Independent Codex Prism macOS Studio build 723 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Adapted Prism and Borealis to the desktop
+centered and merged ChatGPT home variants. Layered conversation water
+above transcript content and below the native controls. Added local
+visibility diagnostics and regression tests for both changes.
+Corresponding source: Codex-Prism-Mac-Studio-723-source.zip
+
+Independent Codex Prism macOS Studio build 722 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Recognize the native ChatGPT new-chat surface
+and reuse the selected Prism or Borealis home without replacing its form.
+Added ChatGPT prompts and renderer regression tests. The detached panel
+design follows RMvdesi/obsidian-prism home-studio-panel.js (9bfd169).
+Updated the ripple atlas lifecycle, Borealis home stage, theater module and
+orb-v7 engine to batch links, prepare only visible meshes and split GPU work.
+Corresponding source: Codex-Prism-Mac-Studio-722-source.zip
+
+Independent Codex Prism macOS Studio build 721 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Adapted composer elevation and spring timing
+from the bundled TsunamiFisher/codex-borealis theme (0dd8c7d) to the native
+Codex composer and smooth caret. Optimized the blossom geometry in the
+bundled props engine. Added idle artwork loading, a bounded suspended
+scene with fresh editor bindings, and offline renderer regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-721-source.zip
+
+Independent Codex Prism macOS Studio build 720 · Modified 2027-01-02
+GPL-3.0-only. Local trial. The Borealis thread header adds an interactive
+digital and analog clock, local-time glyphs and a short star animation.
+Composer elevation responds to thread hover and explicit home interaction.
+Added an independent energy saver for animation, optics and wallpapers.
+Markdown links, inline code and syntax roles follow the active palette.
+Includes renderer tests for gestures, geometry, motion and theme contrast.
+Corresponding source: Codex-Prism-Mac-Studio-720-source.zip
+
+Independent Codex Prism macOS Studio build 719 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Voice hover states and bar timing adapted from
+TsunamiFisher/codex-borealis (0dd8c7d), src/ui/living.js and living.css.
+Integrates the home orb gaze, native voice action, per-theme fluid shader
+and CSS fallback with the macOS renderer and adds offline regression tests.
+Corresponding source: Codex-Prism-Mac-Studio-719-source.zip
+
+Independent Codex Prism macOS Studio build 718 · Modified 2027-01-02
+GPL-3.0-only. Local trial. The Borealis home palette also covers the macOS
+titlebar, inset and sibling surface backing. Prefer client quota updates
+and use the bundled app-server on demand, with window-local reuse and
+account change invalidation. Includes offline browser and host tests.
+Corresponding source: Codex-Prism-Mac-Studio-718-source.zip
+
+Independent Codex Prism macOS Studio build 717 · Modified 2027-01-01
+GPL-3.0-only. This local build keeps validated, short-lived native quota
+updates within each window, separates optional bundled CLI reports from
+the default quota view and links to the official usage dashboard.
+The active Borealis conversation wave now extends under the native footer.
+Borealis home uses measured device/project alignment and matches the live
+canvas color at the top inset. Dot surfaces use local palette values and
+scoped messaging selectors, informed by TsunamiFisher/codex-borealis
+src/ui/shell.css, with native account, composer and menu controls preserved.
+Corresponding source: Codex-Prism-Mac-Studio-717-source.zip
+
+Independent Codex Prism macOS Studio build 716 · Modified 2027-01-01
+GPL-3.0-only. Local trial. The upstream credits and notices below apply.
+Changes to Borealis on macOS include document-local dot canvases, context
+loss recovery, centered native selectors, a new non-sticky conversation
+heading with a clock and status widgets, and user-initiated quota reads.
+Adapted the quota display in the existing TsunamiFisher / Codex Borealis
+islands. Only approved fields from Codex App Server reports are displayed.
+Corresponding source: Codex-Prism-Mac-Studio-716-source.zip
+
+Independent Codex Prism macOS Studio build 715 · Modified 2027-01-01
+GPL-3.0-only. Local trial, no endorsement by upstream authors or OpenAI.
+Live Borealis appearance adapted from TsunamiFisher/codex-borealis v1.0.0
+https://github.com/TsunamiFisher/codex-borealis/tree/0dd8c7da635b1535074326099a2a0662d38be8f2
+including its vendored RMvdesi/prism-borealis-console engine, modules,
+textures and styles. See assets/borealis-live/NOTICE and associated
+Three.js MIT, CC0 texture and Google Sans Flex OFL acknowledgements.
+Modified host.css, local bundle loader, isolated stage, living controls,
+usage islands, config, renderer, motion, theme colors and installer for Mac.
+The Windows launcher and its account service are not included.
+Classic optics and vial behavior reference RMvdesi/obsidian-prism
+https://github.com/RMvdesi/obsidian-prism/tree/19c1e03f691673d70f99b7aa24fe0c9ea7d5abd2
+with local gradient sampling and a CSS meniscus for Codex.
+Corresponding source: Codex-Prism-Mac-Studio-715-source.zip
+
+Independent Codex Prism macOS Studio build 714 · Modified 2027-01-01
+Corresponding source: Codex-Prism-Mac-Studio-714-source.zip
+Adapted the separate theme design of Obsidian Prism (19c1e03) and the
+native composer placement approach in TsunamiFisher/codex-borealis,
+GPL-3.0-only, Windows v1.0.0, src/ui/adapter.js and src/ui/host.css.
+https://github.com/TsunamiFisher/codex-borealis/tree/0dd8c7da635b1535074326099a2a0662d38be8f2
+Borealis by RMvdesi and contributors, GPL-3.0-only, v0.2.5:
+https://github.com/RMvdesi/prism-borealis-console/tree/69b28a1f9bed204281b046557a2ae7439cf6fbc3
+The WebP artwork in assets/borealis was rendered from the upstream orb
+and sculpture engines, using their velvet textures (CC0). The title is a
+raster specimen of Google Sans Flex (SIL OFL 1.1, see the adjacent license).
+No 3D engine or font binary is distributed. To reproduce local artwork,
+use the upstream checkout at the revision above with tools/borealis-art.cjs.
+The runtime layout, theme switching, suspension and motion are local changes.
+
+Independent Codex Prism macOS Studio build 713 · Modified 2027-01-01
+Corresponding source: Codex-Prism-Mac-Studio-713-source.zip
+Borealis v0.2.5 by RMvdesi and contributors, GPL-3.0-only
+https://github.com/RMvdesi/prism-borealis-console/tree/69b28a1f9bed204281b046557a2ae7439cf6fbc3
+Palette tokens from prism-dlc/borealis-styles-tokens.css are mapped to Studio
+pairs in src/config/studio.mjs. The outline in src/runtime/borealis.js adapts
+the radial contours of src/borealis-home-orb-lite.js. The local clock, layered
+CSS orb, gallery and surfaces are designed for the Codex layout. No upstream
+host, service, fonts, sound assets or extension executables are included.
+
+Independent Codex Prism macOS Studio build 712 · Modified 2027-01-01
+Corresponding source: Codex-Prism-Mac-Studio-712-source.zip
+Adapted conversation optics curves and idle pacing from conv-aura.js,
+Obsidian Prism © 2026 RMvdesi, GPL-3.0-only, at 19c1e03
+https://github.com/RMvdesi/obsidian-prism/blob/19c1e03f691673d70f99b7aa24fe0c9ea7d5abd2/conv-aura.js
+The macOS renderer uses its existing upstream horizon shader, local task
+events, a shared scheduler and a single movable wallpaper surface.
+
 Independent Codex Prism macOS Studio build 711 · Modified 2027-01-01
 Corresponding source: Codex-Prism-Mac-Studio-711-source.zip
 Retains the glyph engine from RMvdesi/obsidian-prism at 7a8f205 with

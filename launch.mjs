@@ -1,3 +1,4 @@
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 // macOS launcher · GPL-3.0-only · 2026-12-17
@@ -5,7 +6,7 @@ import {fork,spawn,execFileSync} from 'node:child_process';
 import {existsSync,readlinkSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {dirname,join} from 'node:path';
-import {readActivity} from './src/daemon/activity.mjs';
+import {readActivity,readQuota} from './src/daemon/activity.mjs';
 import {connect} from './src/cdp/pipe.mjs';
 import {watch} from './src/daemon/daemon.mjs';
 import {compileRuntimeBundle} from './src/runtime/bundle-compiler.mjs';
@@ -58,7 +59,7 @@ async function run() {
     // arbitrary paths, PATH fallback or files supplied by a renderer.
     const cli=join(dirname(exe),'../Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex');
     await watch(pipe,home,()=>{ clearTimeout(timeout); notify('ready'); },stop.signal,
-      signal=>readActivity(cli,{signal}));
+      signal=>readActivity(cli,{signal}),signal=>readQuota(cli,{signal}));
     notify(stop.signal.reason || '客户端连接已中断。');
   } finally {
     clearTimeout(timeout);

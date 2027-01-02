@@ -1,0 +1,155 @@
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
+@keyframes cp-clock-twinkle {
+  from {transform:translateY(1px) rotate(-8deg) scale(.9);opacity:.55}
+  to {transform:translateY(-1px) rotate(9deg) scale(1.08);opacity:.9}
+}
+@keyframes cp-clock-drift {
+  from {transform:translate(0,1px);opacity:.28}
+  to {transform:translate(-1.4px,-1px);opacity:.5}
+}
+@keyframes cp-clock-spring {
+  0%,100% {transform:scale(1)}
+  10% {transform:scale(.92,.9)}
+  30% {transform:scale(1.12,1.09)}
+  51% {transform:scale(.98,.96)}
+  73% {transform:scale(1.025)}
+}
+@keyframes cp-clock-revolve {
+  0% {transform:rotate(0)}
+  31% {transform:rotate(187deg)}
+  48% {transform:rotate(178deg)}
+  80% {transform:rotate(368deg)}
+  100% {transform:rotate(360deg)}
+}
+@keyframes cp-clock-peek {
+  0%,70%,100% {opacity:0;transform:scale(.68)}
+  14%,44% {opacity:1;transform:scale(1)}
+}
+@keyframes cp-clock-yield {
+  0%,70%,100% {opacity:1;transform:scale(1)}
+  14%,44% {opacity:0;transform:scale(.8)}
+}
+@keyframes cp-clock-scatter {
+  0% {opacity:0;transform:translate(0,0) scale(.2)}
+  20% {opacity:1}
+  46% {opacity:1;transform:translate(var(--dx),var(--dy)) rotate(44deg) scale(1)}
+  100% {opacity:0;transform:translate(calc(var(--dx) * 1.65),calc(var(--dy) * 1.65)) rotate(90deg) scale(.45)}
+}
+/* Studio 716 · 2027-01-01 · GPL-3.0-only */
+html[data-codex-prism-borealis] #root .cp-clay-thread {
+  width:min(100%,760px);margin-inline:auto;box-sizing:border-box;
+  padding:6px 0 64px;display:flex;flex:none;align-items:center;gap:25px;
+  color:var(--cp-ink);font-family:ui-rounded,system-ui,sans-serif;
+  line-height:1.2;pointer-events:none;user-select:none;overflow-anchor:none;
+  container-type:inline-size;
+  & .cp-clay-thread-clock {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    width:54px;height:54px;flex:none;position:relative;isolation:isolate;
+    --clock-star:path("M4 0Q4.4 3.6 8 4Q4.4 4.4 4 8Q3.6 4.4 0 4Q3.6 3.6 4 0Z");
+    &::before,&::after {content:"";position:absolute;pointer-events:none;background:var(--cp-tint)}
+    &::before {width:8px;height:8px;right:-9px;top:-18px;clip-path:var(--clock-star);opacity:.75}
+    &::after {width:5.5px;height:5.5px;left:-12px;top:55%;border-radius:50%;opacity:.4}
+    & .cp-clock-switch {
+      position:relative;width:100%;height:100%;padding:0;margin:0;appearance:none;
+      background:transparent!important;border:0;box-shadow:none;color:inherit;
+      border-radius:50%;pointer-events:auto;cursor:pointer;overflow:visible;-webkit-app-region:no-drag;
+      &:focus-visible {outline:2px solid var(--cp-tint);outline-offset:3px}
+      & * {pointer-events:none}
+    }
+    & :is(.cp-clock-face,.cp-clock-body,.cp-clock-digital,.cp-clock-dial,.cp-clock-burst) {
+      position:absolute;inset:0;width:100%;height:100%;display:block;
+    }
+    & .cp-clock-body {isolation:isolate}
+    & .cp-clock-body::before {
+      content:"";position:absolute;inset:0;z-index:-1;
+      background:color-mix(in srgb,var(--cp-tint) 10%,var(--cp-bg));
+      clip-path:polygon(100.0% 50.0%,99.4% 53.2%,98.0% 56.3%,96.4% 59.2%,95.3% 62.1%,94.8% 65.2%,94.8% 68.5%,94.4% 71.9%,
+        93.3% 75.0%,91.2% 77.5%,88.4% 79.5%,85.6% 81.2%,83.2% 83.2%,81.2% 85.6%,79.5% 88.4%,77.5% 91.2%,
+        75.0% 93.3%,71.9% 94.4%,68.5% 94.8%,65.2% 94.8%,62.1% 95.3%,59.2% 96.4%,56.3% 98.0%,53.2% 99.4%,
+        50.0% 100.0%,46.8% 99.4%,43.7% 98.0%,40.8% 96.4%,37.9% 95.3%,34.8% 94.8%,31.5% 94.8%,28.1% 94.4%,
+        25.0% 93.3%,22.5% 91.2%,20.5% 88.4%,18.8% 85.6%,16.8% 83.2%,14.4% 81.2%,11.6% 79.5%,8.8% 77.5%,
+        6.7% 75.0%,5.6% 71.9%,5.2% 68.5%,5.2% 65.2%,4.7% 62.1%,3.6% 59.2%,2.0% 56.3%,0.6% 53.2%,
+        0.0% 50.0%,0.6% 46.8%,2.0% 43.7%,3.6% 40.8%,4.7% 37.9%,5.2% 34.8%,5.2% 31.5%,5.6% 28.1%,
+        6.7% 25.0%,8.8% 22.5%,11.6% 20.5%,14.4% 18.8%,16.8% 16.8%,18.8% 14.4%,20.5% 11.6%,22.5% 8.8%,
+        25.0% 6.7%,28.1% 5.6%,31.5% 5.2%,34.8% 5.2%,37.9% 4.7%,40.8% 3.6%,43.7% 2.0%,46.8% 0.6%,
+        50.0% 0.0%,53.2% 0.6%,56.3% 2.0%,59.2% 3.6%,62.1% 4.7%,65.2% 5.2%,68.5% 5.2%,71.9% 5.6%,
+        75.0% 6.7%,77.5% 8.8%,79.5% 11.6%,81.2% 14.4%,83.2% 16.8%,85.6% 18.8%,88.4% 20.5%,91.2% 22.5%,
+        93.3% 25.0%,94.4% 28.1%,94.8% 31.5%,94.8% 34.8%,95.3% 37.9%,96.4% 40.8%,98.0% 43.7%,99.4% 46.8%);
+    }
+    & .cp-clock-digital {display:flex;flex-direction:column;align-items:center;justify-content:center}
+    & .cp-clock-row {
+      display:block;width:38%;height:auto;overflow:visible;fill:none;stroke:currentColor;
+      stroke-width:3.55;stroke-linecap:round;stroke-linejoin:round;
+    }
+    & .cp-clock-row:last-child {margin-top:5.5%;color:var(--clay-paint)}
+    & .cp-clock-dial {
+      opacity:0;transform:scale(.68);overflow:visible;
+      stroke-linecap:round;stroke-width:9.5;
+      & .cp-clock-hour {stroke:var(--cp-ink);opacity:.5}
+      & .cp-clock-minute {stroke:color-mix(in srgb,var(--cp-ink) 66%,var(--cp-tint))}
+      & .cp-clock-counter {fill:var(--cp-tint)}
+      & .cp-clock-rotor {transform-origin:center;transform-box:view-box}
+    }
+    & [aria-pressed=true] {
+      & .cp-clock-digital {opacity:0;transform:scale(.8)}
+      & .cp-clock-dial {opacity:1;transform:scale(1)}
+    }
+    /* Cancel any in-flight hover return when the clock leaves the viewport.
+       Resetting only the duration lets Chromium finish the old transition. */
+    &:not([data-moving]) :is(.cp-clock-face,.cp-clock-dial,.cp-clock-digital) {transition:none!important}
+    &[data-moving] {
+      &::before {animation:cp-clock-twinkle 2.45s ease-in-out infinite alternate}
+      &::after {animation:cp-clock-drift 3.1s ease-in-out infinite alternate}
+      & .cp-clock-face {transition:transform .32s cubic-bezier(.23,1.55,.42,1)}
+      & .cp-clock-switch:is(:hover,:focus-visible) .cp-clock-face {transform:translateY(-.7px) rotate(-2deg) scale(1.045)}
+      & .cp-clock-switch:active .cp-clock-face {transform:scale(.96);transition-duration:80ms}
+      & :is(.cp-clock-dial,.cp-clock-digital) {transition:opacity .13s ease-out,transform .2s cubic-bezier(.2,1.2,.35,1)}
+      & [data-spin] {
+        & .cp-clock-body {animation:cp-clock-spring .49s ease-in-out}
+        & .cp-clock-rotor {animation:cp-clock-revolve .45s cubic-bezier(.28,.08,.28,1)}
+        &[aria-pressed=false] .cp-clock-dial {animation:cp-clock-peek .45s ease-out}
+        &[aria-pressed=false] .cp-clock-digital {animation:cp-clock-yield .45s ease-out}
+      }
+    }
+    & .cp-clock-burst i {
+      position:absolute;width:8px;height:8px;top:calc(50% - 4px);left:calc(50% - 4px);
+      clip-path:var(--clock-star);background:var(--cp-tint);
+      animation:cp-clock-scatter .31s cubic-bezier(.23,.78,.35,1) both;
+      &:nth-child(1) {--dx:-16px;--dy:-14px}
+      &:nth-child(2) {--dx:17px;--dy:-13px;background:color-mix(in srgb,var(--cp-tint) 50%,white)}
+      &:nth-child(3) {--dx:15px;--dy:11px;background:color-mix(in srgb,#69adff 84%,var(--clay-paint))}
+      &:nth-child(4) {--dx:-13px;--dy:13px;background:color-mix(in srgb,var(--cp-tint) 65%,white)}
+    }
+  }
+  & .cp-clay-thread-label {min-width:0}
+  & .cp-clay-thread-date {font:600 12px/16px system-ui;color:var(--cp-muted)}
+  & .cp-clay-thread-title {
+    margin:2px 0 10px;font-weight:760;font-size:24px;line-height:30px;
+    letter-spacing:-.045em;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+  }
+  & .cp-clay-thread-badges {
+    display:flex;align-items:center;gap:6px;min-width:0;
+    & > span:not([hidden]) {
+      min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      font:600 11.5px/24px system-ui;padding:0 10px;border-radius:99px;
+      color:var(--cp-muted);background:color-mix(in srgb,var(--cp-bg) 80%,light-dark(white,black));
+    }
+    & .cp-clay-thread-status {flex-shrink:0;max-width:100%}
+    & .cp-clay-thread-status::before {
+      content:"";display:inline-block;width:5px;height:5px;vertical-align:2px;
+      margin-inline-end:6px;border-radius:50%;background:var(--cp-dim)
+    }
+    & .cp-clay-thread-status[data-working]::before {background:var(--cp-tint)}
+    & .cp-clay-thread-info[data-diff]::before {content:"±";margin-inline-end:7px;font-weight:500}
+  }
+  @container (max-width:420px) {
+    & .cp-clay-thread-title {font-size:20px;line-height:26px}
+    & .cp-clay-thread-clock {width:45px;height:45px;margin-inline-end:-10px}
+  }
+  @container (max-width:300px) {
+    & .cp-clay-thread-info {display:none!important}
+  }
+}
+@media(max-height:560px) {
+  html[data-codex-prism-borealis] #root .cp-clay-thread {padding-bottom:22px}
+}

@@ -1,3 +1,4 @@
+/* Studio 721 · modified 2027-01-02 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Obsidian Prism © 2026 RMvdesi · GPL-3.0-only · RMvdesi/obsidian-prism @ 7a8f205
  * Adapted for Codex Prism, 2026-12-14. Private renderer scope and Codex DOM bindings.
@@ -217,10 +218,10 @@ const caretCore = (function (G) {
       return rec;
     }
 
-    function mBox(doc, ed, ref, hasSel, range, isCol, hR, hCW, hCL, eG) {
+    function mBox(doc, ed, ref, hasSel, range, isCol, hR, hCW, hCL, eG, lift) {
       // DOM ranges are viewport pixels. Keep all bounds in that space
       // until the final translation into the caret host's CSS coordinates.
-      const z=ed.currentCSSZoom || 1, metrics=getMetrics(ed,ref);
+      const z=(ed.currentCSSZoom || 1)*lift, metrics=getMetrics(ed,ref);
       const padL=metrics[0]*z, gh=metrics[1]*z, emptyTop=metrics[2]*z;
       const padR=metrics[4]*z, lineHeight=metrics[5]*z;
       const edR=eG ? eG.r : rectOf(ed), NO_BOX={collapsed:false};
@@ -418,7 +419,11 @@ const caretCore = (function (G) {
         const pk = pn && pn !== ed && !isTxt(pn) ? cnLen(pn, 0) : 0;
         const pSig = !pn || pn === ed ? -1 : isTxt(pn) ? txtOf(pn).length : `${pk}:${!isBlockEl(pn) && (isDecoEl(pn) || pk <= 8) && typeof pn.textContent === 'string' ? pn.textContent.length : 0}`;
         const fpL = cnLen(fp), gpL = cnLen(gp);
-        const zoom=host.currentCSSZoom || 1;
+        // The native text range includes the composited scale. The sibling
+        // caret inherits that same scale after we position it in local pixels.
+        const surface=ed.closest?.('[data-cp-clay-depth]');
+        const lift=surface && surface.contains(host) ? parseFloat(getComputedStyle(surface).scale) || 1 : 1;
+        const zoom=(host.currentCSSZoom || 1)*lift;
         const mkSig = () => [zoom, ed.currentCSSZoom, mE, sE, rE, rc, col ? 1 : 0, fo, cc, lLen, fpL, gpL, pSig].join(':');
         let sig = mkSig();
         const pv = sC.get(ed);
@@ -430,7 +435,7 @@ const caretCore = (function (G) {
         let hG = rc > 0 && !col ? null : readGeo(host, doc, ref, scK, cK, 0, now);
         let eG = rc > 0 && !col ? null : readGeo(ed, doc, ref, scK, cK, 1, now);
         let hR = hG ? hG.r : null, hCL = hG ? hG.cl : 0;
-        let ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw*zoom : 0, hCL*zoom, eG);
+        let ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw*zoom : 0, hCL*zoom, eG, lift);
         if (!ref && (hG?.hit || eG?.hit)) {
           const er = eG?.r, mc = ms?.collapsed;
           const oob = mc && er && (ms.left < er.left - 4 || ms.left > er.right + 4 || ms.top < er.top - 4 || ms.top > er.bottom + 6);
@@ -440,7 +445,7 @@ const caretCore = (function (G) {
             hG = readGeo(host, doc, true, scK, cK, 0, now);
             eG = readGeo(ed, doc, true, scK, cK, 1, now);
             hR = hG ? hG.r : null; hCL = hG ? hG.cl : 0;
-            ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw*zoom : 0, hCL*zoom, eG);
+            ms = mBox(doc, ed, ref, rc > 0, r0, col, hR, hG ? hG.cw*zoom : 0, hCL*zoom, eG, lift);
           }
         }
         const eHR = ms?.collapsed ? hR : null;
@@ -449,7 +454,7 @@ const caretCore = (function (G) {
         // line being edited, without scrolling ancestors or moving the selection.
         let reveal = null;
         if (eHR && host.hasAttribute('data-composer-input-layout') && host.scrollHeight > host.clientHeight) {
-          const line = getMetrics(ed, false)[5]*(ed.currentCSSZoom || 1)/zoom;
+          const line = getMetrics(ed, false)[5]*(ed.currentCSSZoom || 1)*lift/zoom;
           const center = (ms.top - eHR.top + ms.height/2)/zoom - hG.ct + hst;
           if (center + line / 2 > hst + host.clientHeight + .5) reveal = center + line / 2 - host.clientHeight;
           else if (center - line / 2 < hst - .5) reveal = center - line / 2;

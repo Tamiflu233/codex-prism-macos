@@ -1,3 +1,6 @@
+/* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
 // GPL-3.0-only · macOS window lifecycle · Studio 704 · 2026-12-22
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +12,7 @@ import {getPaths,readConfig} from '../src/config/store.mjs';
 import {compileRuntimeBundle,UPDATE_ACCESS} from '../src/runtime/bundle-compiler.mjs';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function harness(t,{dailyUsage,onBoot,pages=['main','detached']}={}) {
+function harness(t,{dailyUsage,readLimits,onBoot,pages=['main','detached']}={}) {
   const home=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),'prism-'));
   const stop=new AbortController();
   t.mock.timers.enable({apis:['Date','setTimeout'],now:1000});
@@ -22,12 +25,16 @@ function harness(t,{dailyUsage,onBoot,pages=['main','detached']}={}) {
     },
     async attach(id,handle) {
       const session={
-        id,handle,closed:false,states:0,live:'',activity:[],
+        id,handle,closed:false,states:0,live:'',activity:[],quota:[],
         async prepare(){},async bind(){},
         close(){this.closed=true;},
         async evaluate(code){
           if(code===WINDOW_STATUS)return this.live;
           if(code.startsWith('window.__codexPrismUpdateState?.(')) { this.update=JSON.parse(code.slice(code.indexOf('(')+1,code.lastIndexOf(',')));return; }
+          if(code.startsWith('window.__codexPrismQuota?.(')) {
+            this.quota.push(JSON.parse('['+code.slice(code.indexOf('(')+1,-1)+']'));
+            return;
+          }
           if(code.startsWith('window.__codexPrismActivity?.(')) {
             this.activity.push(JSON.parse('['+code.slice(code.indexOf('(')+1,-1)+']'));
             return;
@@ -41,7 +48,7 @@ function harness(t,{dailyUsage,onBoot,pages=['main','detached']}={}) {
       return session;
     }
   };
-  const done=watch(pipe,home,()=>pipe.ready++,stop.signal,dailyUsage);
+  const done=watch(pipe,home,()=>pipe.ready++,stop.signal,dailyUsage,readLimits);
   t.after(async()=>{stop.abort();await done;fs.rmSync(home,{recursive:true,force:true});});
   return {home,windows,pipe,stop,done,async advance(ms){t.mock.timers.tick(ms);await tick();}};
 }
@@ -267,4 +274,54 @@ test('A blocked theme delivery keeps its queue while other renderers update imme
     assert.equal(source.states,1);
   }finally{gate.resolve();await tick();}
   assert.equal(slow.states,3);
+});
+
+test('Studio 716 quota reads stay separate from daily totals and confined to enabled Borealis main windows',async t=>{
+  const data={rateLimits:{limitId:'codex',primary:{usedPercent:54,windowDurationMins:300}}};
+  let calls=0;
+  const {windows}=harness(t,{dailyUsage:async()=>sample,readLimits:async()=>{calls++;return data;}});
+  const ask=(w,id,patch={})=>w.handle(JSON.stringify({type:'studioQuota',access:UPDATE_ACCESS,id,...patch}));
+  await tick();
+  const [main,aux]=windows;
+  ask(main,1);await tick();
+  setAppearance(main,{themeFamily:'borealis',homeActivity:true,borealisStage:true,borealisLive:true,borealisCli:'all'});
+  await tick();
+  ask(aux,1);ask(main,2,{access:'invalid'});ask(main,3,{path:'unused'});ask(main,0);
+  await tick();
+  assert.equal(calls,0);
+  ask(main,4);requestActivity(main,5);
+  await tick();
+  assert.deepEqual(main.quota,[[4,data]]);
+  assert.deepEqual(main.activity,[[5,sample]]);
+  assert.deepEqual(aux.quota,[]);
+  setAppearance(main,{homeActivity:false});await tick();
+  ask(main,6);await tick();
+  assert.equal(calls,1);
+});
+
+test('718 Borealis enforces overview only and off at the host',async t=>{
+  let reads=0,days=0;
+  const {windows,advance}=harness(t,{dailyUsage:async()=>{days++;return sample;},readLimits:async()=>{reads++;return {};}});
+  const ask=(w,id)=>w.handle(JSON.stringify({type:'studioQuota',access:UPDATE_ACCESS,id}));
+  await tick();
+  const [main]=windows;
+  setAppearance(main,{themeFamily:'borealis',homeActivity:true,borealisCli:'overview'});await tick();
+  ask(main,1);requestActivity(main,2);await tick();
+  assert.deepEqual([reads,days],[0,1]);
+  setAppearance(main,{borealisCli:'off'});await advance(1700);
+  ask(main,3);requestActivity(main,4);await tick();
+  assert.deepEqual([reads,days],[0,1]);
+  setAppearance(main,{borealisCli:'all'});await tick();
+  ask(main,5);await tick();
+  assert.equal(reads,1);
+});
+
+test('718 local defaults enable on-open reads and preserve explicit off and overview-only modes',async()=>{
+  const {normalizeConfig}=await import('../src/config/schema.mjs');
+  for(const [previous,expected] of [[undefined,'all'],['usage','all'],['all','all'],['overview','overview'],
+    ['off','off'],['unknown','off'],[false,'off']]){
+    const config=normalizeConfig({borealisCli:previous});
+    assert.equal(config.borealisCli,expected);
+    assert.equal(normalizeConfig(config).borealisCli,expected);
+  }
 });

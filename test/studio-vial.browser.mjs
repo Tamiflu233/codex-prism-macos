@@ -1,3 +1,4 @@
+/* Studio 721 · modified 2027-01-02 · GPL-3.0-only */
 /* Codex Prism Mac Studio · GPL-3.0-only · 2026-12-21
  * Context vial inspired by RMvdesi/obsidian-prism. Isolated renderer fixtures. */
 import { test, before, after } from 'node:test';
@@ -385,8 +386,10 @@ test('Three staggered bubble layers rise and fade inside the actual fill without
       const b=panel.getBoundingClientRect();
       return [b.x,b.y,b.width,b.height,liquid.offsetHeight];
     };
-    const list=liquid.getAnimations({subtree:true});
-    const frames=list.flatMap(a=>a.effect.getKeyframes());
+    const all=liquid.getAnimations({subtree:true});
+    const list=all.filter(a=>a.animationName==='cp-meter-rise');
+    const settle=all.filter(a=>a.animationName==='cp-meter-settle');
+    const frames=all.flatMap(a=>a.effect.getKeyframes());
     const props=[...new Set(frames.flatMap(Object.keys))].filter(k=>!['computedOffset','offset','easing','composite'].includes(k));
     const sample=fraction=>{
       for(const a of list){
@@ -401,6 +404,7 @@ test('Three staggered bubble layers rise and fade inside the actual fill without
     list.forEach(a=>a.play());
     return {
       props:props.sort(),before,after,low,high,near,
+      settle:settle.map(a=>a.effect.getTiming().iterations),
       staggered:new Set(list.map(a=>a.effect.getTiming().delay)).size,
       periods:new Set(list.map(a=>a.effect.getTiming().duration)).size,
       repeating:list.every(a=>a.effect.getTiming().iterations===Infinity),
@@ -410,6 +414,7 @@ test('Three staggered bubble layers rise and fade inside the actual fill without
     };
   });
   assert.deepEqual(result.props,['opacity','transform']);
+  assert.deepEqual(result.settle,[1],'the meniscus should settle once, independently of repeating bubbles');
   assert.equal(result.staggered,3);
   assert.equal(result.periods,3);
   assert.equal(result.repeating,true);
@@ -422,10 +427,11 @@ test('Three staggered bubble layers rise and fade inside the actual fill without
 
   // Change the context level in place. These updates must not inflate tiny
   // values, keep bubbles alive after losing the reading, or leak out of glass.
-  for(const [label,pct,count] of [['100%',100,3],['18%',18,3],['17.9%',17.9,0],['0%',0,0],['—',0,0],['45%',45,3]]){
+  for(const [label,pct,count] of [['100%',100,3],['85%',85,3],['84%',84,3],['18%',18,3],['17.9%',17.9,0],['0%',0,0],['—',0,0],['45%',45,3]]){
     await p.locator('#ring').evaluate((r,v)=>r.setAttribute('aria-label','上下文用量 '+v),label);
     await p.waitForFunction(label=>document.querySelector('.cp-usage-context b')?.innerText===label,label);
     assert.equal(await rises(p),count,label);
+    assert.equal(await panel.locator('.cp-liquid').evaluate(n=>n.hasAttribute('data-cp-caution')),pct>=85);
     const level=await panel.evaluate(n=>{
       const tube=n.querySelector('.cp-tube'),liquid=n.querySelector('.cp-liquid');
       const style=getComputedStyle(tube);
@@ -469,10 +475,18 @@ test('Bubbles stop on reduced motion, power saving, blur, keyboard dismissal and
     await p.waitForFunction(()=>['smooth','ultra'].includes(document.documentElement.dataset.codexPrismMotion));
     assert.equal(await rises(p),3);
   }
-  await p.evaluate(()=>document.documentElement.setAttribute('data-codex-prism-fx-paused','1'));
-  assert.equal(await rises(p),0);
-  await p.evaluate(()=>document.documentElement.removeAttribute('data-codex-prism-fx-paused'));
-  assert.equal(await rises(p),3);
+  // Studio 714 · 2027-01-01. Check the CSS override in one browser task.
+  // A pending contrast media change can otherwise reset this synthetic
+  // marker between two Playwright calls. Actual blur is tested below.
+  const counts=await p.evaluate(()=>{
+    const root=document.documentElement;
+    const count=()=>document.getAnimations().filter(a=>a.animationName==='cp-meter-rise').length;
+    root.setAttribute('data-codex-prism-fx-paused','1');
+    const paused=count();
+    root.removeAttribute('data-codex-prism-fx-paused');
+    return [paused,count()];
+  });
+  assert.deepEqual(counts,[0,3]);
   for(let n=0;n<3;n++){
     await p.keyboard.press('Escape');
     await panel.waitFor({state:'detached'});
@@ -594,4 +608,165 @@ test('Scaled popovers stay within the viewport and above the draft at both zoom 
       await p.locator(popover).waitFor({state:'detached'});
     }
   }
+});
+
+test('Studio 715 theme ink follows each palette and wallpaper even at high usage',async t=>{
+  const p=await statsFixture(t,{accent:'amber'});
+  await p.locator('#ring').evaluate(n=>n.setAttribute('aria-label','上下文用量 97%'));
+  await p.locator('.cp-usage[data-cp-band="high"]').waitFor();
+  async function sample(name){
+    await p.locator(chip).focus();
+    await p.locator(card).waitFor();
+    const result=await p.evaluate(()=>{
+      const read=(s,k)=>getComputedStyle(document.querySelector(s)).getPropertyValue(k).trim();
+      const pick=s=>read(s,'--cp-load');
+      return {liquid:read('.cp-liquid','background-image'),panel:pick('.cp-window-card'),ring:pick('.cp-usage'),
+        ink:read('html','--cp-tint'),card:read('.cp-sample','color'),chip:read('.cp-usage-context','color'),
+        accent:read('html',document.documentElement.hasAttribute('data-codex-prism-tint')?'--codex-prism-tone-1':'--codex-prism-studio-tone')};
+    });
+    assert.ok(result.liquid.includes('repeating-linear-gradient'));
+    assert.equal(result.panel,result.ring);
+    assert.equal(result.ink,result.accent);
+    assert.ok(result.panel.includes(result.ink));
+    assert.equal(result.card,result.chip);
+    if(process.env.PRISM_PREVIEW && name)await p.screenshot({path:process.env.PRISM_PREVIEW+'/'+name+'.png'});
+    await p.locator(chip).blur();
+    return result.liquid;
+  }
+  const unique=new Set();
+  for(const borealisMode of ['dark','light'])for(const borealisPalette of ['lilac','midnight','terracotta','mint']){
+    await p.evaluate(patch=>sync(patch),{themeFamily:'borealis',borealisMode,borealisPalette});
+    unique.add(await sample(borealisPalette+'-'+borealisMode));
+  }
+  assert.equal(unique.size,8);
+  for(const scene of ['fjord','grove','iris','sakura','copper','tide']){
+    await p.evaluate(id=>sync({themeFamily:'prism',darkPalette:id+'-dark',accent:'follow',themeMode:'dark'}),scene);
+    unique.add(await sample());
+  }
+  assert.equal(unique.size,14);
+  for(const scene of ['ember','aurora','moon']){
+    await p.evaluate(id=>sync({wallpaper:{enabled:true,scene:id},autoTint:true}),scene);
+    await p.locator('.cp-wp-media').evaluate(n=>n.decode());
+    await p.locator('html[data-codex-prism-tint="1"]').waitFor();
+    unique.add(await sample(scene));
+  }
+  assert.equal(unique.size,17);
+});
+
+test('Studio 715 Borealis thread waves, shader and pointer field stop with motion settings',async t=>{
+  const p=await statsFixture(t,{themeFamily:'borealis',borealisPalette:'mint'});
+  const wave=p.locator('.cb-ambient-wave.is-front path');
+  await wave.waitFor({state:'attached'});
+  await p.mouse.move(480,140);
+  const before=await wave.getAttribute('d');
+  await p.waitForTimeout(430);
+  assert.notEqual(await wave.getAttribute('d'),before);
+  assert.equal(await p.locator('#send canvas.cp-clay-action').count(),1);
+  await p.evaluate(()=>{window.clicks=0;document.querySelector('#send').onclick=()=>clicks++;});
+  await p.locator('#send').click();
+  assert.equal(await p.evaluate(()=>clicks),1);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.locator('.cb-ambient-host,.cp-clay-action').first().waitFor({state:'detached'});
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await wave.waitFor({state:'attached'});
+  await p.evaluate(()=>sync({themeFamily:'prism'}));
+  assert.equal(await p.locator('.cb-ambient-host,.cp-clay-action,[data-cb-ambient-surface]').count(),0);
+});
+
+// Studio 719 · modified 2027-01-02 · GPL-3.0-only
+test('719 Borealis voice glass animates on hover and retires on leave or when the native slot is reused',async t=>{
+  const p=await statsFixture(t,{themeFamily:'borealis',borealisPalette:'mint'});
+  const b=p.locator('#send'),glass=b.locator('canvas.cp-clay-action'),glyph=b.locator('.cp-clay-voice');
+  await glass.waitFor({state:'attached'});
+  // Voice glass must not move the button independently of the lifting
+  // composer. Compare native coordinates and the actual screen hit target.
+  const localBounds=()=>b.evaluate(n=>{
+    const surface=n.closest('[data-composer-surface-variant]');
+    const outer=surface.getBoundingClientRect(),r=n.getBoundingClientRect();
+    const scale=parseFloat(getComputedStyle(surface).scale)||1;
+    return [(r.left-outer.left)/scale,(r.top-outer.top)/scale,r.width/scale,r.height/scale]
+      .map(v=>Math.round(v*100)/100);
+  });
+  const bounds=await localBounds(),rest=await b.boundingBox();
+  await b.evaluate(button=>{
+    const cv=button.querySelector('canvas.cp-clay-action'),gl=cv.getContext('webgl2');
+    const draw=gl.drawArrays.bind(gl);
+    window.framesPainted=0;
+    gl.drawArrays=(...args)=>{framesPainted++;draw(...args);};
+    window.hits=0;
+    button.addEventListener('click',e=>{if(e.isTrusted && !e.defaultPrevented)hits++;});
+    button.lastChild.remove();
+    button.type='button';
+    button.setAttribute('aria-label','开启语音聊天');
+    button.insertAdjacentHTML('afterbegin','<svg width="15" height="15"><circle r="5" cx="7" cy="7"/></svg>');
+  });
+  await glyph.waitFor();
+  assert.equal(await glyph.locator('i').count(),3);
+  assert.equal(await glyph.getAttribute('aria-hidden'),'true');
+  assert.equal(await b.locator('svg').evaluate(svg=>getComputedStyle(svg).opacity),'0');
+  assert.equal(await glass.evaluate(c=>getComputedStyle(c).opacity),'0');
+  const idle=await p.evaluate(()=>framesPainted);
+  await p.waitForTimeout(190);
+  assert.equal(await p.evaluate(()=>framesPainted),idle);
+  await b.hover();
+  await p.waitForFunction(()=>framesPainted>=3 && getComputedStyle(document.querySelector('#send canvas')).opacity==='1');
+  assert.equal(await glyph.locator('i').first().evaluate(i=>getComputedStyle(i).animationName),'cp-voice-sing');
+  assert.deepEqual(await localBounds(),bounds);
+  assert.ok(await b.evaluate((n,r)=>n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),rest));
+  assert.equal(await p.evaluate(()=>hits),0);
+  await b.click();
+  assert.equal(await p.evaluate(()=>hits),1);
+  await p.mouse.move(150,180);
+  await p.waitForTimeout(390);
+  assert.deepEqual(await b.boundingBox(),rest);
+  const stopped=await p.evaluate(()=>framesPainted);
+  assert.equal(await glass.evaluate(c=>getComputedStyle(c).opacity),'0');
+  await p.waitForTimeout(180);
+  assert.equal(await p.evaluate(()=>framesPainted),stopped);
+  await b.evaluate(n=>n.setAttribute('aria-label','Start voice mode'));
+  await b.hover();
+  await b.locator('[data-hot]').waitFor();
+  await b.evaluate(n=>n.setAttribute('data-dictation-button',''));
+  await glyph.waitFor({state:'detached'});
+  assert.equal(await glass.count(),0);
+  assert.equal(await b.locator('svg').evaluate(svg=>getComputedStyle(svg).opacity),'1');
+  await b.evaluate(n=>{
+    n.removeAttribute('data-dictation-button');n.removeAttribute('aria-label');
+    n.setAttribute('data-composer-voice-start','');
+  });
+  await glyph.waitFor();
+  await b.evaluate(n=>n.disabled=true);
+  await glyph.waitFor({state:'detached'});
+  await b.evaluate(n=>n.disabled=false);
+  await glyph.waitFor();
+  await b.evaluate(n=>n.innerHTML='<span><svg></svg></span>');
+  await b.locator('span.cp-clay-voice').waitFor();
+  assert.equal(await glass.count(),1);
+  await b.evaluate(n=>{n.removeAttribute('data-composer-voice-start');n.type='submit';});
+  await glyph.waitFor({state:'detached'});
+  assert.equal(await glass.count(),1);
+  assert.equal(await b.getAttribute('data-cp-clay-voice'),null);
+});
+
+test('719 Borealis provides a CSS voice fallback and restores the native icon for reduced motion',async t=>{
+  const p=await statsFixture(t,{themeFamily:'prism'});
+  await p.evaluate(()=>{
+    const orig=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:orig.call(this,type,...args);
+    };
+    const button=document.querySelector('#send');
+    button.setAttribute('data-composer-voice-start','true');
+    button.innerHTML='<svg width="14" height="14"></svg>';
+    sync({themeFamily:'borealis',borealisMode:'light'});
+  });
+  const b=p.locator('#send'),glyph=b.locator('.cp-clay-voice[data-fallback]');
+  await glyph.waitFor();
+  await b.hover();
+  await b.locator('[data-hot]').waitFor();
+  assert.equal(await glyph.evaluate(n=>getComputedStyle(n,'::before').animationName),'cp-voice-swirl');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await glyph.waitFor({state:'detached'});
+  assert.equal(await b.getAttribute('data-cp-clay-voice'),null);
+  assert.equal(await b.locator('svg').evaluate(n=>getComputedStyle(n).opacity),'1');
 });

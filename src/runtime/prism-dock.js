@@ -1,3 +1,6 @@
+/* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 712 · Modified 2027-01-01 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 701 · GPL-3.0-only */
 /* macOS port · modified 2026-12-16 · GPL-3.0-only */
 /* Codex Prism Dock · GPL-3.0-only · 2026-12-14
@@ -37,6 +40,13 @@ function mountPrismDock() {
   doc.body.append(host);
   const ui = {
     filter:'all',busy:false,toast,hide,ask,refresh:()=>render(true),
+    checkWindow(){
+      show('system');
+      const check=main.querySelector('[data-cp-check-window]');
+      check?.click();
+      check?.focus({preventScroll:true});
+      check?.closest('.dock-group')?.scrollIntoView({block:'start'});
+    },
     update:{phase:'idle',current:UI_VERSION,bytes:0},requestUpdate,repairIcon,
     pick:()=>upload.click(),
     loading() {
@@ -253,8 +263,9 @@ function mountPrismDock() {
     patchConfig({hiddenTabs:[...list]});
     if (hidden) toast(tabInfo().find(t=>t[0]===id)[1]+text('页签已隐藏',' tab hidden'),text('撤销','Undo'),()=>{hide(id,false);show(id);});
   }
+  const unavailable=id=>isBorealis() && (id==='wallpaper' || id==='mascot');
   function show(id) {
-    if (!views[id] || config.hiddenTabs.includes(id) || confirmNode) return;
+    if (!views[id] || unavailable(id) || config.hiddenTabs.includes(id) || confirmNode) return;
     const changed=activeTab!==id;
     activeTab=id;
     render(true);
@@ -265,24 +276,26 @@ function mountPrismDock() {
   }
   function render(force=false) {
     if (!open || disposed) return;
+    if(unavailable(activeTab))activeTab='appearance';
     if (config.hiddenTabs.includes(activeTab)) activeTab='system';
     const current=JSON.stringify([activeTab,config,mode(),de.lang,motion(),ui.busy,ui.filter]);
     if (!force && current===lastRender) return;
     lastRender=current;
     const focus=shadow.activeElement?.dataset.focus;
     const scroll=main.scrollTop;
-    const tabs=tabInfo();
+    const tabs=tabInfo().filter(([id])=>!unavailable(id));
     panel.dataset.activeTab=activeTab;
     const keep=text('固定面板','Pin dock');
     const pin=pressed(action('pin',keep,()=>patchConfig({keepOpen:!config.keepOpen})),config.keepOpen);
     const on=text('启用 Codex Prism','Enable Codex Prism');
     const close=action('close',text('关闭','Close'),()=>setOpen(false));
     const name=tabs.find(t=>t[0]===activeTab)[1];
-    head.replaceChildren(el('div','dock-head-top',el('h2','dock-title',mark(),'Prism Dock',el('small','',name)),
+    head.replaceChildren(el('div','dock-head-top',el('h2','dock-title',mark(),isBorealis()?'Borealis':'Prism Dock',el('small','',name)),
       el('div','dock-head-actions',pin,prismSwitch(on),close)));
     const top=el('div','rail-top-group'), bottom=el('div','rail-bottom-group');
     const visible=tabs.filter(t=>!config.hiddenTabs.includes(t[0]));
-    for (const [idx,[id,label]] of tabs.entries()) {
+    for (const [idx,[id,label]] of tabInfo().entries()) {
+      if(unavailable(id))continue;
       if (config.hiddenTabs.includes(id)) continue;
       const b=button('rail-btn'+(id===activeTab?' is-active':''),label,()=>show(id),icon(id,19),el('span','',label));
       b.title=label+'   ·   '+(idx+1)+(id==='system'?'':text('   ·   右键隐藏','   ·   Right-click to hide'));
@@ -315,7 +328,7 @@ function mountPrismDock() {
     host.dataset.darkTone=config.darkPalette;
     host.dataset.accent=config.accent;
     setAttr(host,'data-tinted',colors.colors?'1':null);
-    setAttr(host,'data-glass',config.liquidGlass && config.glassStrength>0?'1':null);
+    setAttr(host,'data-glass',!isBorealis() && config.liquidGlass && config.glassStrength>0?'1':null);
     host.dataset.motion=motion();
     handle.setAttribute('aria-label',text('面板宽度','Resize dock'));
     rail.setAttribute('aria-label',text('设置分类','Settings tabs'));
@@ -326,7 +339,8 @@ function mountPrismDock() {
   }
   function mediaError(reason) {
     clearTimeout(busyTimer); importing=false; ui.busy=false;render();
-    toast(reason==='full' ? text('图库已满，请先移除一项','Gallery full. Remove an item first.') :
+    toast(reason==='decode' ? text('壁纸解码失败，请重新选择或更换文件。','Cannot decode wallpaper. Select the image again or try another file.') :
+      reason==='full' ? text('图库已满，请先移除一项','Gallery full. Remove an item first.') :
       reason==='spectrum' ? text('极光流光视频缺失或损坏，请更新插件。','Prism Spectrum is missing or corrupt. Update Codex Prism.') :
       reason==='offline' ? text('未连接到 Prism 后台，设置仅在当前窗口生效','Prism offline. Changes are temporary.') :
       text('载入失败，请检查媒体格式和大小','Cannot load media. Check format and size.'));
@@ -386,6 +400,8 @@ function mountPrismDock() {
   });
   syncPosition();
   return {
+    appearance(){setOpen(true);show('appearance');},
+    toggle(){setOpen(!open);},
     apply, updateState, toast, schedulePosition, offline:()=>mediaError('offline'),mediaError,
     synced(media) {
       if (media && ui.busy) {

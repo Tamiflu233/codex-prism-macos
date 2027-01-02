@@ -1,3 +1,6 @@
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 712 · Modified 2027-01-01 · GPL-3.0-only */
 /* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism — Static Image & Live Video Wallpaper Runtime Module
@@ -11,11 +14,52 @@
   const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
   const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
+  // Inspect container metadata only, once per import when saving power.
+  // Skip PNG ancillary chunks and GIF palette/data blocks without decoding
+  // another image or allocating a second copy of the entire file.
+  async function animatedWallpaper(blob,mime) {
+    const read=offset=>blob.slice(offset,offset+65536).arrayBuffer().then(b=>new DataView(b));
+    let view=await read(0),base=0;
+    if(mime==='image/webp')return view.getUint32(12)===0x56503858 && !!(view.getUint8(20)&2); // VP8X
+    if(mime==='image/avif'){
+      const end=Math.min(view.byteLength,view.getUint32(0));
+      for(let i=8;i+4<=end;i+=4)if(view.getUint32(i)===0x61766973)return true; // avis
+      return false;
+    }
+    if(mime==='image/png'){
+      for(let p=8;p+8<=blob.size;){
+        if(p+8>base+view.byteLength){base=p;view=await read(base);}
+        const type=view.getUint32(p-base+4);
+        if(type===0x6163544c)return true;  // acTL precedes the first IDAT
+        if(type===0x49444154)return false;
+        p+=12+view.getUint32(p-base);
+      }
+    }
+    if(mime==='image/gif'){
+      const palette=flags=>flags&128 ? 6<<(flags&7) : 0;
+      let p=13+palette(view.getUint8(10)),blocks=false,seen=false;
+      while(p<blob.size){
+        if(p+10>base+view.byteLength && base+view.byteLength<blob.size){base=p;view=await read(base);}
+        const tag=view.getUint8(p-base);
+        if(blocks){blocks=tag!==0;p+=tag+1;continue;}
+        if(tag===0x21)p+=2; // extension
+        else if(tag===0x2c){
+          if(seen)return true;
+          seen=true;
+          p+=11+palette(view.getUint8(p-base+9)); // descriptor, local palette and LZW code size
+        }else break;
+        blocks=true;
+      }
+    }
+    return false;
+  }
+
   function mountWallpaperEngine({ doc = document, win = window } = {}) {
     let layer = null;
     let mediaEl = null;
     let dimEl = null;
     let objectUrl = null;
+    let imageFile=null, still=null, freeze=null;
     let spectrumTracks = null, reading = false;
     let stream = null, capped = null;
     let currentKind = 'none';
@@ -29,6 +73,41 @@
       t.addEventListener(type, fn, opts);
       cleanup.push(() => t.removeEventListener(type, fn, opts));
     };
+
+    function unfreezeImage(){
+      freeze=null;
+      if(!still)return;
+      mediaEl.style.removeProperty('display');
+      still.remove();
+      still.width=still.height=0;
+      still=null;
+    }
+
+    function syncImagePlayback(){
+      if(!imageFile || !lowPower() || mediaEl?.src!==objectUrl)return unfreezeImage();
+      if(freeze || still)return;
+      const image=mediaEl,job=freeze={};
+      const {blob,mime}=imageFile;
+      imageFile.animated??=animatedWallpaper(blob,mime);
+      imageFile.animated.then(async animated=>{
+        if(!animated || job!==freeze)return;
+        await image.decode();
+        if(job!==freeze || image!==mediaEl || image.src!==objectUrl || !lowPower())return;
+        const w=image.naturalWidth,h=image.naturalHeight;
+        if(!w || !h)return;
+        // Keep the original IMG and blob URL for instant resume and tint
+        // sampling. display:none removes the animated image from painting.
+        const canvas=doc.createElement('canvas');
+        const scale=Math.min(1,4096/Math.max(w,h),Math.sqrt(4000000/(w*h)));
+        canvas.width=Math.max(1,Math.round(w*scale));
+        canvas.height=Math.max(1,Math.round(h*scale));
+        canvas.className='cp-wp-media cp-still-frame';
+        canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+        image.after(canvas);
+        image.style.display='none';
+        still=canvas;
+      }).catch(()=>{}); // A decode or allocation failure leaves the original visible.
+    }
 
     function syncReading() {
       const low = reading && config.smartVideo && !doc.hidden && !mediaEl?.paused;
@@ -57,7 +136,10 @@
 
     function ensureLayer() {
       if (destroyed) return null;
-      if (layer && layer.isConnected) return layer;
+      if (layer) {
+        if(!layer.isConnected)(doc.body || doc.documentElement).prepend(layer);
+        return layer;
+      }
       layer = doc.getElementById('codex-prism-wallpaper-layer');
       if (!layer) {
         layer = doc.createElement('div');
@@ -73,6 +155,26 @@
       return layer;
     }
 
+    // Put the media in the same stacking context as the visible horizon.
+    // Electron can paint an opaque native page between body and main.
+    // Reparent the one live decoder without restarting it on a route change.
+    function place(pane){
+      if(!activeEnabled || !layer)return;
+      const modern=pane && (pane.closest('[data-app-shell-workspace-row]') ||
+        doc.documentElement.matches('[data-codex-window-type="electron"]'));
+      const local=modern && (pane.matches('[data-app-shell-main-surface],[data-app-shell-main-pane]') ?
+        pane : pane.closest('.messaging-root,.messaging-embedded'));
+      const target=local || doc.body || doc.documentElement;
+      if(!target)return;
+      layer.toggleAttribute('data-in-pane',!!local);
+      if(layer.parentNode===target && layer.isConnected)return;
+      if(target.moveBefore && layer.isConnected)target.moveBefore(layer,target.firstChild);
+      else {
+        target.prepend(layer);
+        syncVideoPlayback();
+      }
+    }
+
     function stopStream() {
       capped?.dispose(); capped=null;
       stream?.dispose();
@@ -80,6 +182,7 @@
     }
 
     function removeLayer() {
+      unfreezeImage();
       stopStream();
       if (mediaEl) {
         try { if (typeof mediaEl.pause === 'function') mediaEl.pause(); } catch {}
@@ -94,6 +197,8 @@
     }
 
     function revokeUrl() {
+      unfreezeImage();
+      imageFile=null;
       stopStream();
       spectrumTracks = null;
       if (objectUrl) {
@@ -121,7 +226,7 @@
       const ready = currentFile === wp.file && objectUrl && currentKind !== 'none';
       const spectrum = !useScene && wp.file === catalogs.spectrum.file;
       const showPoster = spectrum && !ready && catalogs.videoPreview;
-      activeEnabled = Boolean(cfg.enabled && wp.enabled && (useScene || ready || showPoster));
+      activeEnabled = Boolean(cfg.enabled && !isBorealis(cfg) && wp.enabled && (useScene || ready || showPoster));
       rootEl.setAttribute('data-codex-prism-wallpaper', activeEnabled ? '1' : '0');
 
       if (!activeEnabled) {
@@ -141,6 +246,10 @@
         mediaEl = doc.createElement(wantTag === 'VIDEO' ? 'video' : 'img');
         mediaEl.className = 'cp-wp-media';
         mediaEl.alt = '';
+        mediaEl.addEventListener('error',event=>{
+          if(!destroyed && event.target===mediaEl && activeEnabled && mediaEl.error?.code!==1)
+            dock?.mediaError('decode');
+        });
         if (wantTag === 'VIDEO') {
           mediaEl.muted = true;
           mediaEl.loop = true;
@@ -168,6 +277,7 @@
         }
         mediaEl.src = useScene ? sceneImage(wp.scene, true) : stream?.url || mediaSrc;
       }
+      syncImagePlayback();
       syncVideoPlayback();
     }
 
@@ -182,7 +292,10 @@
       }
       const normMime = String(mime || blob.type || '').toLowerCase();
       if (ALLOWED_VIDEO_TYPES.has(normMime)) currentKind = 'video';
-      else if (ALLOWED_IMAGE_TYPES.has(normMime)) currentKind = 'image';
+      else if (ALLOWED_IMAGE_TYPES.has(normMime)) {
+        currentKind = 'image';
+        if(normMime!=='image/jpeg')imageFile={blob,mime:normMime};
+      }
       else {
         currentKind = 'none';
         apply(cfg);
@@ -321,7 +434,7 @@
     }
 
     return {
-      apply,
+      apply,place,
       setMediaBlob,
       reading(value) { reading=value; syncReading(); },
       typing(value) { typing = value; if (!disposed) syncVideoPlayback(); },

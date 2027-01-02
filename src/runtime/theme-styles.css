@@ -1,3 +1,6 @@
+/* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 712 · Modified 2027-01-01 · GPL-3.0-only */
 /* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
@@ -36,7 +39,9 @@ html[data-codex-prism-skin="alabaster"] {
   --cp-edge:linear-gradient(90deg,#fabe64,#e88151,#b47863);
 }
 html[data-codex-prism-studio] {
-  --cp-bg:var(--codex-prism-studio-base); --cp-side:var(--codex-prism-studio-side);
+  /* Resolve the scene at the root, before native surface aliases are
+     computed. The live palette is removed as soon as the scene closes. */
+  --cp-bg:var(--codex-prism-clay-home,var(--codex-prism-studio-base)); --cp-side:var(--codex-prism-studio-side);
   --cp-card:var(--codex-prism-studio-card); --cp-ink:var(--codex-prism-studio-ink);
   --cp-tint:var(--codex-prism-studio-tone);
   --cp-line:color-mix(in srgb,var(--cp-ink) 12%,transparent);
@@ -128,7 +133,8 @@ html[data-codex-prism-enabled="1"]:not([data-codex-prism-skin="host"]) #root {
   color:var(--cp-ink);
   & [data-app-shell-frame] { background:var(--cp-side)!important; }
   & [data-app-shell-main-surface] {
-    background:linear-gradient(156deg,color-mix(in srgb,var(--cp-tint) 2.5%,transparent),transparent 41%),var(--cp-bg)!important;
+    /* The split shell can paint a separate surface beside the live host. */
+    background:var(--codex-prism-clay-home,linear-gradient(156deg,color-mix(in srgb,var(--cp-tint) 2.5%,transparent),transparent 41%),var(--cp-bg))!important;
     border-color:var(--cp-line)!important;
     box-shadow:-2px -1px 18px var(--cp-shade),inset 0 1px var(--cp-sheen);
   }
@@ -207,6 +213,18 @@ html[data-codex-prism-enabled="1"]:is([data-codex-prism-glow="1"],[data-codex-pr
   &::after { content:none!important; }
 }
 #codex-prism-wallpaper-layer { position:fixed; inset:0; z-index:-2; pointer-events:none; overflow:hidden; background:var(--cp-bg); }
+/* Studio 712 · On current macOS the active shell can be completely
+   opaque. Paint within the visible isolated main, below the horizon. */
+:is([data-app-shell-main-surface],[data-app-shell-main-pane],.messaging-root,.messaging-embedded):has(> #codex-prism-wallpaper-layer[data-in-pane]) {
+  isolation:isolate;
+}
+#codex-prism-wallpaper-layer[data-in-pane] {
+  position:absolute;inset:0;border-radius:inherit;
+  & .cp-wp-dim {
+    z-index:2;
+    opacity:calc(1 - (1 - var(--codex-prism-dim)) * (1 - var(--codex-prism-conv-overlay)));
+  }
+}
 .cp-wp-media {
   position:absolute; inset:calc(var(--codex-prism-blur)*-2);
   width:calc(100% + var(--codex-prism-blur)*4); height:calc(100% + var(--codex-prism-blur)*4);
@@ -252,7 +270,8 @@ html[data-codex-prism-enabled="1"][data-codex-prism-wallpaper="1"] {
   & #root :is([data-markdown-text-style], [data-app-shell-titlebar], .sidebar-item) {
     --color-text-tertiary:color-mix(in srgb,var(--cp-ink) 74%,var(--cp-bg))!important;
   }
-  & .cp-atmosphere { opacity:.46; }
+  & .cp-atmosphere { opacity:.88; }
+  & .cp-atmosphere .cp-runes { opacity:.39; }
 }
 html[data-codex-prism-enabled="1"] :is([role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="tooltip"],[data-radix-popper-content-wrapper]) {
   --color-surface:var(--cp-card)!important;
@@ -453,18 +472,53 @@ html[data-codex-prism-reduce-codex-motion="1"] {
 
 #codex-prism-mascot-host:is([data-cp-resting],[data-cp-scroll-hold]) * { animation-play-state:paused!important; }
 
-/* Dot may keep an embedded thread mounted inside its main thread. Clear
-   only its structural surfaces. Messages, code, sheets and drop targets keep
-   their native paint, and all panes see the same wallpaper/video element. */
+/* Dot can nest one thread within another. Only the outer surface paints
+   the backdrop. Scope messaging tokens to Dot, never its shared parent. */
 html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"] #root :is(.messaging-root,.messaging-embedded) {
   isolation:isolate;
+  --dot-secondary:var(--codex-prism-studio-second,var(--cp-tint));
+  --dot-hint:color-mix(in srgb,var(--cp-ink) 73%,var(--cp-card));
+  --dot-answer:color-mix(in srgb,var(--cp-card) 94%,var(--cp-bg));
+  --dot-question:color-mix(in srgb,var(--cp-tint) 23%,var(--cp-card));
+  --dot-hairline:color-mix(in srgb,var(--cp-ink) 10%,transparent);
+  --dot-link:color-mix(in srgb,var(--cp-tint) 68%,var(--cp-ink));
+  --color-background-primary:var(--cp-bg)!important;
+  --color-background-secondary:var(--cp-card)!important;
+  --color-background-dot-message:var(--dot-answer)!important;
+  --color-text-primary:var(--cp-ink)!important;
+  --color-text-secondary:var(--dot-hint)!important;
+  --color-text-tertiary:var(--dot-hint)!important;
+  --color-text-ghost:var(--dot-hint)!important;
+  --color-border-primary:var(--cp-line)!important;
+  --orbit-message-link-color:var(--dot-link)!important;
+  --orbit-reaction-underlay:var(--cp-card)!important;
+  --messaging-send-background:var(--cp-tint)!important;
+  --messaging-send-foreground:var(--cp-bg)!important;
   background:
+    radial-gradient(circle,color-mix(in srgb,var(--cp-tint) 10%,transparent) .65px,transparent 1.1px) 50% 0/28px 28px,
     radial-gradient(ellipse at 2% 0%,color-mix(in srgb,var(--cp-tint) 13%,transparent),transparent 55%),
     radial-gradient(ellipse at 92% 100%,color-mix(in srgb,var(--codex-prism-studio-second,var(--cp-tint)) 15%,transparent),transparent 52%),
     var(--cp-bg)!important;
   color:var(--cp-ink);
-  & .message-bubble {
-    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cp-tint) 21%,transparent),0 6px 16px -10px var(--cp-shade);
+  & .thread-pane[data-app-shell-main-surface] {box-shadow:none}
+  & .message-markdown {
+    & a[href] {color:var(--dot-link)!important;text-decoration-color:var(--cp-stripe);text-underline-offset:.18em}
+    & a[href]:hover {text-decoration-line:underline}
+    & :is(ol,ul)>li::marker {color:var(--dot-link)}
+    & code:not(pre *, .message-code-block *) {
+      background-color:color-mix(in srgb,var(--cp-ink) 8%,transparent)!important;
+      color:inherit!important;border-radius:5px;
+    }
+  }
+  & .message-code-block {background-color:var(--cp-side)!important;border-color:var(--cp-line)!important}
+  & .message-row time {color:var(--dot-hint)}
+  & :is(.thread-sidebar,.messaging-sidebar) [aria-current=page] {
+    background-color:var(--cp-bubble)!important;color:var(--cp-ink)!important;
+  }
+  & .composer-wrap :is(button[data-composer-leading-controls],[data-composer-leading-controls] > button,button[data-dictation-button]) {
+    color:var(--dot-hint)!important;
+    &:enabled:is(:hover,:focus-visible) {background-color:var(--cp-bubble)!important;color:var(--cp-ink)!important}
+    &:focus-visible {outline:2px solid var(--cp-stripe);outline-offset:1px}
   }
   & .composer-wrap [data-composer-surface-variant]:not([data-cp-glass]) {
     background:linear-gradient(135deg,color-mix(in srgb,var(--cp-tint) 10%,transparent),transparent 62%),var(--cp-panel)!important;
@@ -472,6 +526,52 @@ html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"] #root :i
   }
   & :is(.messaging-root,.messaging-embedded,.workspace,.thread-pane,.message-list,.conversation-footer) {
     background:transparent!important;
+  }
+}
+html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"]:not([data-codex-prism-bubble="classic"]) #root :is(.messaging-root,.messaging-embedded) {
+  --messaging-outgoing-background:var(--dot-question)!important;
+  --messaging-outgoing-foreground:var(--cp-ink)!important;
+  /* Keep alignment, media sizing, reactions, and hit targets native. Do not
+     flatten code, images or approval buttons into the message fill. */
+  & :is(.message-row .message-bubble,.incoming-message-surface):not(:empty,[data-dot-request-card],.message-bubble .incoming-message-surface) {
+    background-color:var(--dot-answer)!important;
+    background-image:linear-gradient(132deg,color-mix(in srgb,var(--dot-secondary) 5%,transparent),transparent 65%)!important;
+    border-radius:var(--cp-radius)!important;
+    border-end-start-radius:7px!important;
+    color:var(--cp-ink)!important;
+    box-shadow:inset 0 1px var(--cp-sheen),inset 0 0 0 1px var(--dot-hairline),0 6px 14px -12px var(--cp-shade)!important;
+  }
+  & .message-row.self:not(.assistant) .message-bubble:not(:empty,[data-dot-request-card]) {
+    background-color:var(--dot-question)!important;
+    background-image:linear-gradient(120deg,color-mix(in srgb,var(--dot-secondary) 14%,transparent),transparent 85%)!important;
+    border-end-start-radius:var(--cp-radius)!important;
+    border-end-end-radius:7px!important;
+    box-shadow:inset 0 1px var(--cp-sheen),inset 0 0 0 1px color-mix(in srgb,var(--cp-tint) 23%,transparent),
+      0 6px 18px -12px var(--cp-stripe)!important;
+  }
+  & .message-row .message-bubble > .incoming-message-surface {
+    background-color:transparent!important;color:inherit!important;
+  }
+}
+html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"][data-codex-prism-borealis] #root {
+  & .pointer-events-none[style*="--orbit-messaging-header-"][class*="--app-shell-content-fade"] {
+    background-image:linear-gradient(var(--cp-bg),color-mix(in srgb,var(--cp-bg) 85%,transparent) 25%,transparent 95%)!important;
+  }
+  & [style*="--orbit-messaging-header-"] [class~="group/orbit-profile"] span.pointer-events-none.bg-surface {
+    background-color:var(--cp-card)!important;
+    box-shadow:inset 0 0 0 1px var(--cp-line),0 4px 12px -8px var(--cp-shade);
+  }
+  & :is(.messaging-root,.messaging-embedded) {
+    & .conversation-footer .composer-wrap {border-bottom-color:transparent!important}
+    & .composer-wrap [data-codex-composer-root] > [class*="transcriptBackdrop-"],
+    & [data-role="composer"] [class*="background-"][class*="combined-"].pointer-events-none {background:transparent!important}
+    & .composer-wrap [data-composer-surface-variant] {
+      box-shadow:inset 0 0 0 1px var(--cp-line),var(--clay-shadow)!important;
+      &:focus-within {box-shadow:inset 0 0 0 1.5px var(--cp-stripe),var(--clay-shadow)!important}
+    }
+    & [data-composer-trailing-controls] button[type=submit]:disabled {
+      background:var(--cp-bubble)!important;color:var(--dot-hint)!important;box-shadow:none!important;
+    }
   }
 }
 html[data-codex-prism-enabled="1"][data-codex-prism-dot-background="1"][data-codex-prism-wallpaper="1"] #root {
@@ -572,7 +672,8 @@ body:has(:is([data-image-preview-toolbar],[data-image-preview-navigation]):not(
    Two independent periods inspired by Obsidian Prism's idle conversation aura.
    Keep each radial completely feathered inside its own bounded surface. */
 @media screen and (prefers-reduced-motion:no-preference) and (forced-colors:none) and (prefers-contrast:no-preference) {
-  .cp-atmosphere[data-cp-flow] {
+  .cp-atmosphere[data-cp-native-aura] .cp-horizon { opacity:1; }
+  .cp-atmosphere[data-cp-flow]:not([data-cp-native-aura]) {
     --flow-primary:var(--cp-tint);
     --flow-return:var(--cp-tint);
     --flow-gain:calc(.55 * var(--codex-prism-intensity));

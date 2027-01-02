@@ -1,3 +1,4 @@
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 706 · 2026-12-30 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · modified for macOS 2026-12-17
  * Observe controls and state attributes in the active conversation only.
@@ -25,7 +26,7 @@ function selectedTaskRow(box){
   return (box.closest('[data-app-shell-frame]')||doc).querySelector(taskRow);
 }
 const rowThread=row=>taskThread(row?.dataset.appActionSidebarThreadHostId,row?.dataset.appActionSidebarThreadId);
-const needsTaskDetails=()=>config.taskIsland || (config.petWorkbench && config.mascot.enabled && moving());
+const needsTaskDetails=()=>config.taskIsland || (isBorealis() && config.borealisThread) || (config.petWorkbench && config.mascot.enabled && moving());
 const taskDetails=['[data-turn-summary-slot]','[data-turn-disclosure-button]','[data-tool-kind]','[data-activity-text-slot]','[data-test-status]','[data-changed-file-count]','[data-changed-file]'].join(',');
 const taskMarkers=[nativeTurn,stopControl,taskError,taskStop,taskDone,taskApproval,'[data-turn-transcript]','[data-turn-status]'].join(',');
 

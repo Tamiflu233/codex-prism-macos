@@ -1,3 +1,4 @@
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 709 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 708 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
@@ -215,7 +216,7 @@ function mountMascotCompanion() {
   function apply(composer, task, activity, demo=false, last=null) {
     const pet = config.mascot;
     const target = composer?.parentElement;
-    if (!config.enabled || !pet.enabled || !target) return release();
+    if (!config.enabled || isBorealis() || !pet.enabled || !target) return release();
     // Preserve the canvas and idle state on cached thread switches.
     // A disconnected stage, drag, preview or Dot transition needs a fresh rig.
     if(anchor!==target && stage?.isConnected && rig && !preview &&

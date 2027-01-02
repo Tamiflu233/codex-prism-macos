@@ -1,3 +1,11 @@
+/* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 722 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 721 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 710 · 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 708 · 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
@@ -10,7 +18,144 @@
 function studioDotComposer(box) {
   return !!box?.closest('.messaging-root,.messaging-embedded,.conversation-footer,.composer-wrap,[data-codex-window-type="dot" i]');
 }
+// The desktop app can mount the editor in a form, a reusable footer or a
+// separate grid row. Resolve the visible pair once per layout scan. Never
+// match greeting text, the contents of the editor or the sidebar selection.
+const chatHomeShell='[data-home-feed-composer],[class~="group/home-composer-layout"],[data-merged-composer-mode="chat"],[data-anchor-first-row]';
+const chatHomeFooter='.home-composer-anchor,[class~="sm:home-composer-centered"],[class~="md:home-composer-centered"],.home-composer-centered';
+const chatHomeTurn='[data-chatgpt-conversation-turn],[data-turn-transcript],[data-user-message-bubble],[data-chatgpt-assistant-response],[data-markdown-user-message]';
+const chatHomeExclude='[data-floating-chat-surface],[data-question-open],[role=dialog],[data-conversation-print],[data-sidebar-navigation-root],[data-artifact-chat-pane]';
+const chatHomeForm='form[data-chatgpt-composer],form[data-thread-find-composer]';
+const chatHomeHeading='h1,h2,.heading-xl,[data-headline],[role=heading][aria-level="1"]';
+const chatHomePage='[data-app-shell-pane-content-viewport],[data-app-shell-main-pane],main,[data-app-shell-main-surface]';
+const chatHomeProject='[data-composer-navigation-target="environment"],[data-composer-navigation-target="project"]';
+const chatHomeSignal=chatHomeProject+','+chatHomeShell+',[data-home-below-composer],'+chatHomeHeading;
+const chatHomeCompact='[data-composer-layout="single-line"],[data-composer-input-layout="single-line"]';
+let chatLanding;
+function studioChatHome(box){
+  return box && chatLanding?.box===box ? chatLanding.place : null;
+}
+function chatHomeVisible(node){
+  return !inactiveSurface(node) && (node.getClientRects().length>0 ||
+    getComputedStyle(node).display==='contents' && node.firstElementChild?.getClientRects().length>0);
+}
+// Startup can leave an empty rail in the form. Only interactive project
+// controls distinguish that slot from the compact ChatGPT welcome screen.
+function hasHomeProjects(place){
+  for(const n of place.querySelectorAll(chatHomeProject)){
+    if(!n.closest('[inert]') && chatHomeVisible(n) &&
+       n.checkVisibility({visibilityProperty:true,opacityProperty:true}))return true;
+  }
+  return false;
+}
+function findChatLanding(box,pane){
+  if(!box || !pane || location.pathname!=='/index.html' || box.closest(chatHomeExclude))return null;
+  const form=box.closest(chatHomeForm);
+  const footer=box.closest('[data-thread-scroll-footer]');
+  const shell=box.closest(chatHomeShell);
+  const merged=box.closest('[data-merged-composer-mode]')?.dataset.mergedComposerMode;
+  const native=form?.hasAttribute('data-chatgpt-composer');
+  const kind=form?.dataset.composerPlacement;
+  const centered=footer?.parentElement?.matches(chatHomeFooter);
+  if(merged==='codex' || box.closest(chatHomeTurn))return null;
+  const last=chatLanding?.place.contains(box) ? chatLanding : null;
+  const compact=box.matches(chatHomeCompact) || !!box.querySelector(chatHomeCompact);
+  const hostForm=form || (shell && box.closest('form'));
+  // A merged work preference can contain the ChatGPT home editor. Limit
+  // this exception to the native feed in the dedicated welcome layout.
+  const group=shell && box.closest('[class~="group/home-composer-layout"]');
+  const feed=!!group && !!box.closest('[data-home-feed-composer]');
+  const retained=last?.desktop && last.place===hostForm && last.shell===shell;
+  const desktop=!!(shell && !footer && hostForm && (compact || retained));
+  if(merged==='work' && !(desktop && feed && form?.hasAttribute('data-thread-find-composer') &&
+      (kind==='home' || group.querySelector('[data-home-below-composer]'))))return null;
+  if(footer && !centered && !shell && (footer.closest('[data-app-action-timeline-scroll],.thread-scroll-container') ||
+     footer.parentElement?.classList.contains('bottom-0')))return null;
+  const known=form && !form.parentElement?.closest('[data-composer-placement="thread"]') &&
+    (footer ? centered && (native || shell) : shell ? native || merged==='chat' :
+      native && ['home','new','new-chat'].includes(kind) && !form.parentElement?.closest('[data-thread-find-composer]'));
+  if(!known && last?.box!==box && !native && !shell && !compact &&
+     (box.closest('[data-codex-composer-root]') ||
+      !box.querySelector('[data-composer-voice-start],[data-selected-reasoning-effort],[data-composer-navigation-target="reasoning"]')))return null;
+  let root=footer?.closest('[data-app-action-timeline-scroll],.thread-scroll-container') ||
+    group || box.closest('[data-merged-composer-mode="chat"]') ||
+    box.closest('[data-app-shell-active-page="true"],[data-app-shell-pane-content-viewport],[data-app-shell-main-pane],main') || pane;
+  if(!known && root!==pane && !root.querySelector(chatHomeHeading)){
+    const outer=box.closest('[data-app-shell-pane-content-viewport],[data-app-shell-main-pane],main') || pane;
+    if(outer.contains(root))root=outer;
+  }
+  // An inactive tab can leave a complete transcript mounted. Its mere
+  // presence must not suppress the new page. Short circuit ordinary threads.
+  const turn=root.querySelector(chatHomeTurn);
+  if(turn && (chatHomeVisible(turn) || [...root.querySelectorAll(chatHomeTurn)].some(chatHomeVisible)))return null;
+  if(desktop && hasHomeProjects(hostForm))return null;
+  if(known && !desktop && form.getClientRects().length)return {box,place:form};
+  const reading='[data-app-action-timeline-scroll],.thread-scroll-container';
+  if(!centered && (box.closest(reading) || [...root.querySelectorAll(reading)].some(chatHomeVisible)))return null;
+  // The find marker may wrap both the heading and the editor. Move only
+  // the input's own layout box, never an entire row or display:contents.
+  let place=form || box.closest('[data-codex-composer-root],form,[data-role="composer"],[data-thread-find-composer]') || box.parentElement;
+  if(!place || place===root || place===pane || !place.getClientRects().length || place.querySelector(chatHomeHeading)){
+    place=box.parentElement;
+    while(place && place!==root && place!==pane && !place.getClientRects().length)place=place.parentElement;
+    if(!place || place===root || place===pane || place.querySelector(chatHomeHeading))return null;
+  }
+  const rail=place.querySelector('[data-responsive-home-utility-bar],[data-composer-utility-rail]');
+  if(rail && !desktop && (!compact || chatHomeVisible(rail)))return null;
+  // A split home can omit both mode flags. Its welcome title and compact
+  // input are in different wrappers. A thread title or message is not a hero.
+  const grid=shell || box.closest('[class*="ComposerRegion-"],[class*="container-name:home-main-content"]');
+  const nativeGrid=box.closest('[data-anchor-first-row="auto-single-line"]');
+  const split=nativeGrid?.querySelector('[data-home-below-composer]');
+  const headings=root.querySelectorAll(chatHomeHeading+',[class*="GreetingRegion-"]:not(:has('+chatHomeHeading+'))');
+  for(const heading of headings){
+    if(place.contains(heading) || heading.contains(box) || heading.closest(
+      chatHomeExclude+','+chatHomeTurn+',header,nav,aside,button,a,[contenteditable],.cp-borealis-stage,#codex-prism-activity') ||
+      !chatHomeVisible(heading) || heading.querySelector('button,a,input,[contenteditable]'))continue;
+    if(!grid && form && !heading.matches('h1,h2,[data-headline],.heading-xl.font-normal,[role=heading]') &&
+       !heading.querySelector('[data-headline]'))continue;
+    // The scene moves the editor and hides the native heading. Don't use
+    // those altered positions to decide whether to keep an existing scene.
+    if(!desktop && !split && last?.place!==place){
+      const r=box.getBoundingClientRect(), h=heading.getBoundingClientRect();
+      const surface=box.closest(chatHomePage);
+      const bounds=(surface?.clientHeight>=288 ? surface : pane).getBoundingClientRect(), z=box.currentCSSZoom || 1;
+      const gap=(r.top-h.bottom)/z;
+      if(!h.width || !h.height || gap< -12 || gap>128 ||
+         Math.abs(h.left+h.width/2-r.left-r.width/2)>Math.max(60*z,r.width*.23) ||
+         r.top>bounds.top+bounds.height*.8 || r.bottom<bounds.top+bounds.height*.18)continue;
+    }
+    return {box,place,heading,desktop,shell};
+  }
+  // Suspense can swap the greeting and the form on different frames.
+  // A real feed continues to identify this home when a draft expands.
+  if(known || split || desktop && (retained || feed && merged!=='work'))
+    return {box,place,desktop,shell};
+  return null;
+}
+function bindChatLanding(box,pane){
+  const next=findChatLanding(box,pane);
+  if(chatLanding?.heading!==next?.heading){
+    chatLanding?.heading?.removeAttribute('data-cp-chat-greeting');
+    next?.heading?.setAttribute('data-cp-chat-greeting','');
+  }
+  chatLanding=next;
+}
+function studioThreadComposer(box){
+  return !!box?.closest('[data-composer-placement="thread"],[data-thread-scroll-footer],[data-thread-find-composer]') &&
+    !studioChatHome(box);
+}
 function mountStudioHome(rescan) {
+  let clayPending=0,clayTimer;
+  function refreshClay(force){
+    if(!config.homeActivity || config.borealisCli==='off' || !isBorealis() || !eligible() || doc.hidden || clayPending)return;
+    if(!force && reusable() && Date.now()-receivedAt<freshMs){stage.update(latest,receivedAt);return;}
+    const id=clayPending=++sequence;
+    const fail=()=>win.__codexPrismActivity?.(id,null);
+    clayTimer=setTimeout(fail,15500);
+    if(!sendHost({type:'studioActivity',access:updateAccess,id}))fail();
+  }
+  const stage=mountBorealis(rescan,refreshClay);
   let editor, toolbar, blocked=false;
   // Observe only the current home candidate's ancestor chain. No global
   // class observer and no sidebar or transcript scans during typing.
@@ -18,7 +163,7 @@ function mountStudioHome(rescan) {
     const next=studioDotComposer(editor);
     if(!editor || next===blocked)return;
     blocked=next;
-    if(blocked){markToolbar(null);unmount();}
+    if(blocked){stage.clear();markToolbar(null);unmount();}
     rescan();
   });
   function track(box) {
@@ -30,15 +175,18 @@ function mountStudioHome(rescan) {
       routeChanges.observe(node,{attributes:true,attributeFilter:['class','data-codex-window-type']});
   }
   function placement(box) {
-    const place=box?.closest('[data-composer-placement]');
-    if(!place || location.pathname!=='/index.html')return null;
+    if(!box || location.pathname!=='/index.html' || box.closest(chatHomeExclude))return null;
+    const chat=studioChatHome(box);
+    if(chat)return chat;
+    const place=box.closest('[data-composer-placement]');
+    if(!place || studioThreadComposer(box))return null;
     const kind=place.dataset.composerPlacement;
     if(['home','new','new-chat'].includes(kind))return place;
     // Some home variants have an empty placement but a dedicated utility bar.
     return kind==='' && place.querySelector('[data-responsive-home-utility-bar]') ? place : null;
   }
   const eligible=()=>editor?.isConnected && !inactiveSurface(editor) && placement(editor) &&
-    !studioDotComposer(editor) && !editor.closest('[data-thread-find-composer],[data-thread-scroll-footer]');
+    !studioDotComposer(editor);
   let panel, anchor, latest=null, receivedAt=0, series, grid, detail, period, status;
   let folded=false, span=182, language='', pending=0, deadline, sequence=Date.now();
   // One window, one calendar. Only a successful same-day snapshot can
@@ -64,20 +212,79 @@ function mountStudioHome(rescan) {
     deadline=0;
     pending=0;
   }
+  // Native builds may center a 360px scrolling viewport while the actual
+  // controls are left-aligned inside its full-width child. Only measure
+  // this small toolbar on mount, replacement or resize, never per frame.
+  let pairBar, pairEditor, viewport, pills=[];
+  const placePills=()=>{
+    if(!viewport?.isConnected || !pairEditor?.isConnected)return;
+    const rects=pills.map(b=>b.getBoundingClientRect()).filter(r=>r.width>1 && r.height>1);
+    const write=(outer,inner=0)=>{
+      for(const [name,x] of [['--cp-pair-x',outer],['--cp-pair-inner',inner]]){
+        const value=Math.abs(x)>.25?Math.round(x*100)/100+'px':'';
+        if(viewport.style.getPropertyValue(name)!==value)viewport.style.setProperty(name,value);
+      }
+    };
+    if(!rects.length || viewport.scrollWidth>viewport.clientWidth+1)return write(0);
+    const box=pairEditor.getBoundingClientRect(),area=viewport.getBoundingClientRect();
+    const left=Math.min(...rects.map(r=>r.left)),right=Math.max(...rects.map(r=>r.right));
+    const scale=viewport.currentCSSZoom || 1;
+    const offset=name=>parseFloat(viewport.style.getPropertyValue(name)) || 0;
+    const outer=offset('--cp-pair-x'),inner=offset('--cp-pair-inner');
+    const shift=(box.left+box.right-left-right)/2;
+    const target=outer+inner+shift/scale;
+    // On a narrow pane the viewport may fill the editor. In that case
+    // only shift the visible buttons, leaving scroll and menu space intact.
+    const x=area.left-outer*scale, end=area.right-outer*scale;
+    if(x+target*scale>=box.left-1 && end+target*scale<=box.right+1)write(target);
+    else if(left+shift>=x-1 && right+shift<=end+1)write(0,target);
+    else write(0);
+  };
+  const pairSize=new ResizeObserver(placePills);
+  const rebindPills=()=>{
+    pairSize.disconnect();
+    viewport?.style.removeProperty('--cp-pair-x');
+    viewport?.style.removeProperty('--cp-pair-inner');
+    for(const node of pills)node.removeAttribute('data-cp-pair-item');
+    viewport=pairBar?.querySelector('[data-composer-utility-bar-scroll-area]');
+    pills=[];
+    if(!viewport)return;
+    const controls='button,[role=button],[class*="ComposerUtilityBarStaticLabel-"]';
+    pills=[...viewport.querySelectorAll(controls)].filter(n=>
+      !n.closest('[role=menu],[role=dialog],[role=listbox],[role=tooltip],[aria-hidden=true],[data-icon-only]') &&
+      !n.parentElement.closest('button,[role=button]') && !n.querySelector('button,[role=button]'));
+    for(const node of pills)node.setAttribute('data-cp-pair-item','');
+    for(const n of [viewport,pairBar,pairEditor,...pills])pairSize.observe(n,{box:'border-box'});
+    placePills();
+  };
+  const pairTree=new MutationObserver(rebindPills);
+  function syncPair(){
+    const rail=toolbar && isBorealis() && toolbar.querySelector('[data-composer-utility-rail]') || null;
+    const field=rail?editor:null;
+    if(rail===pairBar && field===pairEditor)return;
+    pairTree.disconnect();
+    pairBar=rail;pairEditor=field;
+    if(rail)pairTree.observe(rail,{childList:true,subtree:true});
+    rebindPills();
+  }
   function markToolbar(next) {
-    if(toolbar===next)return;
+    const kind=next && next===chatLanding?.place?'chatgpt':'';
+    if(toolbar===next && (!next || next.dataset.cpHomePlacement===kind))return syncPair();
     toolbar?.removeAttribute('data-cp-home-placement');
     toolbar=next;
-    toolbar?.setAttribute('data-cp-home-placement','');
+    toolbar?.setAttribute('data-cp-home-placement',kind);
+    syncPair();
   }
-  function clear() {
+  function clear(reuse=false) {
+    clearTimeout(clayTimer);clayPending=0;
+    stage.clear(reuse);
     markToolbar(null);
     track(null);
     unmount();
   }
   const placementSize=new ResizeObserver(rescan);
   const petRow=new MutationObserver(rescan);
-  let fitKey='', previous, body, contents;
+  let fitKey='', previous, body, contents, parkedPanel;
   const scrollport=()=>panel.hasAttribute('data-short')?contents:body;
   function changePage(next){
     offset=next;
@@ -96,7 +303,7 @@ function mountStudioHome(rescan) {
     let limit=innerHeight, scroll=0;
     const top=Math.max(0,pane.getBoundingClientRect().top);
     for(let n=panel.parentElement;n;n=n.parentElement){
-      if(getComputedStyle(n).overflowY!=='visible'){
+      if(getComputedStyle(n).overflowY!=='visible' && n.getClientRects().length){
         limit=Math.min(limit,n.getBoundingClientRect().bottom);
         scroll+=n.scrollTop*(n.currentCSSZoom||1);
       }
@@ -145,12 +352,21 @@ function mountStudioHome(rescan) {
     placementSize.disconnect();petRow.disconnect();fitKey='';previous=null;
     cancel();
     panel?.remove();
-    anchor=panel=body=contents=series=detail=period=stamp=null;
-    // Detach only the grid. Never retain a host page, editor or placement.
-    grid?.remove();
+    // Keep one detached, rendered panel alongside the window's existing
+    // snapshot. No host element, editor, observer or timer is parked with it.
     if(disposed || !config.enabled || !config.homeActivity || !reusable()){
-      latest=grid=painted=null;receivedAt=0;
+      latest=grid=painted=parkedPanel=null;receivedAt=0;
+    }else if(panel){
+      if(status==='ready' && panel.dataset.state){
+        showDay(null);
+        panel.removeAttribute('data-pet-row');
+        parkedPanel={panel,body,contents,series,detail,period,stamp,snapshot:latest};
+      }else{
+        grid?.remove();
+        parkedPanel=null;
+      }
     }
+    anchor=panel=body=contents=series=detail=period=stamp=null;
   }
   function showDay(cell) {
     if(!detail || !series)return;
@@ -282,6 +498,8 @@ function mountStudioHome(rescan) {
       return el('div','',el('span','',label),v);
     }));
   }
+  const activityTitle=()=>toolbar?.dataset.cpHomePlacement==='chatgpt' ?
+    text('Codex 用量','Codex usage') : text('活动热力图','Activity');
   function render() {
     if(!panel)return;
     series=latest?studioDays(latest,span):{reported:0};
@@ -296,7 +514,7 @@ function mountStudioHome(rescan) {
     const stale=state==='refreshing' || state==='stale';
     const time=stale?new Date(receivedAt).toTimeString().slice(0,5):'';
     stamp.textContent=stale ? (state==='refreshing'?text('更新中','Updating'):text('刷新失败','Failed'))+' · '+time :
-      text('活动热力图','Activity');
+      activityTitle();
     metricsView();
     const message=state==='loading'?text('正在读取每日用量…','Loading daily usage…'):
       state==='error'?text('暂时无法读取用量。请检查 Codex CLI 登录后刷新。','Usage unavailable. Check the Codex CLI sign-in and refresh.'):
@@ -314,6 +532,13 @@ function mountStudioHome(rescan) {
     showDay(painted && grid.contains(focus) ? painted.entries.find(c=>c?.date===focus.dataset.date) : null);
   }
   win.__codexPrismActivity=(id,data)=>{
+    if(clayPending && id===clayPending){
+      clearTimeout(clayTimer);clayPending=0;
+      if(disposed || !eligible() || !isBorealis() || !config.homeActivity || config.borealisCli==='off')return;
+      if(data && Array.isArray(data.days)){latest=data;receivedAt=Date.now();}
+      stage.update(reusable()?latest:null,receivedAt);
+      return;
+    }
     if(!pending || id!==pending || disposed)return;
     if(!panel?.isConnected || !eligible()){unmount();return;}
     cancel();
@@ -350,7 +575,7 @@ function mountStudioHome(rescan) {
     panel.toggleAttribute('data-folded',folded);
   }
   function build() {
-    const title=text('活动热力图','Activity');
+    const title=activityTitle();
     stamp=el('span','',title);
     stamp.setAttribute('role','status');
     const heading=el('strong','cp-activity-title',icon('motion',17),stamp);
@@ -397,13 +622,17 @@ function mountStudioHome(rescan) {
     // The pet stage is a sibling of the input. Never add the calendar as
     // another sibling there, as that would separate the stage and the input.
     if(place===pane || place===box || !pane.contains(place))return null;
-    let item=place;
+    let item=place, flowItem=place;
     for(let i=0;i<8 && item && item!==pane;i++,item=item.parentElement){
       const parent=item.parentElement;
       if(!parent || !pane.contains(parent))break;
       const style=getComputedStyle(parent);
+      // The ChatGPT feed wrapper uses display:contents and has no box.
+      // Anchor the panel outside the form, next to the first real flow item.
+      if(style.display==='contents')continue;
       if((style.display==='block'||style.display==='flow-root'||(style.display.includes('flex') && style.flexDirection==='column')) &&
-          !['absolute','fixed'].includes(getComputedStyle(item).position))return item;
+          !['absolute','fixed'].includes(getComputedStyle(flowItem).position))return flowItem;
+      flowItem=parent;
     }
     // A positioned home container can still have its own ordinary block flow.
     if(place && place!==box && place!==pane && place.firstElementChild){
@@ -414,14 +643,26 @@ function mountStudioHome(rescan) {
     return null;
   }
   function sync(box,pane) {
+    if(!config.enabled || !config.homeActivity || !isBorealis() || !config.borealisStage || !config.borealisLive)stage.forgetQuota();
+    else if(config.borealisCli!=='all')stage.useNativeOnly();
+    if(config.borealisCli==='off' && clayPending){clearTimeout(clayTimer);clayPending=0;}
+    syncPanel(box,pane);
+    if(toolbar && de.hasAttribute('data-codex-prism-borealis') && eligible()){
+      const local=toolbar.closest(chatHomePage);
+      stage.sync(local && local.clientHeight>=288 ? local : pane,toolbar);
+    }else {clearTimeout(clayTimer);clayPending=0;stage.clear(!toolbar && !studioDotComposer(box));}
+  }
+  function syncPanel(box,pane) {
     const place=config.enabled && pane && placement(box);
     if(!place){
-      if(editor || panel || toolbar || latest && (!config.enabled || !config.homeActivity))clear();
+      if(editor || panel || toolbar || latest && (!config.enabled || !config.homeActivity))clear(!studioDotComposer(box));
+      // Retain the local ancestor observer through a temporary Dot overlay.
+      if(studioDotComposer(box))track(box);
       return;
     }
     track(box);
     markToolbar(studioDotComposer(box)?null:place);
-    if(!toolbar || !config.homeActivity){
+    if(!toolbar || isBorealis() || !config.homeActivity){
       if(panel || latest && !config.homeActivity)unmount();
       return;
     }
@@ -434,8 +675,18 @@ function mountStudioHome(rescan) {
       latest=painted=null;receivedAt=0;
       grid?.replaceChildren();
     }
+    if(parkedPanel){
+      if(parkedPanel.snapshot===latest && language===lang)
+        ({panel,body,contents,series,detail,period,stamp}=parkedPanel);
+      parkedPanel=null;
+    }
     if(!panel || language!==lang) {
       panel?.remove(); language=lang; build();
+    }
+    const title=activityTitle();
+    if(panel.getAttribute('aria-label')!==title){
+      panel.setAttribute('aria-label',title);
+      if(status==='ready')stamp.textContent=title;
     }
     if(!panel.isConnected || anchor!==target || panel.nextElementSibling!==target){
       target.before(panel);anchor=target;fitKey='';
@@ -453,11 +704,23 @@ function mountStudioHome(rescan) {
     fit(box,target,pane);
   }
   listen(win,'message',e=>{
-    if(e.source!==win || e.origin!==win.location.origin || e.data?.type!=='mcp-notification' ||
-       e.data.method!=='account/updated')return;
-    view='overview';offset=0;latest=null;receivedAt=0;clear();
-    if(!doc.hidden && config.homeActivity)rescan();
+    if(e.source!==win || e.origin!==win.location.origin || e.data?.type!=='mcp-notification')return;
+    if(e.data.method==='account/rateLimits/updated'){
+      if(config.enabled && config.homeActivity && isBorealis() && config.borealisStage && config.borealisLive &&
+         location.pathname==='/index.html' && (e.data.hostId??'local')==='local')
+        stage.receiveQuota(studioQuota(e.data.params));
+      return;
+    }
+    if(e.data.method!=='account/updated' || (e.data.hostId??'local')!=='local')return;
+    // A startup account notification invalidates all readings, including
+    // pending results. It does not change the native editor or its route.
+    cancel();clearTimeout(clayTimer);clayPending=0;
+    view='overview';offset=0;latest=painted=parkedPanel=null;receivedAt=0;
+    stage.resetAccount();
+    if(panel?.isConnected && eligible() && !doc.hidden)load();
+    else unmount();
+    if(!doc.hidden && (config.homeActivity || isBorealis()))rescan();
   });
-  return {sync,clear,canRefit:box=>box===editor && panel?.isConnected && eligible(),
-    wasRemoved:nodes=>!!panel && [...nodes].includes(panel)};
+  return {sync,clear,prepare:stage.prepare,hover:stage.hover,canRefit:box=>box===editor && (panel?.isConnected || toolbar?.hasAttribute('data-cp-clay-input')) && eligible(),
+    wasRemoved:nodes=>stage.removed(nodes) || !!panel && [...nodes].includes(panel)};
 }

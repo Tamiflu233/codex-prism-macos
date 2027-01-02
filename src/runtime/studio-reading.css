@@ -1,7 +1,96 @@
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
 /* Codex Prism Mac · GPL-3.0-only · New port, 2026-12-21
  * Reading controls inspired by Obsidian Prism (C) 2026 RMvdesi.
- * Keep the native syntax colors, copy buttons and diff selections. */
+ * Preserve token roles, copy buttons, previews and diff selections. */
 @media screen {
+  /* Derive colors once on the root. All conversation nodes, including
+     streamed tokens, then track the active palette without a DOM walk. */
+  html[data-codex-prism-enabled="1"]:not([data-codex-prism-skin="host"]) {
+    --cp-link:color-mix(in srgb,var(--cp-tint) 84%,var(--cp-ink));
+    --cp-link-active:color-mix(in srgb,var(--cp-tint) 60%,var(--cp-ink));
+    --cp-code-bg:color-mix(in srgb,var(--cp-tint) 3%,var(--cp-card));
+    --cp-code-top:color-mix(in srgb,var(--cp-tint) 9%,var(--cp-card));
+    --cp-inline-bg:color-mix(in srgb,var(--cp-tint) 11%,var(--cp-card));
+    --cp-code-note:color-mix(in srgb,var(--cp-ink) 69%,var(--cp-card));
+    /* Use separate hues at a stable lightness so literals, functions and
+       strings remain distinct on warm palettes and on light wallpapers. */
+    --cp-code-l:.80;
+    &[data-codex-prism-theme="light"] {--cp-code-l:.43}
+    --cp-code-fn:oklch(from var(--cp-tint) var(--cp-code-l) .108 calc(h - 54));
+    --cp-code-str:oklch(from var(--cp-tint) var(--cp-code-l) .105 calc(h + 105));
+    --cp-code-num:oklch(from var(--cp-tint) var(--cp-code-l) .113 calc(h - 132));
+    --cp-code-attr:oklch(from var(--cp-tint) var(--cp-code-l) .108 calc(h + 53));
+  }
+
+  /* Restrict the native aliases to rendered messages. Leave editors,
+     diffs, embedded tools, previews and native app controls alone. */
+  @scope (html[data-codex-prism-enabled="1"]:not([data-codex-prism-skin="host"]) #root)
+    to ([contenteditable]:not([contenteditable="false"]),[data-composer-surface-variant],[data-code-block-preview],
+        [data-user-message-bubble],[data-diff],[data-inline-file-diff-review-viewport],diffs-container,
+        .cm-editor,.monaco-editor,.katex,[data-terminal],[role="dialog"]) {
+    :scope :is([data-markdown-text-style],[data-chatgpt-assistant-response],.message-markdown) {
+      --inline-mention-resolved-base-color:var(--cp-link);
+      --link-primary-text-color:var(--cp-link);
+      --link-primary-text-color-hover:var(--cp-link-active);
+      & :is(a[href],[role="link"],[data-file-link],[data-file-reference],[class~="text-(--vscode-textLink-foreground)"]):not(pre *) {
+        --cp-link-now:var(--cp-link);
+        --markdown-link-color:var(--cp-link-now)!important;
+        --color-token-text-link-foreground:var(--cp-link-now);
+        --vscode-textLink-foreground:var(--cp-link-now)!important;
+        --vscode-textLink-activeForeground:var(--cp-link-active)!important;
+        --inline-mention-resolved-base-color:var(--cp-link-now)!important;
+        color:var(--cp-link-now)!important;
+        text-decoration-color:var(--cp-stripe);
+        &:is(:hover,:focus-visible) {--cp-link-now:var(--cp-link-active);text-decoration-line:underline}
+        & :is(svg,span,code) {color:inherit!important}
+      }
+      & code:not(pre *,[data-code-block] *,.message-code-block *,a *,[role="link"] *) {
+        --color-codex-editor-inline-code-foreground:var(--cp-link-active);
+        --color-codex-editor-inline-code-background:var(--cp-inline-bg);
+        background-color:var(--cp-inline-bg)!important;color:var(--cp-link-active)!important;
+      }
+    }
+    :scope :is([data-markdown-text-style],[data-chatgpt-assistant-response],[data-turn-transcript],
+        [data-content-search-turn-key],[data-chatgpt-conversation-turn],[data-live-response-surface],.message-markdown)
+      :is([data-code-block],.message-code-block,pre) {
+      --color-token-text-code-block-background:var(--cp-code-bg);
+      --codeblock-background-color:var(--cp-code-bg);
+      --color-codex-syntax-keyword:var(--cp-link);
+      --color-codex-syntax-comment:var(--cp-code-note);
+      --color-codex-syntax-literal:var(--cp-code-num);
+      --color-codex-syntax-string:var(--cp-code-str);
+      --color-codex-syntax-name:var(--cp-code-fn);
+      --color-codex-syntax-variable:var(--cp-ink);
+      --color-codex-syntax-attribute:var(--cp-code-attr);
+      --codeblock-keyword-color:var(--cp-link);
+      --codeblock-comment-color:var(--cp-code-note);
+      --codeblock-string-color:var(--cp-code-str);
+      --codeblock-atom-color:var(--cp-code-num);
+      --codeblock-name-color:var(--cp-code-fn);
+      --codeblock-standard-name-color:var(--cp-code-fn);
+      --codeblock-attribute-color:var(--cp-code-attr);
+      --codeblock-tag-color:var(--cp-link);
+      --codeblock-meta-color:var(--cp-code-attr);
+      background-color:var(--cp-code-bg)!important;border-color:var(--cp-line)!important;
+      color:var(--cp-ink)!important;
+      & > :is(header,[data-cp-code-header]) {
+        background-color:var(--cp-code-top)!important;border-color:var(--cp-line)!important;
+        color:var(--cp-code-note)!important;
+      }
+      & :is([data-code-block-source],pre,pre>code,.hljs) {
+        background-color:var(--cp-code-bg)!important;color:var(--cp-ink)!important;
+      }
+      & pre {box-shadow:none!important;border-radius:0!important}
+      /* Compatibility for renderers with hard-coded token classes. Never
+         flatten unclassified spans, diff additions/deletions or errors. */
+      & :is(.hljs-keyword,.hljs-operator,.text-codex-syntax-keyword,.text-codex-syntax-operator,.token.keyword,.token.operator) {color:var(--cp-link)!important}
+      & :is(.hljs-comment,.text-codex-syntax-comment,.token.comment) {color:var(--cp-code-note)!important}
+      & :is(.hljs-title,.text-codex-syntax-function,.token.function,.token.class-name) {color:var(--cp-code-fn)!important}
+      & :is(.hljs-string,.text-codex-syntax-string,.token.string) {color:var(--cp-code-str)!important}
+      & :is(.hljs-number,.hljs-literal,.text-codex-syntax-literal,.token.number,.token.boolean) {color:var(--cp-code-num)!important}
+    }
+  }
+
   html[data-cp-wrap-code="1"] #root :is([data-turn-transcript],[data-app-action-timeline-scroll],.thread-scroll-container,[data-chatgpt-assistant-response])
   [data-code-block] :is([data-code-block-source],pre,pre>code):not(
     [contenteditable="true"] *,[data-composer-surface-variant] *,[data-user-message-bubble] *,[data-code-block-preview] *) {

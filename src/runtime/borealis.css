@@ -1,0 +1,257 @@
+/* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 722 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 721 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 715 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · independent Codex adaptation of Borealis · 2027-01-01 · GPL-3.0-only */
+html[data-codex-prism-borealis] {
+  --clay-paint:var(--codex-prism-studio-second);
+  --clay-shadow:0 12px 28px -12px var(--cp-shade),0 2px 5px #00000009,inset 0 1px var(--cp-sheen);
+  --clay-glaze:color-mix(in srgb,var(--cp-tint) 19%,var(--cp-card));
+  & #root .sidebar-item:is([aria-current="page"],[data-app-action-sidebar-thread-selected="true"]) {
+    background:var(--clay-glaze)!important;box-shadow:none;border-radius:14px!important;
+    &::before {display:none}
+  }
+  & #root [data-markdown-text-style] pre {
+    box-shadow:inset 0 2px 4px #0000000c;
+    border-color:transparent!important;border-radius:14px!important;
+  }
+  &:not([data-codex-prism-bubble="classic"]) #root :is([data-user-message-bubble],.bg-user-message) {
+    background:var(--clay-glaze)!important;box-shadow:inset 0 1px var(--cp-sheen)!important;
+  }
+  &:not([data-codex-prism-wallpaper="1"]) #root [data-composer-surface-variant] {
+    background:var(--cp-card)!important;border-color:transparent!important;
+    box-shadow:var(--clay-shadow)!important;
+    &:focus-within {box-shadow:var(--clay-shadow),0 0 0 1.5px var(--cp-stripe)!important}
+  }
+  /* Borealis elevation. Scale the native surface as one unit, leaving the
+     placement box, wrapping width and any host transform untouched. */
+  &[data-codex-prism-enabled="1"] #root [data-composer-surface-variant][data-cp-clay-depth] {
+    --clay-spring:linear(0,.055,.189,.359,.537,.7,.837,.943,1.018,1.065,1.088,1.095,1.089,1.076,1.06,1.043,1.028,1.015,1.005,.998,.994,.992,.991,.992,.993,.994,.996,.997,.999,1,1);
+    --clay-e1:0 6px 18px -6px #0000006b,0 2px 5px -1px #0000003d;
+    --clay-e2:0 14px 36px -10px #00000085,0 3px 10px -2px #00000047;
+    --clay-e3:0 22px 50px -12px #000000a3,0 5px 14px -2px #00000057;
+    --clay-depth:var(--clay-e1);
+    --clay-edge:var(--cp-card);
+    --clay-rim:color-mix(in srgb,var(--cp-sheen) 62%,transparent);
+    --clay-fill:inset 0 1px var(--clay-rim);
+    transform-origin:center;
+    box-shadow:var(--clay-fill),var(--clay-depth)!important;
+    transition:scale .36s var(--clay-spring),translate .36s var(--clay-spring),
+      box-shadow .26s cubic-bezier(.31,.94,.34,1),background-color .24s ease-out,border-radius var(--cp-duration) ease;
+    &[data-cp-clay-depth="thread"]:has(:is(.ProseMirror,[contenteditable=true],textarea):focus) {
+      --clay-edge:color-mix(in srgb,var(--cp-ink) 6%,var(--cp-card));
+    }
+    &[data-cp-clay-depth="thread"]:hover {
+      --clay-depth:var(--clay-e2);
+      --clay-rim:var(--cp-sheen);
+      translate:0 -1px;
+      scale:1.003;
+    }
+    &[data-cp-clay-depth="home"] {
+      --clay-depth:var(--clay-e2);
+      &[data-cp-clay-engaged]:has(:is(.ProseMirror,[contenteditable=true],textarea):focus) {
+        --clay-depth:var(--clay-e3);
+        --clay-rim:var(--cp-sheen);
+        scale:1.012;
+      }
+    }
+  }
+  &[data-codex-prism-theme="light"][data-codex-prism-enabled="1"] #root [data-composer-surface-variant][data-cp-clay-depth] {
+    --clay-e1:0 6px 18px -6px #161a2418,0 2px 5px -1px #161a240e;
+    --clay-e2:0 14px 36px -10px #161a2425,0 3px 10px -2px #161a2413;
+    --clay-e3:0 22px 50px -12px #161a2432,0 5px 14px -2px #161a2418;
+  }
+  &[data-codex-prism-enabled="1"]:not([data-codex-prism-wallpaper="1"]) #root [data-composer-surface-variant][data-cp-clay-depth] {
+    background-color:var(--clay-edge)!important;
+  }
+  &[data-codex-prism-wallpaper="1"] #root [data-composer-surface-variant][data-cp-clay-depth] {
+    --clay-fill:inset 0 0 0 1px var(--cp-line),inset 0 1px var(--clay-rim);
+  }
+  & #root [data-composer-trailing-controls] button:is([type="submit"],[aria-label="发送"],[aria-label="Send" i]) {
+    background:radial-gradient(ellipse at 27% 10%,#ffffff4d,transparent 48%),var(--cp-tint)!important;
+    color:var(--cp-card)!important;border-radius:50%!important;
+    box-shadow:inset 0 1px 1px #fff5,inset 0 -2px 3px #0002,0 3px 7px var(--cp-line);
+    &:hover:enabled {box-shadow:inset 0 2px 3px #fff5,0 2px 10px var(--cp-stripe)}
+  }
+
+  /* Studio 716 · Codex lets the scroller grow to 360px. Center the pair
+     within it too, keeping the leading edge reachable on overflow. Use the
+     home placement so the row stays put when a narrow pane drops the stage. */
+  & #root [data-cp-home-placement] [data-composer-utility-bar-scroll-area] {
+    margin-inline:auto;
+    justify-content:safe center!important;
+  }
+  /* The Mac titlebar, its inset and the page backing can be siblings of
+     the scroller. Paint from the live palette even when the inset moves.
+     Never cover the drag region or put an overlay above native controls. */
+  &[data-codex-prism-enabled="1"] #root {
+    & [data-app-shell-frame]:has([data-cp-clay-host]) {
+      & [data-app-shell-surface-backing],
+      & [data-app-shell-surface-backing]::before,
+      & :is([data-app-shell-titlebar],[data-app-shell-titlebar-strip],[data-app-shell-tab-row],
+        [class~="group/content-titlebar"]):not([data-app-shell-left-panel-appearance] *,[data-sidebar-navigation-root] *,[role=dialog] *) {
+        background:var(--codex-prism-clay-home,var(--cp-bg))!important;
+        --header-tint:transparent!important;
+        --codex-titlebar-tint:transparent!important;
+      }
+    }
+    & :is([data-app-shell-main-surface],[data-app-shell-main-pane]):is([data-cp-clay-host],:has([data-cp-clay-host])) {
+      background:var(--codex-prism-clay-home,var(--cp-bg))!important;
+      --codex-titlebar-tint:transparent!important;
+      --header-tint:transparent!important;
+      & [class*="before:bg-surface"]:has([data-cp-clay-host])::before,
+      & :is(div,section):has([data-cp-clay-host]):not([data-app-shell-main-pane]),
+      & :is([data-app-shell-fade],[class*="bg-[var(--codex-titlebar-tint"],
+        .pointer-events-none[class*="--app-shell-content-fade"]):not([role=dialog] *) {
+        background:transparent!important;
+      }
+    }
+  }
+  & #root [data-cp-clay-host] {
+    isolation:isolate;background:var(--codex-prism-clay-home,var(--cp-bg))!important;
+    &[data-cp-clay-host="static"] {position:relative!important}
+    & :is(h1,[role="heading"][aria-level="1"],.heading-xl[data-feature="game-source"],
+      [class~="group/home-composer-layout"] :is([data-headline],.heading-xl.font-normal.whitespace-pre-wrap),
+      [class*="GreetingRegion-"] .heading-xl,
+      .min-h-28:has(>div>.heading-xl[data-feature="game-source"])):not(:has(button,a,input,[role="button"],[contenteditable])):not([data-turn-transcript] *,[data-composer-placement] *,[role="dialog"] *) {
+      visibility:hidden!important;pointer-events:none!important
+    }
+    & [data-cp-chat-greeting] {visibility:hidden!important;pointer-events:none!important}
+    & [data-thread-scroll-footer]:has([data-cp-home-placement="chatgpt"])
+      :is(h2,.heading-xl):not([data-composer-placement] *,[role=dialog] *,:has(button,a,input,[role=button])) {
+      visibility:hidden!important;pointer-events:none!important
+    }
+    & [data-cp-clay-layer] {isolation:isolate;z-index:2!important}
+    & [data-cp-clay-layer="path"] {pointer-events:none!important;background-color:transparent!important}
+    & [data-cp-clay-layer="control"] {pointer-events:auto}
+    & [data-cp-clay-input]:not([data-cb-open]) {pointer-events:auto}
+    & [data-cp-clay-input] {
+      position:relative!important;z-index:3;translate:0 var(--clay-shift,0px)!important;
+      & [data-composer-surface-variant] {border-radius:22px!important}
+    }
+  }
+}
+.cp-borealis-stage {
+  position:absolute;inset:0;overflow:clip;pointer-events:none;user-select:none;line-height:1;
+  contain:layout paint;z-index:1;container-type:size;
+  & .cp-clay-clock {
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    gap:4px;width:var(--d);height:var(--d);color:var(--cp-ink);background:none;border:none;
+    position:absolute;top:var(--pad);left:var(--pad);isolation:isolate;padding:0;pointer-events:auto;cursor:pointer;-webkit-app-region:no-drag;
+    filter:drop-shadow(0 3px 6px #0001);
+    &::before {content:"";position:absolute;inset:0;z-index:-1;clip-path:var(--shape);
+      background:linear-gradient(150deg,var(--clay-glaze),color-mix(in srgb,var(--clay-paint) 8%,var(--cp-card)))}
+    & strong {font:750 calc(var(--d)*.268)/1.1 ui-rounded,system-ui;font-variant-numeric:tabular-nums}
+    & span {font:600 calc(var(--d)*.154)/1.1 system-ui}
+    & i {display:none;position:absolute;inset:46%;border-radius:100%;background:var(--cp-tint)}
+    & i::before,& i::after {content:"";position:absolute;bottom:50%;left:20%;width:60%;
+      background:var(--cp-ink);height:265%;border-radius:6px;transform-origin:center bottom;rotate:var(--hour)}
+    & i::after {height:407%;width:40%;left:30%;rotate:var(--minute);background:var(--cp-tint)}
+    &[data-hands] :is(strong,span) {display:none}
+    &[data-hands] i {display:block}
+  }
+  & .cp-clay-greeting {
+    position:absolute;left:calc(1.65 * var(--d) + var(--pad));top:calc(var(--pad) + 4px);
+    font:600 14px/1.45 system-ui;color:var(--cp-muted)
+  }
+  & .cp-clay-hero {
+    position:absolute;left:50%;top:var(--center);width:var(--span);height:var(--span);
+    translate:-50% -50%;isolation:isolate
+  }
+  & .cp-clay-title {
+    position:absolute;left:19.8%;top:46%;width:53.4%;aspect-ratio:2199/362;
+    background:var(--cp-ink);mask-size:contain;mask-repeat:no-repeat;font-size:0;
+  }
+  & .cp-clay-podium {
+    position:absolute;left:64.5%;top:30%;width:36%;aspect-ratio:1;
+    background:var(--podium);rotate:5deg;
+    mask:radial-gradient(circle at 50% 25%,#000 24.8%,transparent 25.2%),
+      radial-gradient(circle at 25% 50%,#000 24.8%,transparent 25.2%),
+      radial-gradient(circle at 75% 50%,#000 24.8%,transparent 25.2%),
+      radial-gradient(circle at 50% 75%,#000 24.8%,transparent 25.2%),
+      radial-gradient(circle,#000 36%,transparent 36.3%);
+  }
+  & .cp-clay-arch {
+    position:absolute;width:60%;aspect-ratio:1;left:-12%;bottom:0;
+    background:var(--arch);border-radius:36% 50% 0 0;transform:translateY(64%) rotate(25deg);
+  }
+  & .cp-clay-prop {position:absolute;aspect-ratio:1;pointer-events:none}
+  & .cp-clay-prop img {width:100%;height:100%;display:block;object-fit:contain;max-width:none}
+  & .cp-clay-star {left:8%;top:31.6%;width:11.7%}
+  & .cp-clay-rings {left:75%;top:23.5%;width:16.6%}
+  & .cp-clay-orb {left:76.2%;top:42%;width:12.8%}
+  & .cp-clay-braces {left:2.8%;bottom:8%;width:min(11.5%,138px)}
+  & .cp-clay-command {right:1.4%;bottom:12%;width:min(11.6%,138px)}
+  &:not([data-edges]) :is(.cp-clay-braces,.cp-clay-command),
+  &[data-no-clock] :is(.cp-clay-clock,.cp-clay-greeting),
+  &[data-tight] :is(.cp-clay-star,.cp-clay-rings,.cp-clay-arch,.cp-clay-braces,.cp-clay-command),
+  &[data-minimal] .cp-clay-hero {display:none}
+}
+html[data-codex-prism-borealis="lilac"] {
+  --podium:#b399f4;--arch:#2a203e;
+  &[data-codex-prism-theme="dark"] {--clay-glaze:#29223f}
+  &[data-codex-prism-theme="light"] {--arch:#ecc8dd}
+}
+html[data-codex-prism-borealis="terracotta"] {
+  --podium:#ee9b6b;--arch:#442f24;
+  &[data-codex-prism-theme="light"] {--arch:#efd7b2}
+  & .cp-clay-podium {border-radius:50%;mask:none;box-shadow:inset 0 0 0 1px #fff1}
+}
+html[data-codex-prism-borealis="mint"] {
+  --podium:#6acbae;--arch:#1d3630;
+  &[data-codex-prism-theme="light"] {--arch:#cbe8d8}
+  & .cp-clay-podium {border-radius:35%;mask:none;rotate:-12deg}
+}
+html[data-codex-prism-borealis="midnight"] {
+  --podium:#2654f0;--arch:#113250;
+  &[data-codex-prism-theme="light"] {--arch:#c5def6;--podium:#86baf9}
+  & .cp-clay-podium {rotate:30deg}
+}
+@media (prefers-reduced-motion:no-preference) and (prefers-contrast:no-preference) {
+  .cp-borealis-stage[data-live] {
+    & .cp-clay-clock::before {transition:clip-path .48s cubic-bezier(.21,1.45,.45,1)}
+    & .cp-clay-prop {animation:cp-clay-hover 5.6s ease-in-out infinite alternate}
+    & .cp-clay-orb {animation-duration:3.8s}
+    & .cp-clay-star {animation-delay:-3.4s}
+    & .cp-clay-command {animation-delay:-2.2s}
+    & .cp-clay-rings {animation-delay:-6s}
+    & .cp-clay-prop img {transition:transform .42s cubic-bezier(.22,.9,.2,1.4)}
+    & .cp-clay-prop[data-near] img {transform:rotate(12deg) scale(1.08)}
+  }
+  html:is([data-codex-prism-fx-paused],[data-codex-prism-scene-paused]) .cp-borealis-stage[data-live] .cp-clay-prop {
+    animation-play-state:paused
+  }
+}
+@keyframes cp-clay-hover {
+  from {transform:translateY(-3%) rotate(-3deg)}
+  to {transform:translateY(3%) rotate(3deg)}
+}
+
+/* Studio 715. Native editor and all native layers stay outside the artwork. */
+.cp-borealis-stage > iframe.cp-clay-frame {
+  position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:auto;-webkit-app-region:no-drag;
+  background-color:var(--codex-prism-clay-home,var(--cp-bg));color-scheme:inherit;
+}
+.cp-borealis-stage[data-ceramic] > :not(.cp-clay-frame) {display:none!important}
+[data-cp-clay-input][data-cb-open] {visibility:hidden!important;pointer-events:none!important}
+[data-cp-clay-input][data-cb-open] * {pointer-events:none!important}
+
+/* Preserve native disclosure, copy, selection and code-block layout. */
+html[data-codex-prism-borealis] #root :is([data-turn-transcript],[data-content-search-turn-key],[data-chatgpt-conversation-turn]) {
+  & [data-markdown-text-style] code:not(pre *,[data-code-block] *,[contenteditable] *,[data-code-block-preview] *) {
+    border-radius:7px;box-decoration-break:clone;
+    padding:.1em .32em;font-size:.92em;
+  }
+  & :is([data-turn-disclosure-button],[data-turn-summary-slot] > button) {
+    color:var(--cp-muted);
+    &:hover {color:var(--cp-tint)}
+  }
+}
+html[data-codex-prism-borealis]:not([data-codex-prism-bubble="classic"]) #root
+  :is([data-turn-transcript],[data-content-search-turn-key],[data-chatgpt-conversation-turn]) :is([data-user-message-bubble],.bg-user-message) {
+  background:var(--cp-card)!important;box-shadow:none!important;border-radius:16px!important;
+}

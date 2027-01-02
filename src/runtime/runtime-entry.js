@@ -1,3 +1,6 @@
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
@@ -13,17 +16,29 @@ const setAttr = (el, name, val) => {
   else if (el.getAttribute(name) !== String(val)) el.setAttribute(name, String(val));
 };
 const macLight = win.matchMedia('(prefers-color-scheme: light)');
-const displayMode = ({themeMode}) => themeMode==='system' ? (macLight.matches?'light':'dark') :
+const isBorealis = (settings=config) => settings.themeFamily==='borealis';
+const appearanceMode = settings => isBorealis(settings)?settings.borealisMode:settings.themeMode;
+const displayMode = settings => {
+  const themeMode=appearanceMode(settings);
+  return themeMode==='system' ? (macLight.matches?'light':'dark') :
   themeMode==='auto' ? (de.dataset.theme==='light'?'light':'dark') : themeMode;
+};
 const mode = () => displayMode(config);
-const currentPalette = settings => displayMode(settings)==='dark' ? settings.darkPalette : settings.lightPreset;
+const currentPalette = settings => isBorealis(settings) ?
+  'borealis-'+settings.borealisPalette+'-'+displayMode(settings) : displayMode(settings)==='dark' ? settings.darkPalette : settings.lightPreset;
 const palette = () => currentPalette(config);
 let studioGlow=null, opticalTone='default';
 const spectrum = () => opticalTone;
-const lowPower = () => config.macSaver && catalogs.macLowPower;
+// Keep the manual override independent of both saved looks and the optional
+// Mac launch snapshot. Turning it off must never promote a reduced-motion user.
+const systemSaver = () => config.macSaver && catalogs.macLowPower;
+const lowPower = () => config.energySaver || systemSaver();
 const lightweight = () => config.performanceMode || lowPower();
-const motion = () => !config.enabled || reducedQuery.matches || de.dataset.reducedMotion==='true' ? 'off' :
-  lowPower() && config.motionLevel!=='off' ? 'reduced' : config.motionLevel;
+const preferredMotion = () => !config.enabled || reducedQuery.matches || de.dataset.reducedMotion==='true' ? 'off' : config.motionLevel;
+const motion = () => {
+  const level=preferredMotion();
+  return lowPower() && level!=='off' ? 'reduced' : level;
+};
 const moving = () => ['smooth', 'ultra'].includes(motion());
 const text = (zh, en) => (config.language === 'auto' ? de.lang || navigator.language : config.language).startsWith('zh') ? zh : en;
 const composerSel = '[data-composer-surface-variant]';
@@ -215,11 +230,13 @@ function applyAll(refreshDock = true) {
   if (disposed) return;
   const on = config.enabled;
   const look = studioLook();
+  const ceramic=isBorealis();
   // Precompute the four color stops once, not in the pointer/animation loop.
   const tones=look?.[mode()];
-  studioGlow=on && tones && config.accent==='follow'?
+  const accent=ceramic?'follow':config.accent;
+  studioGlow=on && tones && accent==='follow'?
     [tones[3],tones[4],tones[5],tones[4]]:null;
-  opticalTone=config.accent!=='follow' ? config.accent :
+  opticalTone=accent!=='follow' ? accent :
     ['warm','alabaster','copper-dark','copper-light'].includes(palette()) ? 'warm' :
     ['iris','sakura'].includes(look?.id) ? 'iris' : ['fjord','tide'].includes(look?.id) ? 'cobalt' : 'default';
   if (look || de.hasAttribute('data-codex-prism-studio')){
@@ -229,16 +246,17 @@ function applyAll(refreshDock = true) {
     });
   }
   const attrs = {
+    borealis: ceramic ? config.borealisPalette : null,
     studio: look?.id, leading: config.readingLeading, 'reading-size': config.readingSize || null,
     enabled: +on, palette: config.darkPalette, 'light-preset': config.lightPreset,
-    theme: mode(), skin: palette(), accent: config.accent, motion: motion(),
-    'classic-flow':config.classicFlow && config.ambientGlow && config.intensity>0 &&
+    theme: mode(), skin: palette(), accent, motion: motion(),
+    'classic-flow':!ceramic && config.classicFlow && config.ambientGlow && config.intensity>0 &&
       moving() && !lightweight() && !config.reduceCodexMotion ? '1' : null,
     'perf-mode': lightweight() ? 'performance' : null,
     'reduce-codex-motion': config.reduceCodexMotion ? '1' : null,
     'dot-background':config.dotBackground?'1':null,
-    'title-style':config.immersiveTitle?config.titleStyle:null,
-    corners: config.cornerStyle, bubble: config.bubbleStyle, glow: +(config.ambientGlow && config.intensity > 0),
+    'title-style':!ceramic && config.immersiveTitle?config.titleStyle:null,
+    corners: config.cornerStyle, bubble: config.bubbleStyle, glow: +(!ceramic && config.ambientGlow && config.intensity > 0),
     ligatures: +config.codeLigatures, 'ui-font': +(config.uiFont !== 'default'),
     'code-font': +(config.codeFont !== 'default'),
   };
@@ -270,7 +288,7 @@ function dispose() {
   }
   for (const name of de?.getAttributeNames() || []) if (name.startsWith('data-codex-prism-')) de.removeAttribute(name);
   for (const name of [...(de?.style || [])]) if (name.startsWith('--codex-prism-')) de.style.removeProperty(name);
-  for (const key of ['Version', 'Instance', 'StateRevision', 'Dispose', 'ApplyHostState', 'IncomingMedia', 'MediaError', 'UpdateState', 'Activity']) {
+  for (const key of ['Version', 'Instance', 'StateRevision', 'Dispose', 'ApplyHostState', 'IncomingMedia', 'MediaError', 'UpdateState', 'Activity', 'Quota', 'Borealis']) {
     delete win['__codexPrism' + key];
   }
 }
@@ -298,7 +316,7 @@ function boot() {
     styleChanges.observe(doc.head, { childList: true });
     lifetime.signal.addEventListener('abort', () => { hostChanges.disconnect(); styleChanges.disconnect(); });
     listen(reducedQuery, 'change', applyAll);
-    listen(macLight,'change',()=>{if(config.themeMode==='system')applyAll();});
+    listen(macLight,'change',()=>{if(appearanceMode(config)==='system')applyAll();});
     win.__codexPrismApplyHostState = (next, includesMedia) => {
       if (disposed || !next) return false;
       const { _revision, _thumbs, ...settings } = next;
@@ -317,7 +335,7 @@ function boot() {
       }
       applyAll();
       const wp = config.wallpaper;
-      if (includesMedia && config.enabled && wp.enabled && !wp.scene &&
+      if (includesMedia && config.enabled && !isBorealis() && wp.enabled && !wp.scene &&
           wp.file === catalogs.spectrum.file && !paper.getPreviewUrl(wp.file)) {
         dock.mediaError('spectrum');
       } else dock.synced(includesMedia);

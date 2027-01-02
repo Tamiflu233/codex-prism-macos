@@ -1,3 +1,6 @@
+/* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
 /* macOS · 2026-12-31 · independent window appearance checks · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
@@ -7,6 +10,7 @@ import timers from 'node:timers/promises';
 import {HOST_BINDING_NAME} from '../cdp/pipe.mjs';
 import {isEligibleCodexTarget} from '../cdp/target-filter.mjs';
 import {appendLog,clearWallpaper,readConfig,readPreviews,saveWallpaperBuffer,updateConfigPatch,writeConfig} from '../config/store.mjs';
+import {borealisBundle} from '../runtime/borealis-assets.mjs';
 import {compileRuntimeBundle,UI_INSTANCE,UPDATE_ACCESS} from '../runtime/bundle-compiler.mjs';
 import {createUpdater} from '../updates/service.mjs';
 import {
@@ -31,10 +35,11 @@ export const WINDOW_STATUS = `(() => {
     typeof window.__codexPrismApplyHostState==='function' &&
     document.getElementById('codex-prism-dock-host') && window.__codexPrismVersion || '';
 })()`;
-export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
+export async function watch(pipe, homeDir, onReady, signal, dailyUsage, readLimits) {
+  const stopReports=entry=>{entry?.activity?.abort();entry?.quota?.abort();};
   let failures = 0, lastPoll = Date.now();
   function resetSessions() {
-    for (const entry of sessions.values()) {entry.activity?.abort();entry.session.close();}
+    for (const entry of sessions.values()) {stopReports(entry);entry.session.close();}
     sessions.clear();
   }
   const defaults = createDefaultConfig();
@@ -97,32 +102,39 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
   }
   // Trusted local request, fixed operation. Reply only to the originating
   // main window. Daily counts never enter settings, logs or other windows.
-  async function showActivity(entry,id) {
+  async function showReport(entry,id,quota=false) {
+    const channel=quota?'quota':'activity';
+    const last=quota?'lastQuota':'lastActivity';
+    const read=quota?readLimits:dailyUsage;
+    const callback=quota?'__codexPrismQuota':'__codexPrismActivity';
     const permitted=()=>{
       if(signal?.aborted || entry.session.closed || !entry.ready || !entry.main) return false;
       const cfg=readConfig(homeDir);
-      return cfg.enabled && cfg.homeActivity;
+      if(!cfg.enabled || !cfg.homeActivity)return false;
+      if(cfg.themeFamily!=='borealis')return !quota;
+      return cfg.borealisStage && cfg.borealisLive &&
+        (cfg.borealisCli==='all' || (!quota && cfg.borealisCli==='overview'));
     };
     if(!permitted())return;
     const request=new AbortController();
-    entry.activity?.abort();
-    entry.activity=request;
+    entry[channel]?.abort();
+    entry[channel]=request;
     const cancel=()=>request.abort();
     signal?.addEventListener('abort',cancel,{once:true});
     try {
       let data=null;
-      if (dailyUsage) {
+      if (read) {
         // A fast return home should wait for the cooldown, not show a false error.
-        const wait=1500-(Date.now()-entry.lastActivity);
+        const wait=1500-(Date.now()-entry[last]);
         if(wait>0)await timers.setTimeout(Math.min(1500,wait),undefined,{signal:request.signal});
         if(request.signal.aborted || !permitted())return;
-        entry.lastActivity=Date.now();
-        try { data=await dailyUsage(request.signal); } catch {}
+        entry[last]=Date.now();
+        try { data=await read(request.signal); } catch {}
       }
-      if(request.signal.aborted || !permitted() || request!==entry.activity)return;
-      await entry.session.evaluate('window.__codexPrismActivity?.('+id+','+JSON.stringify(data??null)+')');
+      if(request.signal.aborted || !permitted() || request!==entry[channel])return;
+      await entry.session.evaluate('window.'+callback+'?.('+id+','+JSON.stringify(data??null)+')');
     } finally {
-      if(entry.activity===request)entry.activity=null;
+      if(entry[channel]===request)entry[channel]=null;
       signal?.removeEventListener('abort',cancel);
     }
   }
@@ -134,13 +146,23 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
       return;
     }
     const type = msg?.type;
-    if (type==='studioActivity') {
+    if(type==='borealisStage'){
+      if((!entry.ready && !entry.activating) || entry.session.closed || signal?.aborted ||
+          msg.access!==UPDATE_ACCESS || Object.keys(msg).length!==2 || entry.loadingStage)return;
+      entry.loadingStage=true;
+      Promise.resolve().then(()=>entry.session.evaluate(borealisBundle()))
+        .catch(()=>appendLog('Borealis unavailable, using preview',homeDir))
+        .finally(()=>{entry.loadingStage=false;});
+      return;
+    }
+    if (type==='studioActivity' || type==='studioQuota') {
       if (!entry.main || signal?.aborted || entry.session.closed ||
           msg.access!==UPDATE_ACCESS || Object.keys(msg).length!==3 ||
           !Number.isSafeInteger(msg.id) || msg.id<1)return;
       // Boot can paint the home screen before the first config sync finishes.
-      if (entry.ready) showActivity(entry,msg.id).catch(()=>{});
-      else if(entry.activating)entry.queuedActivity=msg.id;
+      const quota=type==='studioQuota';
+      if (entry.ready) showReport(entry,msg.id,quota).catch(()=>{});
+      else if(entry.activating)entry[quota?'queuedQuota':'queuedActivity']=msg.id;
       return;
     }
     if (!entry.ready || entry.session.closed || signal?.aborted) return;
@@ -248,9 +270,9 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
     const bundle = compileRuntimeBundle(cfg,ui);
     const {session} = entry;
     await session.bind();
-    entry.activity?.abort();
+    stopReports(entry);
     entry.activating=true;
-    entry.queuedActivity=null;
+    entry.queuedActivity=entry.queuedQuota=null;
     await session.evaluate(bundle.script);
     if (await session.evaluate(WINDOW_STATUS) !== bundle.version) throw Error('Prism 面板初始化失败');
     await pushStateToSession(entry,cfg,true);
@@ -258,8 +280,9 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
     entry.version = bundle.version;
     entry.ready = true;
     entry.activating=false;
-    if(entry.queuedActivity)showActivity(entry,entry.queuedActivity).catch(()=>{});
-    entry.queuedActivity=null;
+    if(entry.queuedActivity)showReport(entry,entry.queuedActivity).catch(()=>{});
+    if(entry.queuedQuota)showReport(entry,entry.queuedQuota,true).catch(()=>{});
+    entry.queuedActivity=entry.queuedQuota=null;
     await showUpdate(entry,updater.state());
   }
 
@@ -280,7 +303,7 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
       failures = 0;
       for (const [id,entry] of sessions) {
         if (entry.session.closed || !pages.some(p=>p.targetId === id)) {
-          entry.activity?.abort();
+          stopReports(entry);
           entry.session.close();
           sessions.delete(id);
         }
@@ -317,7 +340,7 @@ export async function watch(pipe, homeDir, onReady, signal, dailyUsage) {
         } catch (err) {
           complete = false;
           const retired = entry?.session?.closed;
-          entry?.activity?.abort();
+          stopReports(entry);
           entry?.session?.close();
           sessions.delete(targetId);
           if (!pipe.closed && !retired) appendLog('Mount: '+err.message,homeDir);

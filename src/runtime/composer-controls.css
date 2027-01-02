@@ -1,3 +1,4 @@
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14 · Modified 2026-12-21
  * Mac Studio · Usage strip inspired by RMvdesi/obsidian-prism.
  * Styles stay scoped to the composer and its two native portals. */
@@ -136,8 +137,8 @@ html[data-codex-prism-enabled="1"][data-codex-prism-reduce-codex-motion="1"] #ro
 
 html[data-codex-prism-enabled="1"] :is([data-cp-context],[data-cp-context-panel],.cp-usage,.cp-window-card) {
   --cp-load:var(--cp-tint);
-  &[data-cp-context="near"], &[data-cp-context-panel="near"], &[data-cp-band="near"] { --cp-load:light-dark(#914e0d,#f6bb72); }
-  &[data-cp-context="high"], &[data-cp-context-panel="high"], &[data-cp-band="high"] { --cp-load:light-dark(#b32e48,#ff97a3); }
+  &[data-cp-context="near"], &[data-cp-context-panel="near"], &[data-cp-band="near"] { --cp-load:color-mix(in oklab,var(--cp-tint) 86%,var(--cp-ink)); }
+  &[data-cp-context="high"], &[data-cp-context-panel="high"], &[data-cp-band="high"] { --cp-load:color-mix(in oklab,var(--cp-tint) 74%,var(--cp-ink)); }
 }
 /* Suppress the old bar immediately during a collapse, before the next frame. */
 html[data-codex-prism-enabled="1"] [data-composer-surface-variant]:is(
@@ -358,4 +359,21 @@ html[data-codex-prism-enabled="1"] #root :is([data-cp-home-placement],
     order:-1;align-self:stretch;box-sizing:border-box;width:100%;margin-inline:0!important;
   }
   &>:is([data-role="composer"],[data-codex-composer-root],[data-composer-surface-variant]){min-width:0}
+}
+
+/* Borealis has no pet lane. Keep the original buttons in their scroll
+   viewport, including when the host gives them an extra flex wrapper. */
+html[data-codex-prism-borealis] #root [data-cp-home-placement] [data-composer-utility-rail] {
+  & [data-responsive-home-utility-bar] {min-width:0;max-width:100%}
+  & [data-composer-utility-bar-scroll-area] {
+    flex:0 1 max-content!important;
+    width:max-content!important;
+    margin-inline:auto!important;
+    translate:var(--cp-pair-x,none);
+    & [data-cp-pair-item]{translate:var(--cp-pair-inner,none)}
+    & > :only-child:has([data-composer-navigation-target],[data-composer-dropdown-foreground]) {
+      min-width:0;max-width:100%;justify-content:safe center!important;
+      & > :is(button,[role="button"]):first-child {flex-shrink:0;max-width:55%}
+    }
+  }
 }

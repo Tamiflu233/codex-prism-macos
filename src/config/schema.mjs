@@ -1,3 +1,8 @@
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 707 · modified 2026-12-31 · GPL-3.0-only */
 /* Mac Studio 704 · Modified 2026-12-22 · GPL-3.0-only */
@@ -7,7 +12,7 @@
  * Licensed under GPL-3.0-only (Ported from RMvdesi/obsidian-prism for OpenAI Codex Desktop)
  */
 
-import { LOOKS, PRESET_KEYS } from './studio.mjs';
+import { BOREALIS, LOOKS, PRESET_KEYS } from './studio.mjs';
 import { SPECTRUM } from './spectrum.mjs';
 
 export const LANGUAGES = Object.freeze(['auto', 'zh-CN', 'en']);
@@ -46,6 +51,9 @@ export function createDefaultConfig() {
   return {
     enabled: true,
     language: 'auto',
+    themeFamily: 'prism',
+    borealisPalette: 'lilac',
+    borealisMode: 'auto',
     themeMode: 'auto',
     darkPalette: 'obsidian',
     accent: 'follow',
@@ -60,6 +68,7 @@ export function createDefaultConfig() {
     lightPreset: 'crystal',
     motionLevel: 'smooth',
     smoothCaret: true,
+    energySaver: false,
     macSaver: false,
     performanceMode: false,
     adaptiveFps: true,
@@ -73,6 +82,14 @@ export function createDefaultConfig() {
     dotBackground: true,
     contextCapsule: true,
     statsLayout: 'auto',
+    borealisStage: true,
+    borealisThread: true,
+    borealisLive: true,
+    borealisCli: 'all',
+    borealisSkin: '',
+    borealisFps: 30,
+    borealisLiteOrb: false,
+    borealisSound: false,
     homeActivity: true,
     contextVial: true,
     inkFlow: true,
@@ -202,6 +219,10 @@ export function normalizeConfig(raw) {
   const gallery = new Set([...SCENES, SPECTRUM.file, ...unique.keys()]);
   const subset = (keys, allowed) => [...new Set(Array.isArray(keys) ? keys.filter(k => allowed.has(k)) : [])];
 
+  // 713 stored Borealis in the two Prism palette slots. Migrate without
+  // taking over an explicitly selected Prism profile or a mixed pair.
+  const legacy=BOREALIS.find(x=>src.darkPalette===x.id+'-dark' && src.lightPreset===x.id+'-light');
+  const modes=['auto','dark','light','system'];
   const species=pickEnum(msSrc.species, MASCOT_SPECIES, def.mascot.species);
   const allowedPets=new Set(MASCOT_SPECIES);
   const lineup=subset(msSrc.lineup,allowedPets);
@@ -212,7 +233,10 @@ export function normalizeConfig(raw) {
   return {
     enabled: typeof src.enabled === 'boolean' ? src.enabled : def.enabled,
     language: pickEnum(src.language, LANGUAGES, def.language),
-    themeMode: pickEnum(src.themeMode, ['auto', 'dark', 'light', 'system'], def.themeMode),
+    themeFamily: pickEnum(src.themeFamily,['prism','borealis'],legacy?'borealis':'prism'),
+    borealisPalette: pickEnum(src.borealisPalette,BOREALIS.map(x=>x.id.slice(9)),legacy?.id.slice(9) || def.borealisPalette),
+    borealisMode: pickEnum(src.borealisMode,modes,legacy?pickEnum(src.themeMode,modes,'auto'):'auto'),
+    themeMode: pickEnum(src.themeMode,modes,def.themeMode),
     accent: pickEnum(src.accent, ['follow', 'cobalt', 'iris', 'amber', 'mono'], def.accent),
     autoTint: typeof src.autoTint === 'boolean' ? src.autoTint : def.autoTint,
     liquidGlass: typeof src.liquidGlass === 'boolean' ? src.liquidGlass : def.liquidGlass,
@@ -225,6 +249,7 @@ export function normalizeConfig(raw) {
     darkPalette: pickEnum(src.darkPalette, DARK_PALETTES, def.darkPalette),
     lightPreset: pickEnum(src.lightPreset, LIGHT_PRESETS, def.lightPreset),
     motionLevel: pickEnum(src.motionLevel, MOTION_LEVELS, def.motionLevel),
+    energySaver: src.energySaver === true,
     macSaver: src.macSaver === true,
     performanceMode: src.performanceMode === true,
     adaptiveFps: src.adaptiveFps !== false,
@@ -238,6 +263,17 @@ export function normalizeConfig(raw) {
     dotBackground: src.dotBackground !== false,
     contextCapsule: src.contextCapsule !== false,
     statsLayout: pickEnum(src.statsLayout,['auto','compact','off'],def.statsLayout),
+    borealisStage: src.borealisStage !== false,
+    borealisThread: src.borealisThread !== false,
+    borealisLive: src.borealisLive !== false,
+    // In this local upgrade the saved 717 default ('usage') follows the
+    // new on-open policy. Keep opt-out and future overview-only choices.
+    borealisCli: src.borealisCli===undefined || src.borealisCli==='usage' ? def.borealisCli :
+      pickEnum(src.borealisCli,['off','overview','all'],'off'),
+    borealisSkin: pickEnum(src.borealisSkin,['','classic','aurora','mint_sky','amber_gold'],''),
+    borealisFps: src.borealisFps===60?60:30,
+    borealisLiteOrb: src.borealisLiteOrb===true,
+    borealisSound: src.borealisSound===true,
     homeActivity: src.homeActivity !== false,
     contextVial: src.contextVial !== false,
     inkFlow: src.inkFlow !== false,

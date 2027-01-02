@@ -1,3 +1,4 @@
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Modified 2026-12-21 · Codex Prism Mac Studio 700 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · 2026-12-14
  * A rounded lens bends the backdrop, never the text, attachments or controls.
@@ -94,7 +95,7 @@ function mountLiquidGlass(pacer, deferring) {
     } catch { /* Keep frosted glass if SVG filters are unavailable. */ }
   }
   function apply(next) {
-    const on=config.enabled && !lightweight() && config.liquidGlass && config.glassStrength>0 && !reduced.matches;
+    const on=config.enabled && !isBorealis() && !lightweight() && config.liquidGlass && config.glassStrength>0 && !reduced.matches;
     setAttr(de,'data-codex-prism-glass',on?'1':null);
     if (!on || !next) return release();
     const power=config.glassStrength/100;

@@ -1,3 +1,6 @@
+/* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* GPL-3.0-only · Mac Studio 700 · 2026-12-21 · entirely synthetic Codex fixture */
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +13,7 @@ let browser;
 before(async()=>browser=await chromium.launch({headless:true,...(process.env.PRISM_BROWSER_PATH?
   {executablePath:process.env.PRISM_BROWSER_PATH}:{channel:'chrome'})}));
 after(async()=>browser?.close());
-async function pageFor(t,settings={}){
+async function pageFor(t,settings={},fallback=false){
   const page=await browser.newPage({viewport:{width:1210,height:846},colorScheme:'dark'});
   page.setDefaultTimeout(4000);
   const problems=[];
@@ -46,6 +49,13 @@ async function pageFor(t,settings={}){
     <div id="composer" data-composer-placement="thread"><div data-composer-surface-variant="default"><div data-composer-input-layout="multiline"><div class="ProseMirror" contenteditable="true"><p id="draft">询问下一步</p></div></div>
     <div data-composer-body><button data-composer-leading-controls>＋</button><div data-composer-trailing-controls><span id="ring" aria-label="上下文用量 43%"></span><button data-selected-reasoning-effort>6.3 Astra 中</button><button type="submit">↑</button></div></div>
     </div></div></section></main></div></div></html>`);
+  if(fallback)await page.evaluate(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      if(type==='webgl2' && this.classList.contains('cp-horizon'))return null;
+      return original.call(this,type,...args);
+    };
+  });
   const cfg=normalizeConfig({dockWidth:424,motionLevel:'smooth',mascot:{enabled:false},...settings});
   await page.evaluate(({script,cfg})=>{
     window.patches=[];
@@ -229,8 +239,8 @@ const dotsState=p=>p.locator('.cp-halftone').evaluate(el=>['::before','::after']
   return [style.animationName,style.animationPlayState,style.transform];
 }));
 const flowFrames=p=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
-test('Classic colors drift over the sleeping horizon, keep their palette and preserve input geometry',async t=>{
-  const p=await pageFor(t,{darkPalette:'warm',accent:'follow',ripple:'off',liquidGlass:false,onDemand:true});
+test('Canvas2D fallback drifts over the sleeping horizon, keep their palette and preserve input geometry',async t=>{
+  const p=await pageFor(t,{darkPalette:'warm',accent:'follow',ripple:'off',liquidGlass:false,onDemand:true},true);
   await p.keyboard.press('Alt+Shift+p');
   await p.waitForTimeout(550);
   const draft=p.locator('#draft'), box=await draft.boundingBox();
@@ -284,7 +294,7 @@ test('Classic colors drift over the sleeping horizon, keep their palette and pre
   assert.deepEqual(await draft.boundingBox(),box);
 });
 test('Classic motion pauses on composition, scroll, blur and hiding and respects motion choices',async t=>{
-  const p=await pageFor(t,{darkPalette:'warm',deepSleep:false,blurSaver:false,ripple:'off'});
+  const p=await pageFor(t,{darkPalette:'warm',deepSleep:false,blurSaver:false,ripple:'off'},true);
   await p.keyboard.press('Alt+Shift+p');await p.waitForTimeout(450);
   const editor=p.locator('.ProseMirror');
   const expect=async state=>{
@@ -309,7 +319,7 @@ test('Classic motion pauses on composition, scroll, blur and hiding and respects
     await expect(wait?'paused':'running');
   }
   for(const cfg of [{motionLevel:'off'},{motionLevel:'reduced'},{performanceMode:true},{reduceCodexMotion:true},
-      {classicFlow:false},{darkPalette:'host'},{wallpaper:{enabled:true,scene:'ember'}}]){
+      {classicFlow:false},{darkPalette:'host'}]){
     await p.evaluate(cfg=>sync(cfg),cfg);
     assert.equal((await flowState(p))[0][0],'none',JSON.stringify(cfg));
     assert.equal(await p.locator('.cp-halftone').count(),0,JSON.stringify(cfg));
@@ -324,7 +334,7 @@ test('Classic motion pauses on composition, scroll, blur and hiding and respects
   assert.equal(await p.locator(flow).count(),0);
 });
 test('Classic gallery previews on hover and the switch disables only the drifting light',async t=>{
-  const p=await pageFor(t,{darkPalette:'warm',language:'zh-CN'});
+  const p=await pageFor(t,{darkPalette:'warm',language:'zh-CN'},true);
   const toggle=p.getByRole('switch',{name:'背景光影'});
   const warm=p.locator('[data-theme-key=warm] .model-chat');
   await warm.hover();
@@ -387,7 +397,7 @@ test('Scene selection repaints the conversation through the inset shell and surv
 });
 
 test('Paired themes, matching art and hovered previews animate within the motion budget',async t=>{
-  const p=await pageFor(t,{accent:'follow',ripple:'off',deepSleep:false});
+  const p=await pageFor(t,{accent:'follow',ripple:'off',deepSleep:false},true);
   const layer=p.locator('#codex-prism-wallpaper-layer');
   const name=n=>n.evaluate(e=>getComputedStyle(e,'::after').animationName);
   for(const look of LOOKS){
@@ -403,7 +413,7 @@ test('Paired themes, matching art and hovered previews animate within the motion
     await layer.locator('img').evaluate(n=>n.decode());
     assert.equal(await layer.getAttribute('data-scene'),look.id);
     assert.match(await name(layer),/^cp-scene-/);
-    assert.equal(await p.locator('.cp-halftone').count(),0);
+    assert.equal(await p.locator('.cp-halftone').count(),1);
   }
   await p.locator('[data-tab=wallpaper]').click();
   const tile=p.locator('.preview[data-scene=iris]');
@@ -426,4 +436,193 @@ test('Paired themes, matching art and hovered previews animate within the motion
   await p.evaluate(()=>sync({wallpaper:{enabled:true,scene:'iris'}}));
   await p.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await name(layer),'none');
+});
+
+// Mac shell with a painted intermediate surface and a second background
+// above body. Keep the opaque parent intact, including on the old build.
+test('Mac wallpaper and continuous horizon share the visible pane above the window fill',async t=>{
+  const p=await pageFor(t,{ripple:'off',ambientGlow:true,classicFlow:true,ambientAurora:false,blurSaver:true,
+    darkPalette:'grove-dark',accent:'follow',intensity:81,onDemand:true,mascot:{enabled:false}});
+  await p.evaluate(()=>{
+    const main=document.querySelector('main');
+    const row=document.createElement('div');
+    row.setAttribute('data-app-shell-workspace-row','true');
+    row.style.cssText='position:relative;isolation:isolate;background:#181818!important';
+    main.before(row);
+    row.append(main);
+    document.documentElement.dataset.codexWindowType='electron';
+    document.documentElement.dataset.codexOs='darwin';
+    window.draws=0;
+    for(const [proto,key] of [[WebGL2RenderingContext.prototype,'drawArrays'],[CanvasRenderingContext2D.prototype,'putImageData']]){
+      const original=proto[key];
+      proto[key]=function(...args){
+        if(this.canvas.matches?.('.cp-horizon'))draws++;
+        return original.apply(this,args);
+      };
+    }
+  });
+  await p.locator('[data-tab=wallpaper]').click();
+  // No messages or controls in the sample. Freeze scene decorations
+  // here so that motion alone cannot make two blank plates look different.
+  await p.addStyleTag({content:'#codex-prism-wallpaper-layer::before,#codex-prism-wallpaper-layer::after{display:none!important}'});
+  const snap=()=>p.screenshot({clip:{x:825,y:168,width:206,height:130}});
+  const media=p.locator('.cp-wp-media');
+  const atmosphere=p.locator('.cp-atmosphere');
+  const renderer=await atmosphere.getAttribute('data-cp-native-aura');
+  t.diagnostic('native horizon '+renderer);
+  await p.locator('.preview[data-scene=grove]').click();
+  await media.evaluate(n=>n.decode());
+  await p.keyboard.press('Alt+Shift+p');
+  await p.waitForTimeout(500);
+  const a=await snap();
+  await p.keyboard.press('Alt+Shift+p');
+  await p.locator('.preview[data-scene=lantern]').click();
+  await media.evaluate(n=>n.decode());
+  await p.keyboard.press('Alt+Shift+p');
+  await p.waitForTimeout(500);
+  assert.ok(!a.equals(await snap()),'Wallpaper is invisible behind the native window surface');
+  assert.equal(await p.locator('main > #codex-prism-wallpaper-layer').count(),1);
+  assert.equal(await atmosphere.getAttribute('data-cp-flow'),'live');
+  if(process.env.PRISM_PREVIEW)await p.screenshot({path:process.env.PRISM_PREVIEW+'/lantern.png'});
+  const flowSnap=()=>p.screenshot({clip:{x:783,y:602,width:307,height:224}});
+  const first=await flowSnap();
+  await p.evaluate(()=>window.draws=0);
+  await p.waitForTimeout(1100);
+  const count=await p.evaluate(()=>window.draws);
+  t.diagnostic('draws per 1100 ms '+count);
+  if(renderer)assert.ok(count>=4 && count<=23);
+  else assert.equal(count,0);
+  assert.ok(!first.equals(await flowSnap()),'horizon was still with a wallpaper');
+  const edit=p.locator('.ProseMirror');
+  await edit.focus();
+  await edit.dispatchEvent('compositionstart');
+  await p.evaluate(()=>window.draws=0);
+  await p.waitForTimeout(340);
+  assert.equal(await p.evaluate(()=>window.draws),0);
+  await edit.dispatchEvent('compositionend');
+  if(renderer)await p.waitForFunction(()=>window.draws>0);
+  await p.evaluate(()=>sync({wallpaper:{enabled:false}}));
+  await p.waitForTimeout(300);
+  if(process.env.PRISM_PREVIEW)await p.screenshot({path:process.env.PRISM_PREVIEW+'/grove.png'});
+  assert.equal(await media.count(),0);
+  assert.equal(await atmosphere.getAttribute('data-cp-flow'),'live');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await flowFrames(p);
+  assert.equal(await atmosphere.getAttribute('data-cp-flow'),null);
+  await p.evaluate(()=>window.draws=0);
+  await p.waitForTimeout(420);
+  assert.equal(await p.evaluate(()=>window.draws),0);
+});
+
+test('Borealis selects four light/dark pairs without changing the wallpaper or injecting a home stage on threads',async t=>{
+  const p=await pageFor(t,{language:'zh-CN',wallpaper:{enabled:true,scene:'iris'}});
+  const family=p.locator('.studio-family');
+  assert.equal(await p.locator('[data-ceramic]').count(),0);
+  await family.getByText('Borealis').click();
+  const policy=p.getByRole('group',{name:'首页内置 CLI'});
+  assert.equal(await policy.locator('[aria-pressed=true]').innerText(),'总览与额度');
+  for(const [label,value] of [['关闭','off'],['总览与额度','all'],['仅总览','overview']]){
+    await policy.getByRole('button',{name:label,exact:true}).click();
+    assert.equal(await policy.locator('[aria-pressed=true]').innerText(),label);
+    assert.equal(await p.evaluate(()=>patches.at(-1).borealisCli),value);
+    assert.ok(await policy.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    if(value==='off' && process.env.PRISM_PREVIEW){
+      await policy.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(300);
+      await p.screenshot({path:process.env.PRISM_PREVIEW+'/settings.png'});
+    }
+  }
+  assert.equal(await p.locator('.studio-looks,[data-tab=wallpaper],[data-tab=mascot]').count(),0);
+  const looks=p.locator('[data-ceramic]');
+  assert.equal(await looks.count(),4);
+  for(const id of ['terracotta','mint','midnight','lilac']){
+    await p.locator('[data-ceramic=borealis-'+id+']').click();
+    await p.waitForSelector('html[data-codex-prism-borealis="'+id+'"]');
+    assert.equal(await p.locator('.studio-ceramic[aria-pressed=true]').count(),1);
+    assert.equal(await p.locator('.cp-borealis-stage').count(),0);
+    assert.equal(await p.locator('html').getAttribute('data-codex-prism-wallpaper'),'0');
+    assert.equal(await p.locator('.cp-atmosphere,#codex-prism-mascot-host,#codex-prism-activity').count(),0);
+    assert.equal(await p.getByText('配套壁纸',{exact:true}).count(),0);
+    for(const [mode,side] of [['浅色','light'],['深色','dark']]){
+      await p.locator('.studio-choice').getByText(mode,{exact:true}).click();
+      await p.waitForSelector('html[data-codex-prism-skin="borealis-'+id+'-'+side+'"]');
+    }
+  }
+  await shot(p,'gallery');
+  await p.locator('[data-tab=motion]').click();
+  assert.equal(await p.getByText('桌宠工作台',{exact:true}).count(),0);
+  await p.locator('[data-tab=studio]').click();
+  assert.equal(await p.locator('[data-setting=ambientAurora]').count(),0);
+  await p.locator('[data-tab=appearance]').click();
+  await family.getByText('棱镜').click();
+  assert.equal(await p.locator('html').getAttribute('data-codex-prism-skin'),'obsidian');
+  assert.equal(await p.locator('[data-tab=wallpaper],[data-tab=mascot]').count(),2);
+  await p.locator('[data-look=fjord]').click();
+  assert.equal(await p.locator('[data-codex-prism-borealis]').count(),0);
+  assert.equal(await p.locator('html').getAttribute('data-codex-prism-wallpaper'),'1');
+});
+
+// Studio 720 · modified 2027-01-02 · GPL-3.0-only
+const powerState720=p=>p.evaluate(()=>{
+  const data=document.documentElement.dataset;
+  return [data.codexPrismMotion,data.codexPrismPerfMode||'',data.codexPrismGlass||''];
+});
+test('720 energy saver switches share a reversible preference and the leaf action preserves custom settings',async t=>{
+  assert.equal(normalizeConfig({}).energySaver,false);
+  const p=await pageFor(t,{language:'zh-CN',motionLevel:'ultra',liquidGlass:true,glassStrength:65,
+    ambientGlow:true,highRefresh:true,performanceMode:false,inputPriority:false,macSaver:false});
+  const saver=p.locator('[data-setting=energySaver]');
+  const check=async enabled=>{
+    assert.equal(await saver.count(),1);
+    assert.equal(await saver.getAttribute('role'),'switch');
+    assert.equal(await saver.getAttribute('aria-checked'),String(enabled));
+    assert.deepEqual(await powerState720(p),enabled?['reduced','performance','']:['ultra','','1']);
+  };
+  await check(false);
+  await saver.click();
+  await check(true);
+  await p.locator('[data-tab=motion]').click();
+  await check(true);
+  await saver.click();
+  await check(false);
+  await p.locator('[data-tab=appearance]').click();
+  await check(false);
+  await p.locator('[data-tab=studio]').click();
+  const leaf=p.locator('[data-kit=leaf]');
+  await leaf.click();
+  assert.deepEqual(await powerState720(p),['reduced','performance','']);
+  await leaf.click();
+  assert.deepEqual(await powerState720(p),['ultra','','1']);
+  await p.locator('.notice button').click();
+  assert.deepEqual(await powerState720(p),['reduced','performance','']);
+  await p.locator('[data-tab=appearance]').click();
+  await check(true);
+  await saver.click();
+  await check(false);
+  assert.deepEqual(await p.evaluate(()=>patches),[true,false,true,false,true,false].map(energySaver=>({energySaver})));
+});
+
+test('720 macOS and manual energy saving remain independent and respect disabled motion',async t=>{
+  const p=await pageFor(t);
+  const before=process.env.CODEX_PRISM_MAC_LOW_POWER;
+  process.env.CODEX_PRISM_MAC_LOW_POWER='1';
+  let compiler;
+  try{compiler=await import('../src/runtime/bundle-compiler.mjs?manualPower720');}
+  finally{
+    if(before===undefined)delete process.env.CODEX_PRISM_MAC_LOW_POWER;
+    else process.env.CODEX_PRISM_MAC_LOW_POWER=before;
+  }
+  const cfg={macSaver:true,energySaver:true,motionLevel:'smooth',performanceMode:false,liquidGlass:true,glassStrength:60};
+  const {script}=compiler.compileRuntimeBundle(cfg);
+  await p.evaluate(src=>Function('location',src)({protocol:'app:',host:'-',pathname:'/index.html',search:''}),script);
+  const update=patch=>p.evaluate(next=>window.__codexPrismApplyHostState(next,false),normalizeConfig({...cfg,...patch}));
+  assert.deepEqual(await powerState720(p),['reduced','performance','']);
+  await update({energySaver:false});
+  assert.deepEqual(await powerState720(p),['reduced','performance','']);
+  await update({macSaver:false});
+  assert.deepEqual(await powerState720(p),['reduced','performance','']);
+  await update({macSaver:false,motionLevel:'off'});
+  assert.deepEqual(await powerState720(p),['off','performance','']);
+  await update({macSaver:false,energySaver:false});
+  assert.deepEqual(await powerState720(p),['smooth','','1']);
 });

@@ -1,3 +1,4 @@
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Codex Prism for macOS · GPL-3.0-only · New adaptation 2026-12-21
  * Five-step ink and reactive light inspired by RMvdesi/obsidian-prism
  * stream-choreography.js and conv-aura.js. Observe the active turn only.
@@ -132,7 +133,7 @@ function mountStudioInk(held, resting) {
     }
   }
   function sync(pane,task,home) {
-    const visible=pane && !home && config.enabled;
+    const visible=pane && !home && config.enabled && !isBorealis();
     const next=visible && config.inkFlow && task.busy && supported && allowsMotion() && task.turn || null;
     if(next!==scope){stop();scope=next;}
     const lit=visible && config.ambientAurora && config.intensity>0;

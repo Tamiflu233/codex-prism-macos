@@ -1,3 +1,4 @@
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
 /* Codex Prism for macOS · GPL-3.0-only · Studio renderer tests 2026-12-21
  * Isolated Chromium fixture for the RMvdesi-inspired conversation effects. */
 import { test, before, after } from 'node:test';
@@ -116,4 +117,55 @@ test('Ambient light stays below text and halts during IME, scroll and reduced mo
     return [before,inks().length,document.querySelectorAll('.cp-studio-aurora').length];
   });
   assert.deepEqual(cleared,[1,0,0]);
+});
+
+// One-pixel local fixtures, red then blue, plus a single-frame GIF.
+test('720 Eco freezes only animated wallpaper, keeps its URL and discards stale decodes',async t=>{
+  const p=await fixture(t);
+  const sample={
+    gif:'R0lGODlhAQABAIAAAP8AAAAA/yH/C05FVFNDQVBFMi4wAwEAAAAh+QQAFAAAACwAAAAAAQABAAACAkQBACH5BAAUAAAALAAAAAABAAEAAAICTAEAOw==',
+    apng:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEABQAAUSN37QAAAA1JREFUeJxj+M/A8B8ABQAB/4mZPR0AAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEABQAAylCdOQAAABFmZEFUAAAAAnicY2Bg+P8fAAMCAf/1e6XXAAAAAElFTkSuQmCC',
+    webp:'UklGRsIAAABXRUJQVlA4WAoAAAACAAAAAAAAAAAAQU5JTQYAAAAAAAAAAABBTk1GSAAAAAAAAAAAAAAAAAAAAMgAAABWUDggMAAAANABAJ0BKgEAAQABQCYloAJ0ugH4AAOwAP7y63/82BXNc+/3/9Lg/S4P0uD/0pAAAEFOTUZGAAAAAAAAAAAAAAAAAAAAyAAAAFZQOCAuAAAAkAEAnQEqAQABAAFAJiWgAnS6AAOYAP77VeP/pcH/0uD/6XB/6XB/G7LOG6QAAA==',
+    simplegif:'R0lGODlhAQABAIAAAP8AAAAA/yH5BAAUAAAALAAAAAABAAEAAAICRAEAOw==',
+  };
+  const still=p.locator('canvas.cp-still-frame'),img=p.locator('img.cp-wp-media');
+  const load=async (name,power=true)=>{
+    const format=name.match(/gif|png|webp/)[0];
+    const cfg=normalizeConfig({energySaver:power,wallpaper:{enabled:true,file:name+'.'+format,mime:'image/'+format}});
+    await p.evaluate(({cfg,data})=>{
+      window.eco=energySaver=>window.__codexPrismApplyHostState({...cfg,energySaver},false);
+      window.__codexPrismIncomingMedia=[data];
+      window.__codexPrismApplyHostState(cfg,true);
+    },{cfg,data:sample[name]});
+  };
+  for(const k of ['gif','apng','webp']){
+    await load(k);
+    await still.waitFor();
+    assert.equal(await img.isVisible(),false);
+    const url=await img.evaluate(n=>n.src);
+    await still.evaluate(n=>window.frozen=n);
+    await p.evaluate(()=>eco(true));
+    assert.ok(await still.evaluate(n=>n===frozen && n.getContext('2d').getImageData(0,0,1,1).data[3]===255));
+    await p.evaluate(()=>eco(false));
+    assert.equal(await still.count(),0);
+    assert.equal(await img.evaluate(n=>n.src),url);
+    assert.ok(await img.isVisible());
+    assert.equal(await p.evaluate(()=>frozen.width),0);
+  }
+  await img.evaluate(n=>{
+    const decode=n.decode.bind(n);
+    n.decode=()=>new Promise(ok=>{window.finish=ok;n.decode=decode;});
+    eco(true);
+  });
+  await p.waitForFunction(()=>!!window.finish);
+  await load('simplegif');
+  await img.evaluate(n=>n.decode());
+  await p.evaluate(()=>finish());
+  await p.waitForTimeout(70);
+  assert.equal(await still.count(),0);
+  assert.ok(await img.isVisible());
+  await load('gif');
+  await still.waitFor();
+  await p.evaluate(()=>window.__codexPrismDispose());
+  assert.equal(await p.locator('#codex-prism-wallpaper-layer,.cp-still-frame').count(),0);
 });

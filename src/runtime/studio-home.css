@@ -1,8 +1,24 @@
+/* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 710 · 2027-01-01 · GPL-3.0-only */
 /* Studio 708 · 2026-12-31 · GPL-3.0-only
    Classic dashboard adapted for Codex. Static surfaces, no animated tiles. */
 /* Studio 704 · 2026-12-22 · GPL-3.0-only
    Compact calendar with fixed event-driven paints. No ticker or moving backdrop. */
+/* An empty project rail left by the startup handoff must not paint a
+   second strip. Native controls resume their normal flow as soon as added. */
+html[data-codex-prism-enabled="1"] #root [data-cp-home-placement="chatgpt"]
+  [data-composer-utility-rail]:is(:empty,:has(> [data-responsive-home-utility-bar]:only-child:empty)) {
+  display:none!important;
+}
+/* A centered home reuses the transcript footer. Its native gradient would
+   mask the lower half of both themes and blur the interactive scene. */
+html[data-codex-prism-enabled="1"] #root
+:is([data-app-action-timeline-scroll],.thread-scroll-container) > :has(> [data-thread-scroll-footer] [data-cp-home-placement="chatgpt"]) {
+  &::before,&::after{content:none!important}
+  & [data-thread-composer-backdrop]{--composer-surface-overlay-background:transparent!important}
+}
 html[data-codex-prism-enabled="1"] #codex-prism-activity {
   --quiet:color-mix(in srgb,var(--cp-ink) 66%,var(--cp-bg));
   --surface:color-mix(in srgb,var(--cp-bg) 76%,var(--cp-card));

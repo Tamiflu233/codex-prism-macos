@@ -1,3 +1,4 @@
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
 /* Mac Studio 707 · 2026-12-31 · GPL-3.0-only */
 /* Codex Prism Mac Studio 704 · GPL-3.0-only · 2026-12-22
  * Offline tests. The only child executed is this suite's temporary mock. */
@@ -7,11 +8,11 @@ import {mkdtempSync,rmSync,writeFileSync,readFileSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
-import {readActivity} from '../src/daemon/activity.mjs';
+import {readActivity,readQuota} from '../src/daemon/activity.mjs';
 
 const blank = {lifetimeTokens:null,peakDailyTokens:null,currentStreakDays:null,longestStreakDays:null};
 const failed = {name:'Error',message:'Activity unavailable'};
-function fixture(t,body) {
+function fixture(t,body,quota=false) {
   const dir = mkdtempSync(join(tmpdir(),'Studio activity '));
   t.after(() => rmSync(dir,{recursive:true,force:true}));
   const path = join(dir,'mock-cli.cjs');
@@ -46,11 +47,12 @@ input.on('line',async line => {
     return;
   }
   assert.equal(round,3);
-  assert.deepEqual(request,{id:1,method:'account/usage/read'});
+  assert.deepEqual(request,REPORT);
   JOB
 });
 `;
   writeFileSync(path,mock.replace('MODE',body==='reject' ? "'reject'" : "'ok'")
+    .replace('REPORT',JSON.stringify(quota?{id:1,method:'account/rateLimits/read',params:{excludeResetCreditDetails:true}}:{id:1,method:'account/usage/read'}))
     .replace('JOB',body==='reject' ? '' : body),{mode:0o700});
   return {path,marker,requests:()=>readFileSync(join(dir,'requests'),'utf8').trim().split('\n')};
 }
@@ -152,4 +154,19 @@ test('Activity aborts, times out and reaps a stalled child even after a valid re
     }
     assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
   }
+});
+
+test('Studio 716 reads only Codex periods, excludes credits, personal fields, expired and foreign limits',async t=>{
+  const hours={usedPercent:11.5,windowDurationMins:300,resetsAt:Math.ceil(Date.now()/1000)+600};
+  const week={usedPercent:100,windowDurationMins:10080,resetsAt:null};
+  const mock=fixture(t,'send({id:1,result:'+JSON.stringify({
+    rateLimitsByLimitId:{codex:{primary:{...week,privateValue:'ignore'},secondary:hours,credits:'ignore'}},
+    rateLimits:{limitId:'other',primary:hours}
+  })+'});',true);
+  assert.deepEqual(await readQuota(mock.path),{rateLimits:{limitId:'codex',primary:week,secondary:hours}});
+  assert.deepEqual(mock.requests(),['initialize','initialized','account/rateLimits/read']);
+  const expire=fixture(t,'send({id:1,result:{rateLimits:{primary:{usedPercent:2,windowDurationMins:300,resetsAt:1},secondary:{usedPercent:107,windowDurationMins:10080}}}});',true);
+  assert.deepEqual(await readQuota(expire.path),{rateLimits:{limitId:'codex'}});
+  const other=fixture(t,'send({id:1,result:{rateLimits:{limitId:"image",primary:{usedPercent:5,windowDurationMins:300}}}});',true);
+  await assert.rejects(readQuota(other.path));
 });

@@ -1,3 +1,4 @@
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Codex Prism · GPL-3.0-only · Files are selected by the normalized config, never by an arbitrary path. */
 import fs from 'node:fs';
 import { resolveWallpaperFilePath } from '../config/store.mjs';
@@ -5,7 +6,7 @@ import { SPECTRUM, readSpectrumAsset, spectrumVideo, spectrumReading } from '../
 
 export function activeMediaKey(cfg, homeDir) {
   const wp = cfg.wallpaper;
-  if (!cfg.enabled || !wp.enabled || wp.scene || !wp.file) return '';
+  if (!cfg.enabled || cfg.themeFamily==='borealis' || !wp.enabled || wp.scene || !wp.file) return '';
   if (wp.file === SPECTRUM.file) return SPECTRUM.file + (cfg.smartVideo ? '' : ':single');
   const full = resolveWallpaperFilePath(wp.file, homeDir);
   if (!full) return '';

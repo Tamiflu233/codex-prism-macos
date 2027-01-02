@@ -1,3 +1,4 @@
+/* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
 // Studio 703 · GPL-3.0-only · offline fixture only
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,19 +53,22 @@ test('Compatibility snapshot is manual, local and content-free. Refresh replaces
   assert.equal(await rows.locator('.setting').count(),0);
   const calls=await page.evaluate(()=>window.calls);
   await check.click();
-  assert.equal(await rows.locator('.setting').count(),11);
+  assert.equal(await rows.locator('.setting').count(),14);
   const state=name=>rows.locator('.setting').filter({hasText:name}).locator('span').last().innerText();
   for(const label of ['Prism 样式','主页面','标题栏','侧栏','输入框','输入工具栏','统计条','模型入口','阅读区域'])
     assert.equal(await state(label),'已识别',label);
   assert.equal(await state('壁纸'),'已关闭');
   assert.equal(await state('伙伴'),'已关闭');
+  assert.equal(await state('新聊天布局'),'未显示');
+  assert.equal(await state('互动首页'),'已关闭');
+  assert.equal(await state('实时 3D'),'已关闭');
   assert.doesNotMatch(await rows.innerText(),/fixture-|53%/);
   assert.equal(await page.locator('.ProseMirror').innerText(),'fixture-draft');
   await page.locator('[data-sidebar]').evaluate(n=>n.hidden=true);
   assert.equal(await state('侧栏'),'已识别');
   await check.click();
   assert.equal(await state('侧栏'),'未显示');
-  assert.equal(await rows.locator('.setting').count(),11);
+  assert.equal(await rows.locator('.setting').count(),14);
   assert.equal(await page.evaluate(()=>window.calls),calls);
   await page.locator('[data-tab=appearance]').click();
   await page.locator('.studio-looks').waitFor();

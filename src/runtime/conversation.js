@@ -1,3 +1,12 @@
+/* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 722 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 721 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
+/* Studio 716 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
+/* Studio 712 · Modified 2027-01-01 · GPL-3.0-only */
 /* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 710 · 2027-01-01 · GPL-3.0-only */
 /* Studio 709 · 2026-12-31 · GPL-3.0-only */
@@ -7,9 +16,29 @@
  * Share task state and idle scheduling with the optional Studio ink and aurora.
  * Bind the upstream horizon, ripple field and pointer optics to visible Codex
  * surfaces. Never replace transcript nodes or animate historical turns. */
+// Optical curves from RMvdesi/obsidian-prism conv-aura.js @ 19c1e03,
+// GPL-3.0-only. Studio 712 adapts the vivid dark and day curves to local
+// task state. Use the same horizon shader on the home and thread panes.
+function conversationAura(now,dark,running,finishAt){
+  const wave=.65*Math.sin(now*.00084)+.35*Math.sin(now*.00051+1.3);
+  const strength=(dark ? .7 : .52)*(1+(dark ? .048 : .056)*wave);
+  const reach=(dark ? .265 : .16)+.008*wave;
+  const prism=dark ? .92 : .26;
+  if(running)return {
+    strength:(dark ? .82 : .64)+(dark ? .035 : .045)*Math.sin(now*.0021),
+    reach:(dark ? .298 : .22)/.32,prism:dark ? .98 : .7,
+    surge:.025*(1+Math.sin(now*.0016)),speed:1.45,
+  };
+  if(finishAt && now-finishAt<1400){
+    const k=Math.pow(1-Math.max(0,now-finishAt)/1400,2.1);
+    return {strength:strength+((dark ? .38 : .7)-strength)*k,reach:(reach+(.24-reach)*k)/.32,
+      prism:prism+(.76-prism)*k,surge:-.36*k,speed:.72+.73*k};
+  }
+  return {strength,reach:reach/.32,prism,surge:0,speed:.72};
+}
 function mountConversation() {
   let pane, composer, rim, layer, sky, glyphs, waves, gridKey;
-  let streaming = false, home = false, focused = false;
+  let streaming = false, home = false;
   let rescanId = 0, frameId = 0, last = 0, wakeUntil = 0, finishAt = 0;
   let pointer = null, lastPointer = 0, skyKey = '';
   let driftTimer=0, driftFrame=0, lastGlyph=0, scrollingList=false;
@@ -36,6 +65,7 @@ function mountConversation() {
   const host = doc.getElementById('root');
   let resting=false;
   const activity=mountStudioHome(scheduleScan);
+  let clayMotion,clayThread;
   const studioInk=mountStudioInk(paused,()=>resting && !streaming);
   const readingClock=mountReadingClock(reading=>{
     paper.reading(reading);
@@ -58,6 +88,7 @@ function mountConversation() {
   const controls = mountComposerControls(open => { pickerOpen = open; hold(180); });
   const tasks = mountTaskSignals(scheduleScan);
   const liveBlock = '[data-live-response-surface] :is(p,li,pre,h1,h2,h3), [data-response-update-host]';
+  const nativeEditor='.ProseMirror,[contenteditable="true"],textarea';
   const watchFor = composerSel + ', ' + titlebarSel + ', [data-user-message-bubble], [data-app-shell-main-surface], [data-live-response-surface], ' + taskMarkers + ',' + taskKeyNode;
   const watchWithDetails = watchFor + ',' + taskDetails;
   const removedWithDetails = taskApproval + ',' + taskDetails;
@@ -79,7 +110,7 @@ function mountConversation() {
     }
   }
   function syncRim() {
-    if (!composer || !moving() || lightweight() || !config.intensity) {rimDirty=false;return releaseRim();}
+    if (!composer || isBorealis() || !moving() || lightweight() || !config.intensity) {rimDirty=false;return releaseRim();}
     if (rim && !rimDirty) return;
     if (paused()) {rimDirty=true;return;}
     rimDirty=false;
@@ -89,7 +120,7 @@ function mountConversation() {
         isDestroyed: () => disposed, isDarkTheme: () => mode() === 'dark',
         motionReduced: () => !moving(), isSuspended:paused, getMinFrameGapMs:pacer.gap, getBubbles:historyWindow.bubbles,
         getActiveBox:()=>historyWindow.last()?composer:null,
-        getAmbientIntensity: () => config.intensity / 100, getAccentTone: spectrum,
+        getAmbientIntensity: () => config.intensity / 100, getAccentTone: spectrum, getStudioStops:()=>studioGlow,
         canMountRealCanvas: el => el === composer || el.hasAttribute('data-user-message-bubble'),
         setAttrIfChanged: setAttr, runGuardedMut: fn => fn(), onComposerRimUpdate: mascot.light,
       });
@@ -102,28 +133,66 @@ function mountConversation() {
     return home && glyphs && glyphs.mode!=='none' && !disposed && !sleeping && !doc.hidden &&
       !away && !scrollingList && !lightweight() && moving();
   }
+  // A single low-frequency wakeup for the independent glyph and light
+  // budgets. Canvas2D uses the CSS fallback instead of CPU pixel loops.
+  const contrast=win.matchMedia('(forced-colors:active), (prefers-contrast:more), (prefers-contrast:less)');
+  listen(contrast,'change',refresh);
+  function canFlow(){
+    return sky?.mode==='webgl2' && layer?.dataset.cpFlow==='live' && !paused() &&
+      !disposed && !sleeping && !doc.hidden && doc.hasFocus() && !contrast.matches;
+  }
   function stopDrift(){
     clearTimeout(driftTimer);
     cancelAnimationFrame(driftFrame);
     driftTimer=driftFrame=0;
   }
   function syncDrift(){
-    if(!canDrift())return stopDrift();
+    const flow=canFlow();
+    if(!canDrift() && !flow)return stopDrift();
     if(driftTimer || driftFrame)return;
-    const delay=glyphs.mode==='2d'?200:resting?160:100;
+    const glyphGap=glyphs?.mode==='2d'?200:resting?160:100;
+    const delay=flow ? (resting && !streaming ? 110 : motion()==='ultra' ? 40 : 56) : glyphGap;
     driftTimer=setTimeout(()=>{
       driftTimer=0;
-      if(!canDrift())return;
+      if(!canDrift() && !canFlow())return;
       if(frameId)return syncDrift();
       driftFrame=requestAnimationFrame(now=>{
         driftFrame=0;
-        if(!canDrift())return;
-        if(!frameId && now-lastGlyph>=delay-1 && glyphs.needsDraw(now,false))paintGlyphs(now,false);
+        // Do not restart a full horizon pass between rapid sidebar
+        // sweeps. The smaller character field keeps its own cadence.
+        if(!frameId && canFlow() && now-last>=delay-1 && (!overNav || now-navAt>1000))
+          paintSky(now,false);
+        if(!frameId && canDrift() && now-lastGlyph>=glyphGap-1 && glyphs.needsDraw(now,false))paintGlyphs(now,false);
         syncDrift();
       });
     },delay);
   }
+  // A quick trip through a thread should not compile another glyph shader.
+  // Retain at most one detached canvas. No drawing or pointer state survives.
+  let spare,spareTimer;
+  function dropField(){
+    clearTimeout(spareTimer);
+    spare?.renderer.dispose();
+    spare=null;
+  }
+  function suspendField(){
+    const canvas=layer?.querySelector('.cp-runes');
+    if(!canvas || !glyphs || !gridKey || glyphs.isContextLost())return;
+    dropField();
+    canvas.remove();
+    glyphs.resetInteraction();
+    spare={canvas,renderer:glyphs,key:gridKey};
+    spareTimer=setTimeout(dropField,12000);
+    glyphs=gridKey=waves=pointer=null;
+    lastPointer=lastGlyph=0;
+  }
+  let fieldFrame=0;
+  function cancelFieldStart(){
+    if(fieldFrame)cancelAnimationFrame(fieldFrame);
+    fieldFrame=0;
+  }
   function releaseSky() {
+    cancelFieldStart();
     stopDrift();lastGlyph=0;
     cancelAnimationFrame(frameId);
     frameId = 0;
@@ -133,20 +202,27 @@ function mountConversation() {
     sky = glyphs = waves = layer = gridKey = pointer = null;
     skyKey=''; needsPaint=false; wakeUntil=last=0;
   }
-  // Reuse the atmosphere. Two cached light shapes can move independently
-  // while the horizon canvas sleeps. No extra animation clock or GPU context.
+  // Keep the scene and the theme light independent. Both pause on input.
   function flowBudget(hold=paused()){
     setAttr(de,'data-codex-prism-scene-paused',hold && config.enabled?'1':null);
     if(!layer)return;
-    const enabled=de.hasAttribute('data-codex-prism-classic-flow') &&
+    const enabled=de.hasAttribute('data-codex-prism-classic-flow') && !contrast.matches &&
       (studioLook() || ['warm','obsidian','crystal','alabaster'].includes(palette())) &&
-      (!studioDotComposer(composer) || config.dotBackground) && !config.wallpaper.enabled;
+      (!studioDotComposer(composer) || config.dotBackground);
     setAttr(layer,'data-cp-flow',enabled?(hold?'paused':'live'):null);
+    syncDrift();
   }
-  function syncSky() {
-    const field = !lightweight() && (config.ripple === 'all' || (home && config.ripple === 'home'));
+  function syncSky(startField=false) {
+    const keepField=config.ripple==='home' && config.enabled && !lightweight() && !isBorealis() &&
+      config.intensity>0 && !doc.hidden && !studioDotComposer(composer);
+    if(spare && !keepField)dropField();
+    const wantsField = !lightweight() && (config.ripple === 'all' || (home && config.ripple === 'home'));
     if (lightweight() && (sky || glyphs)) releaseSky();
-    if (!pane || !config.enabled || config.intensity === 0 || (!config.ambientGlow && !field)) return releaseSky();
+    if (!pane || !config.enabled || isBorealis() || config.intensity === 0 || (!config.ambientGlow && !wantsField)) return releaseSky();
+    if(layer && layer.parentElement!==pane){
+      pane.prepend(layer);
+      skyKey='';
+    }
     if (!layer) {
       layer = doc.createElement('div');
       layer.className = 'cp-atmosphere';
@@ -155,16 +231,29 @@ function mountConversation() {
     }
     setAttr(layer,'data-home',+home);
     flowBudget();
-    if (lightweight()) return;
+    if (lightweight()) return cancelFieldStart();
+    // Give the editor and calendar a paint before building a cold glyph atlas.
+    // A cached canvas can rejoin immediately. Recheck the route after yielding
+    // because the host can reuse the same form for a conversation or Dot.
+    const defer=wantsField && home && !startField && !glyphs && !spare && moving() &&
+      !doc.hidden && !config.reduceCodexMotion && !!doc.getElementById('codex-prism-activity');
+    if(!defer)cancelFieldStart();
+    else if(!fieldFrame){
+      fieldFrame=requestAnimationFrame(()=>{
+        fieldFrame=requestAnimationFrame(()=>{
+          fieldFrame=0;
+          if(!disposed && !sleeping && !doc.hidden && home && pane?.isConnected &&
+              composer?.isConnected && !inactiveSurface(composer) && !studioThreadComposer(composer) &&
+              !studioDotComposer(composer))syncSky(true);
+        });
+      });
+    }
+    const field=wantsField && !defer;
     const w = pane.clientWidth, h = pane.clientHeight;
     const drift=layer.hasAttribute('data-cp-flow');
     const key=[w,h,devicePixelRatio,home,field,config.ambientGlow,drift].join('/');
     if (!w || !h || skyKey===key) return;
     skyKey=key;
-    // Separate the moving halftone from the cached horizon. No frame loop.
-    const dots=layer.querySelector('.cp-halftone');
-    if(drift && !dots)layer.append(el('div','cp-halftone'));
-    if(!drift)dots?.remove();
     if (config.ambientGlow && !sky) {
       const cv = doc.createElement('canvas');
       cv.className = 'cp-horizon';
@@ -174,7 +263,15 @@ function mountConversation() {
       sky.dispose(); sky = null;
       layer.querySelector('.cp-horizon')?.remove();
     }
-    sky?.resize(w, Math.min(h, home ? 540 : 340), Math.min(home ? 1 : .85, devicePixelRatio));
+    // The upstream shader has its own perspective dots. Fall back to
+    // composited textures only when WebGL isn't available.
+    const native=drift && sky?.mode==='webgl2';
+    setAttr(layer,'data-cp-native-aura',native?'1':null);
+    const dots=layer.querySelector('.cp-halftone');
+    if(drift && !native && !dots)layer.append(el('div','cp-halftone'));
+    if(!drift || native)dots?.remove();
+    const height=Math.min(h,home?540:340);
+    sky?.resize(w,height,Math.min(home?1:.92,devicePixelRatio,Math.sqrt(460800/(w*height))));
     sky?.invalidate();
     // Obsidian's atlas derives DPR from buffer width / logical grid width.
     // Clip the partial last cells in the parent instead of stretching text.
@@ -183,12 +280,21 @@ function mountConversation() {
     const gridSize=[w,h,density].join('/');
     if (field && gridKey !== gridSize) {
       const cols = Math.ceil(w / cellWidth), rows = Math.ceil(h / cellHeight);
-      const cv = layer.querySelector('.cp-runes') || doc.createElement('canvas');
+      let cv=layer.querySelector('.cp-runes');
+      if(spare && !glyphs && spare.key===gridSize && !spare.renderer.isContextLost()){
+        clearTimeout(spareTimer);
+        cv=spare.canvas;
+        glyphs=spare.renderer;
+        spare=null;
+      }else if(spare)dropField();
+      cv??=doc.createElement('canvas');
       cv.className = 'cp-runes';
       if (!cv.isConnected) layer.append(cv);
       const width=cols*cellWidth,height=rows*cellHeight;
       cv.style.width=width+'px';cv.style.height=height+'px';
-      cv.width=Math.round(width*density);cv.height=Math.round(height*density);
+      const px=Math.round(width*density),py=Math.round(height*density);
+      if(cv.width!==px)cv.width=px;
+      if(cv.height!==py)cv.height=py;
       waves = rippleCore.createWaveField(cols,rows);
       if (glyphs) glyphs.resize(cols,rows,waves,density);
       else glyphs = rippleCore.createGlyphField(cv,cols,rows,waves,{});
@@ -293,31 +399,44 @@ function mountConversation() {
     const still = !moving() || !doc.hasFocus() || now >= wakeUntil;
     const dt = now - last;
     if (!still && dt < pacer.gap(now,'sky')) return wake();
-    last = now;
-    const dark = mode() === 'dark';
-    const intensity = config.intensity / 100;
-    const spectrumKey = spectrum();
-    const complete = moving() ? Math.max(0, 1-(now-finishAt)/1250) : 0;
-    const lift = streaming ? .16 : focused ? .12 : 0;
-    sky?.draw(now, {
-      dark, still, conv: !home, ambientIntensity: intensity, spectrum: spectrumKey,
-      separateDots:layer.hasAttribute('data-cp-flow'),
-      wpPalette: colors.colors || studioGlow, wpPaletteKey: colors.colors?.join('') || (studioGlow && palette()),
-      reach: (home ? .8 : .64) + lift, strength: (home ? .96 : .69) + lift,
-      prism: .42 + lift, surge: finishAt ? complete*.58 : 0, speed: streaming ? 1.45 : .85,
-    });
+    paintSky(now,still && !canFlow());
     if (glyphs) paintGlyphs(now,still && !canDrift());
     if (!still) wake();
   }
+  function paintSky(now,still){
+    last=now;
+    if(!sky)return;
+    const dark=mode()==='dark';
+    const optics=home ? {strength:1,reach:.64,prism:dark ? .28 : .42,surge:0,speed:1} :
+      conversationAura(now,dark,streaming,still?0:finishAt);
+    sky.draw(now,{
+      ...optics,dark,still,conv:!home,ambientIntensity:config.intensity/100,spectrum:spectrum(),
+      separateDots:sky.mode!=='webgl2' && layer.hasAttribute('data-cp-flow'),
+      wpPalette:colors.colors || studioGlow,wpPaletteKey:colors.colors?.join('') || (studioGlow && palette()),
+    });
+  }
+  // Share the sky's palette. Convert only when the selected stops change.
+  let inkStops,inkDark,ink,wave;
+  function updateInk(stops,dark){
+    if(stops===inkStops && dark===inkDark)return;
+    inkStops=stops;inkDark=dark;
+    ink=dark?[144,154,177]:[97,115,137];
+    wave=dark?[198,219,242]:[55,112,196];
+    if(!stops)return;
+    const shade=(hex,base,mix)=>/^#[0-9a-f]{6}$/i.test(hex)?
+      base.map((v,i)=>Math.round(v*(1-mix)+parseInt(hex.slice(1+i*2,3+i*2),16)*mix)):base;
+    ink=shade(stops[2],ink,.42);
+    wave=shade(stops[1],wave,.84);
+  }
   function paintGlyphs(now,still){
+    updateInk(colors.colors || studioGlow,mode()==='dark');
     const dark=mode()==='dark',intensity=config.intensity/100;
     const dt=Math.min(.05,Math.max(0,now-lastGlyph)/1000);
     lastGlyph=now;
     waves.advance(still && waves.active() ? .05 : dt,12);
     const strength=still?0:Math.max(0,1-(now-lastPointer)/720);
     glyphs.draw(now, {
-      dark, conv:!home, da:1, ink: dark ? [144,154,177] : [97,115,137],
-      wave:dark ? [198,219,242] : [55,112,196], fontFamily:'Menlo, Consolas, monospace',
+      dark, conv:!home, da:1, ink, wave, fontFamily:'Menlo, Consolas, monospace',
       alphaScale:home ? .88 : .38, nebulaLiftScale:home ? 1 : .44,
       auraLiftScale:.8, prismStrength:intensity, ambientIntensity:intensity, spectrum:spectrum(),
       aura: pointer && strength ? { ...pointer, active:true, strength:strength*intensity, radius:198 } : null,
@@ -328,6 +447,7 @@ function mountConversation() {
   function onPointer(ev) {
     if (!pane || !config.enabled || sleeping || doc.hidden) return;
     const press = ev.type === 'pointerdown';
+    if(isBorealis() && home && !press && !paused())activity.hover(ev);
     if(!press && ev.target.closest?.(sidebarSurface)){
       const now=performance.now(), distance=Math.abs(ev.clientY-navY);
       if(!overNav){
@@ -363,36 +483,71 @@ function mountConversation() {
     glyphs.invalidate();
     wake(press ? 2050 : 790);
   }
+  function composerDepth(kind){
+    if(!composer || composer.dataset.cpClayDepth===kind)return;
+    composer.removeAttribute('data-cp-clay-engaged');
+    setAttr(composer,'data-cp-clay-depth',kind);
+  }
+  // Watch just the outer footer, including while docked in a conversation.
+  // Reusing a form can change its role without touching any form attributes.
+  let chatFooter;
+  const footerChanges=new MutationObserver(()=>{
+    endScroll();
+    scheduleScan();
+  });
+  function trackFooter(box){
+    const next=box?.closest(chatHomeForm)?.closest('[data-thread-scroll-footer]')?.parentElement;
+    if(chatFooter===next)return;
+    footerChanges.disconnect();
+    chatFooter=next;
+    if(next)footerChanges.observe(next,{attributes:true,attributeFilter:['class']});
+  }
   function scan() {
     rescanId = 0;
     if (disposed || sleeping) return;
+    clayThread?.releaseOrphan();
     const candidates = config.enabled ? [...host.querySelectorAll(composerSel)] : [];
     const visible = candidates.filter(el => {
-      if (el.closest('[role="dialog"]') || inactiveSurface(el)) return false;
+      if (el.closest('[role="dialog"],[inert]') || inactiveSurface(el)) return false;
       const r = el.getBoundingClientRect();
-      return r.width > 90 && r.height > 10 && r.top < innerHeight && r.bottom > 0 && el.querySelector('.ProseMirror,[contenteditable="true"],textarea');
+      return r.width > 90 && r.height > 10 && r.top < innerHeight && r.bottom > 0 &&
+        el.querySelector(nativeEditor) && (candidates.length===1 || getComputedStyle(el).visibility!=='hidden');
     });
     // After a large resize the old activity height can put the entire
     // composer below the fold. Fit this same home once before discarding
     // it. A genuinely different visible editor always takes precedence.
-    if(!visible.length && composer && candidates.includes(composer) && activity.canRefit(composer)){
+    if(!visible.length && composer && candidates.includes(composer) && !composer.closest('[inert],[role=dialog]') &&
+       composer.querySelector(nativeEditor) && activity.canRefit(composer)){
       activity.sync(composer,pane);
       const r=composer.getBoundingClientRect();
       if(r.width>90 && r.height>10 && r.top<innerHeight && r.bottom>0)visible.push(composer);
     }
-    const next = visible.find(el => el.contains(doc.activeElement)) || visible.at(-1);
-    const main = next?.closest('[data-app-shell-main-surface],main') || next?.closest('[data-app-shell-main-pane],.messaging-root,.messaging-embedded');
+    // During Suspense the outgoing placeholder can still be the focused
+    // sibling. The real form has already been inserted into the same feed.
+    const ready=visible.length>1 ? visible.filter(el=>!el.querySelector(
+      'template[data-pending-composer-end],[data-dictation-button="pending"]')) : visible;
+    const inputs=ready.length?ready:visible;
+    const next = inputs.find(el => el.contains(doc.activeElement)) || inputs.at(-1);
+    const main = next?.closest('[data-app-shell-main-surface]') ||
+      next?.closest('main,[data-app-shell-main-pane],.messaging-root,.messaging-embedded') ||
+      next?.closest('[data-app-shell-pane-content-viewport]');
     const same = next && composer === next;
     pendingScan=false;
-    const homeCandidate=!!next && !next.closest('[data-composer-placement="thread"],[data-thread-find-composer],[data-thread-scroll-footer]');
+    // A centered input translated for Borealis can be outside the viewport
+    // for a frame when the host docks it. Keep watching the same footer
+    // through that frame without treating a hidden editor as the active one.
+    trackFooter(next || candidates.find(el=>chatFooter?.contains(el) && !inactiveSurface(el)));
+    bindChatLanding(studioDotComposer(next)?null:next,main);
+    const homeCandidate=!!next && !studioThreadComposer(next);
     const nextHome=homeCandidate && !studioDotComposer(next);
-    // Move only decorative surfaces between mounted, regular conversations.
-    // A field has its own pointer history and must never follow the user.
-    const reuse=pane!==main && main && !home && !nextHome && layer?.isConnected &&
+    if(home && !nextHome && glyphs && config.ripple==='home' && !studioDotComposer(next) && !doc.hidden)suspendField();
+    // Only the empty horizon can follow a mounted surface.
+    const reuse=pane!==main && main && layer?.isConnected &&
       !glyphs && !studioDotComposer(composer) && !studioDotComposer(next);
     if (composer !== next) {
+      composerDepth(null);
       endTyping(); endScroll(); releaseRim(); composer = next; rimDirty=true;pickerOpen=false;
-      finishAt=wakeUntil=0;
+      finishAt=wakeUntil=0;overNav=false;
     }
     if (pane !== main) {
       if(reuse){
@@ -405,22 +560,36 @@ function mountConversation() {
     const targets = new Set([...candidates, ...(pane ? [pane] : [])]);
     for (const el of observed) if (!targets.has(el)) { resize.unobserve(el); observed.delete(el); }
     for (const el of targets) if (!observed.has(el)) { observed.add(el); resize.observe(el); }
+    paper.place(pane);
     home = nextHome;
+    composerDepth(composer && isBorealis() && !studioDotComposer(composer) &&
+      moving() && !lightweight() && !config.reduceCodexMotion ? (home?'home':'thread') : null);
     // Keep observing a reused home slot while Dot temporarily occupies it.
-    activity.sync(homeCandidate ? composer : null,pane);
+    const dot=studioDotComposer(composer);
+    activity.sync(homeCandidate || dot ? composer : null,pane);
     const page=composer?.closest('[data-app-shell-active-page="true"]');
     if(historyWindow.sync(page && pane?.contains(page) ? page : pane)) rimDirty=true;
     const task=tasks.read(composer,pane,historyWindow.last());
     const running=task.busy;
+    if(!running && !typing && !home && !dot && pane && composer?.closest('[data-composer-placement="thread"]'))
+      activity.prepare(pane);
     const finished = same && streaming && !running;
     const start = same && !streaming && running;
     if (start || finished) readingClock.touch();
     streaming = running;
-    focused = !!composer?.contains(doc.activeElement);
     feedback.apply(composer,pane,task);
     controls.apply(composer);
     glass.apply(composer);
     studioInk.sync(pane,task,home);
+    if(isBorealis() && config.borealisThread && composer && pane && !home && !studioDotComposer(composer)){
+      clayThread??=mountClayThread();
+      clayThread.sync(composer,pane,task);
+    }else if(clayThread){clayThread.destroy();clayThread=null;}
+    if(isBorealis() && config.borealisLive && moving() && !lightweight() && !config.reduceCodexMotion &&
+        composer && pane && !studioDotComposer(composer) && (!home || config.borealisStage)){
+      clayMotion??=mountClayMotion();
+      clayMotion.sync(composer,pane,running,finished && task.phase==='done');
+    }else if(clayMotion){clayMotion.destroy();clayMotion=null;}
     syncRim();
     syncSky();
     if(reuse && needsPaint && !lightweight())wake();
@@ -438,6 +607,9 @@ function mountConversation() {
     if (scrolled && composer?.isConnected) {pendingScan=true;return;}
     if (!rescanId && !disposed) rescanId = requestAnimationFrame(scan);
   }
+  const visibilityMarkers=['aria-hidden','hidden','inert'];
+  const routeMarkers=['data-composer-placement','data-thread-find-composer','data-thread-scroll-footer','data-chatgpt-composer',
+    'data-home-feed-composer','data-home-below-composer','data-merged-composer-mode','data-anchor-first-row','data-headline','data-composer-layout','data-composer-input-layout','data-question-open','data-floating-chat-surface'];
   const observer = new MutationObserver(changes => {
     if (disposed || !config.enabled) return;
     const details = needsTaskDetails();
@@ -445,6 +617,18 @@ function mountConversation() {
     const removed = details ? removedWithDetails : taskApproval;
     let count = 0;
     for (const change of changes) {
+      // Startup can temporarily suppress a page without resizing it. Keep
+      // the candidates watched while hidden, ignoring icon and row churn.
+      if(change.type==='attributes' && visibilityMarkers.includes(change.attributeName)){
+        for(const candidate of observed)if(candidate!==pane && change.target.contains(candidate)){
+          scheduleScan();break;
+        }
+        continue;
+      }
+      if(change.attributeName==='contenteditable'){
+        if(change.target.closest(composerSel))scheduleScan();
+        continue;
+      }
       // Replacing a text node cannot add controls or change turn identity.
       // Keep the existing deferred geometry pass while scrolling.
       if (!details && !scrolled && change.type==='childList' &&
@@ -458,10 +642,30 @@ function mountConversation() {
       }
       // A recycled list can remove the selected row without changing its
       // attributes. Check cached references only, never scan the sidebar.
-      if(change.removedNodes.length)controls.checkView();
+      if(change.removedNodes.length){
+        controls.checkView();
+        if(change.target===pane && (layer?.isConnected===false ||
+            (config.wallpaper.enabled && paper.media?.isConnected===false)))scheduleScan();
+      }
       // Virtualized navigation rows never contain a conversation surface.
       if (change.target.closest?.(sidebarSurface) || change.target.closest?.('#codex-prism-activity')) continue;
       if (change.removedNodes.length && activity.wasRemoved(change.removedNodes)) scheduleScan();
+      // An editor-only handoff can leave all outer boxes unchanged. Avoid
+      // rescanning for text, spans or paragraphs inserted while typing.
+      if(change.type==='childList' && (!composer || observed.size>2 || composer.contains(change.target)) &&
+         change.target.closest?.(composerSel) && !change.target.closest?.(nativeEditor) &&
+         [...change.addedNodes,...change.removedNodes].some(n=>n.nodeType===1 &&
+           (n.matches(nativeEditor) || n.firstElementChild && n.querySelector(nativeEditor))))scheduleScan();
+      // Greeting and editor can arrive in separate commits with no form
+      // replacement. Avoid walking messages, the draft or our own artwork.
+      if(change.type==='childList' && composer && pane?.contains(change.target) &&
+         (chatLanding || chatFooter?.matches(chatHomeFooter) ||
+            !chatFooter && !change.target.closest?.('[data-app-action-timeline-scroll],.thread-scroll-container')) &&
+         !composer.contains(change.target) && !change.target.closest?.('.cp-borealis-stage,#codex-prism-mascot-host,'+chatHomeTurn)){
+        const interest=chatHomeSignal+','+chatHomeTurn;
+        if([...change.addedNodes,...change.removedNodes].some(n=>n.nodeType===1 &&
+            (n.matches(interest) || n.firstElementChild && n.querySelector(interest))))scheduleScan();
+      }
       // One reconciliation after a burst of recycled turns. Don't walk each
       // newly added subtree for markers that cannot be painted mid-scroll.
       if(scrolled && change.type==='childList' && composer?.isConnected &&
@@ -476,7 +680,7 @@ function mountConversation() {
         // A reused composer can enter home without an active-page change.
         // Don't wait for sidebar inertia before mounting the destination.
         if(change.attributeName==='data-app-shell-active-page' ||
-           (change.attributeName==='data-composer-placement' && !inactiveSurface(change.target))){
+           (routeMarkers.includes(change.attributeName) && !inactiveSurface(change.target))){
           endScroll();
           historyWindow.dirty();
           dock?.schedulePosition();
@@ -513,12 +717,17 @@ function mountConversation() {
     }
   });
   const observe=()=>observer.observe(host, {childList:true,subtree:true,attributes:true,
-    attributeFilter:['data-content-search-turn-key','data-turn-id','data-app-action-sidebar-thread-selected','data-app-shell-active-page','aria-label','data-composer-placement','data-stop-response','data-turn-status',
+    attributeFilter:['data-content-search-turn-key','data-turn-id','data-app-action-sidebar-thread-selected','data-app-shell-active-page','aria-label',...visibilityMarkers,'contenteditable',...routeMarkers,'data-stop-response','data-turn-status',
       'data-final-response','data-turn-error','data-response-error','data-tool-kind','data-test-status','data-changed-file-count',
       'data-talvt-turn-state','data-codex-approval-surface','data-approval-pending','data-approval-request','data-approval-prompt']});
   observe();
   listen(doc,'pointermove',onPointer,{passive:true});
+  // Native autofocus on a new page should not look like an explicit press.
   listen(doc,'pointerdown', ev => {
+    if(composer?.dataset.cpClayDepth==='home' && ev.button===0){
+      composer.toggleAttribute('data-cp-clay-engaged',composer.contains(ev.target) &&
+        !ev.target.closest?.('button,[role=button],a,[aria-haspopup]'));
+    }
     if(scrolled && (ev.target.closest?.(sidebarSurface) || composer?.contains(ev.target))){
       endScroll();resume();
     }
@@ -530,9 +739,10 @@ function mountConversation() {
     }
   }, {passive:true});
   for (const event of ['focusin','focusout']) listen(doc,event,ev => {
+    if(event==='focusout' && composer?.contains(ev.target) && !composer.contains(ev.relatedTarget))
+      composer.removeAttribute('data-cp-clay-engaged');
     if (event==='focusin' && ev.target.closest?.(menuSurface)) hold(180);
-    if (composer?.contains(ev.target)) focused=event==='focusin';
-    else if (ev.target.closest?.(composerSel)) scheduleScan();
+    if (!composer?.contains(ev.target) && ev.target.closest?.(composerSel)) scheduleScan();
   });
   function endTyping() {
     if (!typing) return;
@@ -543,6 +753,8 @@ function mountConversation() {
   }
   function prioritize(ev) {
     if (!composer?.contains(ev.target)) return;
+    if(composer.dataset.cpClayDepth==='home' && ev.target.closest?.(editorSel))
+      composer.toggleAttribute('data-cp-clay-engaged',true);
     if (ev.type==='input') hold(180);
     if (!config.inputPriority || !ev.target.closest?.(editorSel)) return;
     if (ev.type==='compositionstart') composing=true;
@@ -569,8 +781,8 @@ function mountConversation() {
     },{once:true});
   }
   watchDensity();
-  listen(win,'blur',()=>{focusBudget();studioInk.budget();});
-  listen(win,'focus',()=>{focusBudget();scheduleScan();});
+  listen(win,'blur',()=>{focusBudget();studioInk.budget();syncDrift();});
+  listen(win,'focus',()=>{focusBudget();syncDrift();scheduleScan();});
   function release() {
     cancelAnimationFrame(rescanId);rescanId=0;
     endTyping(); clearTimeout(idleTimer);idleTimer=holdUntil=0;endScroll();
@@ -578,9 +790,14 @@ function mountConversation() {
     for(const anim of active)anim.cancel();
     if(sleeping && !disposed)feedback.suspend();else feedback.clear();
     controls.destroy();tasks.destroy();glass.destroy();
+    trackFooter(null);
+    bindChatLanding(null);
     activity.clear();
+    clayMotion?.destroy();clayMotion=null;
+    clayThread?.destroy();clayThread=null;
     studioInk.destroy();
-    historyWindow.clear();releaseRim();releaseSky();
+    historyWindow.clear();releaseRim();releaseSky();dropField();
+    composerDepth(null);
     composer=pane=null;streaming=pickerOpen=pendingScan=false;finishAt=0;
   }
   function refresh() {
@@ -599,6 +816,7 @@ function mountConversation() {
     cancelAnimationFrame(rescanId);pacer.reset();rimDirty=true;skyKey='';scan();
   }
   listen(doc,'visibilitychange',()=>{
+    if(doc.hidden){cancelFieldStart();dropField();}
     focusBudget();
     studioInk.budget();
     if(sleeping || config.deepSleep)refresh();

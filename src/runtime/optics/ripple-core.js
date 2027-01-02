@@ -1,3 +1,4 @@
+/* Studio 722 · modified 2027-01-02 · GPL-3.0-only · Reset interaction state independently of the atlas. */
 /* Studio 709 · 2026-12-31 · GPL-3.0-only · Allow independent compositor dots. */
 /* Obsidian Prism © 2026 RMvdesi · GPL-3.0-only · RMvdesi/obsidian-prism @ 7a8f205
  * Adapted for Codex Prism, 2026-12-14. Private renderer scope and Codex DOM bindings. */
@@ -1186,6 +1187,13 @@ color = vec4(rgb * a, a);
       getBufferSize: () => (renderer && renderer.getBufferSize ? renderer.getBufferSize() : { width: canvas?.width || 0, height: canvas?.height || 0 }),
       releaseBackingStore() { renderer?.releaseBackingStore?.(); },
       invalidate() { stale = true; },
+      resetInteraction() {
+        glow.fill(0);
+        wasLit.fill(0);
+        prismBurst = 0; glowing = false; stale = true;
+        lastIdleRefreshMs = lastDraw = -Infinity;
+        effective.aura = null;
+      },
       resize(nextCols, nextRows, nextWaves, nextDpr) {
         if (nextWaves) waves = nextWaves;
         const nc = clampDim(nextCols), nr = clampDim(nextRows);
