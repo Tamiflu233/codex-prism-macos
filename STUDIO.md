@@ -2,11 +2,15 @@
 
 2027-01-02 独立构建。基于 Mac 0.3.6 和 Studio 724，应用内「系统」页标记 Studio 725。适用于 Apple Silicon，构建目标为 macOS 13 及以上，需要 Node.js 22 或更高版本。未经 Apple 公证。
 
-## 725 本地试用版
+## 725 公开版
 
 - 修复 ChatGPT 新聊天启动时显示整页美化、随后恢复原布局的几种情况。正式输入框替换占位框时，优先识别原生首页容器和单行表单。输入区短暂隐藏、重建后会重新检查，即使尺寸没有变化也可恢复。未增加定时轮询。
 - 同一首页收到本机账户变更通知时，立即清空旧用量、额度和待处理的读数，保留可见的 Borealis 场景。切到已有会话、Dot 和带项目选择器的工作页面时，退出 ChatGPT 首页布局。
 - 保存工作，按 ⌘Q 退出客户端，解压 Codex-Prism-Manager-725.zip 并运行管理器升级，再从 Codex Prism 启动。按 ⌥⇧P 进入「外观 → 检查当前窗口」可查看本地识别情况。界面测试使用离线重建页面，实际客户端仍需确认。
+
+[下载 Studio 725 安装管理器](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.25/Codex-Prism-Manager-725.zip) · [完整发布说明和校验文件](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.25)
+
+以下保留旧版的操作和选项变更记录。712 至 724 的改动已包含在 725，无需逐版安装。
 
 ## 724 版历史说明
 
