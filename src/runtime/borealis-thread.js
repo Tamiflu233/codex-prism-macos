@@ -1,3 +1,4 @@
+/* Studio 732 · modified 2027-01-03 · GPL-3.0-only */
 /* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 722 · modified 2027-01-02 · GPL-3.0-only */
 // Studio 720 · modified 2027-01-02 · GPL-3.0-only
@@ -147,6 +148,47 @@ function mountClayThread(){
   // Inspect only the active title and small labels. Never serialize a transcript,
   // inspect draft text, or infer a clean workspace from a missing counter.
   const labels=new MutationObserver(refresh);
+  const selected='[data-app-action-sidebar-thread-selected="true"]';
+  const titleSelector='[data-thread-title],[data-app-action-thread-title]';
+  const barTitles=titleSelector+',[data-chat-title-menu]';
+  const rowTitle='[data-app-action-sidebar-thread-title]';
+  const titleAttrs=['data-thread-title','data-app-action-thread-title','data-app-action-sidebar-thread-title','title'];
+  const short=value=>value?.trim().slice(0,96).replace(/\s+/g,' ');
+  // Some hosts put a name in this attribute. React also emits it as a
+  // presence flag. Only filter flags in metadata, never the user's text.
+  function nameAttribute(value){
+    const name=short(value);
+    return /^(true|false)$/i.test(name) ? '' : name;
+  }
+  function activeLabel(scope,selector){
+    const usable=n=>!inactiveSurface(n) && !n.closest(turn+',[contenteditable="true"],[role="dialog"]');
+    const node=scope.querySelector(selector);
+    if(!node || usable(node))return node;
+    return Array.from(scope.querySelectorAll(selector)).find(usable);
+  }
+  function headingText(node){
+    if(!node || node.contains(head) || inactiveSurface(node))return '';
+    const label=node.querySelector('bdi,[dir="auto"],.truncate') || node;
+    return nameAttribute(node.dataset.threadTitle) || nameAttribute(node.dataset.appActionThreadTitle) ||
+      short(label.textContent) || short(node.title);
+  }
+  let row,heading;
+  // Reuse the host observer for selection and node replacement. Text and
+  // attribute edits on an existing label are handled by labels directly.
+  function checkTitles(changes){
+    if(!head.isConnected)return;
+    if(row?.isConnected===false || heading?.isConnected===false)return refresh();
+    for(const change of changes){
+      if(change.attributeName==='data-app-action-sidebar-thread-selected')return refresh();
+      if((row && heading) || !change.addedNodes.length ||
+        (change.addedNodes.length===1 && change.addedNodes[0].nodeType!==1))continue;
+      const marker=!row && change.target.closest?.(sidebarSurface) ? selected :
+        !heading && change.target.closest?.('[data-app-shell-titlebar]') ? barTitles : '';
+      if(!marker)continue;
+      for(const n of change.addedNodes)
+        if(n.nodeType===1 && (n.matches(marker) || n.querySelector(marker)))return refresh();
+    }
+  }
   function watch(node,attrs){
     if(node)labels.observe(node,{attributes:true,attributeFilter:attrs,childList:true,subtree:true,characterData:true});
     return node;
@@ -155,16 +197,18 @@ function mountClayThread(){
     labels.disconnect();
     if(!head.isConnected || !box?.isConnected || !first?.isConnected || inactiveSurface(box))return;
     const shell=box.closest('[data-app-shell-frame]') || doc;
-    const row=shell.querySelector('[data-app-action-sidebar-thread-selected="true"]');
-    const heading=page.querySelector('[data-thread-title],[data-app-action-thread-title]') ||
-      shell.querySelector('[data-app-shell-titlebar] [data-thread-title]');
+    row=activeLabel(shell,selected);
+    heading=activeLabel(page,titleSelector) ||
+      activeLabel(shell,'[data-app-shell-titlebar] :is('+barTitles+')');
     const prompt=first.querySelector('[data-user-message-bubble],[data-markdown-user-message]');
-    const short=value=>value?.trim().slice(0,96).replace(/\s+/g,' ');
-    const headingText=n=>short(n?.dataset.threadTitle) || short(n?.title) || (!n?.contains(head) && short(n?.textContent));
-    if(heading && !heading.contains(head))watch(heading,['data-thread-title','title']);
-    watch(row,['data-app-action-sidebar-thread-selected','title']);
-    const known=short(page.dataset.threadTitle) || headingText(heading) || short(row?.title) ||
-      headingText(row?.querySelector('[data-thread-title],.thread-title,[data-app-action-sidebar-thread-title],button:not([aria-haspopup])')) ||
+    if(heading && !heading.contains(head))watch(heading,titleAttrs);
+    watch(row,titleAttrs);
+    const metadata=row?.querySelector(rowTitle);
+    const label=row?.querySelector('[data-thread-title],.thread-title');
+    const known=nameAttribute(page.dataset.threadTitle) ||
+      nameAttribute(row?.dataset.appActionSidebarThreadTitle) || nameAttribute(metadata?.dataset.appActionSidebarThreadTitle) ||
+      headingText(heading) || headingText(label) || headingText(metadata) || short(row?.title) ||
+      (!label && !metadata && headingText(row?.querySelector('button:only-child:not([aria-haspopup])'))) ||
       (!row?.childElementCount && short(row?.textContent));
     if(!known)watch(prompt,['hidden']);
     write(title,known || short(prompt?.textContent) || text('当前对话','Conversation'));
@@ -201,7 +245,7 @@ function mountClayThread(){
     timer=0;
     labels.disconnect();
     head.remove();
-    first=box=page=state=null;
+    first=box=page=state=row=heading=null;
   }
   function sync(editor,pane,task){
     if(!editor || !pane || !config.enabled || !isBorealis() || !config.borealisThread ||
@@ -240,7 +284,7 @@ function mountClayThread(){
   function releaseOrphan(){
     if(first && (!first.isConnected || inactiveSurface(first)))clear();
   }
-  return {sync,releaseOrphan,destroy(){
+  return {sync,releaseOrphan,checkTitles,destroy(){
     doc.removeEventListener('visibilitychange',resume);
     win.removeEventListener('blur',budget);
     win.removeEventListener('focus',budget);

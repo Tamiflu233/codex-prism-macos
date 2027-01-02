@@ -221,6 +221,12 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 732 · Modified 2027-01-03
+GPL-3.0-only. Resolve Borealis conversation names from native labels.
+Handle marker attributes and replaced sidebar rows or title menus.
+Updated the offline regression tests and installer.
+Corresponding source: Codex-Prism-Mac-Studio-732-source.zip
+
 Independent Codex Prism macOS Studio build 731 · Modified 2027-01-02
 GPL-3.0-only. Remove the hairline and shadow between immersive title bars
 and wallpaper on new chat. Update local guide, installer and renderer tests.

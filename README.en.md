@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Manager-731.zip"><img src="docs/studio/download-en.svg" width="224" alt="Download the macOS installer"></a><br>
-  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.31"><strong>Studio 731</strong></a> · Apple Silicon · macOS 13+ · Node.js&nbsp;22+ · <a href="LICENSE">GPL-3.0-only</a>
+  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Manager-732.zip"><img src="docs/studio/download-en.svg" width="224" alt="Download the macOS installer"></a><br>
+  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.32"><strong>Studio 732</strong></a> · Apple Silicon · macOS 13+ · Node.js&nbsp;22+ · <a href="LICENSE">GPL-3.0-only</a>
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
   <a href="https://github.com/Tamiflu233/codex-prism-macos/issues">Issues</a>
 </p>
 
-## Studio 731 · A wallpaper that reaches the sidebar
+## A wallpaper that reaches the sidebar
 
 <p align="center">
   <img src="docs/studio/sidebar.webp" width="46%" alt="Moonlit lake with the immersive sidebar off and on">
@@ -37,8 +37,6 @@
 **Left · Immersive sidebar**　Turn on **Look → Immersive sidebar** to carry the moonlit lake behind your conversation list. Choose a separate style for the title bar. Raise **Gallery → Optics → Panels** if you want a stronger backdrop behind the text.
 
 **Right · Task feedback**　The title bar shows elapsed time and the step reported by the client, from editing and running commands to testing and waiting for approval. A line of light traces the composer when work starts and finishes. Preview each stage under **Motion → Task feedback** without starting a task.
-
-This release also fixes the flash on send, keeps the glow aligned when pasting long text and removes the line below the new chat title bar. [Read the release notes](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.31)
 
 <details>
 <summary><strong>Try typing snow</strong> · Works with or without pets</summary>
@@ -119,14 +117,14 @@ Save up to three combinations of theme, motion and reading settings in **Studio*
 
 Codex Prism is an unofficial macOS launcher. It loads UI scripts at runtime through a local process pipe, leaving the official app bundle intact. You need an **Apple Silicon Mac, macOS 13+, [Node.js 22+](https://nodejs.org/en/download)** and a compatible official ChatGPT or Codex desktop client in `/Applications` or `~/Applications`.
 
-1. **Download and verify** the [Studio 731 manager](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Manager-731.zip). It includes the complete Prism app. Check its SHA-256 as described below.
+1. **Download and verify** the [Studio 732 manager](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Manager-732.zip). It includes the complete Prism app. Check its SHA-256 as described below.
 2. **Install or upgrade.** Wait for active tasks to finish, save your work and quit the desktop client with <kbd>⌘</kbd> <kbd>Q</kbd>. Extract the ZIP, open **Codex Prism Manager.app** and click the 安装 (install) button to install or upgrade. Launch `~/Applications/Codex Prism.app`.
-3. **Pick a theme.** Press **⌥⇧P** (Option + Shift + P) or click the prism in the title bar. Check for **Studio 731** under **System** and choose a theme in **Look**. To return to the native UI, quit and open the official app directly.
+3. **Pick a theme.** Press **⌥⇧P** (Option + Shift + P) or click the prism in the title bar. Check for **Studio 732** under **System** and choose a theme in **Look**. To return to the native UI, quit and open the official app directly.
 
 > [!IMPORTANT]
-> These apps are ad hoc signed and **have no Apple notarization**. macOS may block the first launch. Before opening the manager, run `shasum -a 256 Codex-Prism-Manager-731.zip` in the download directory and compare the result with the matching entry in [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/SHA256SUMS.txt). You can also review and build the source yourself.
+> These apps are ad hoc signed and **have no Apple notarization**. macOS may block the first launch. Before opening the manager, run `shasum -a 256 Codex-Prism-Manager-732.zip` in the download directory and compare the result with the matching entry in [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/SHA256SUMS.txt). You can also review and build the source yourself.
 
-[Standalone launcher](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Mac-Studio-731.zip) · [Complete source](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Mac-Studio-731-source.zip) · [Reinstall, restore and remove (中文)](STUDIO.md#安装重装恢复和卸载)
+[Standalone launcher](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Mac-Studio-732.zip) · [Complete source](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Mac-Studio-732-source.zip) · [Reinstall, restore and remove (中文)](STUDIO.md#安装重装恢复和卸载)
 
 ## Usage and privacy
 
@@ -154,14 +152,14 @@ When [reporting a problem](https://github.com/Tamiflu233/codex-prism-macos/issue
 
 Use the manager from [this repository’s releases](https://github.com/Tamiflu233/codex-prism-macos/releases). The in-app update checker, sponsorship QR code and some links still refer to the upstream Mac project. The manager can restore one verified previous build. Uninstall moves the Prism app to Trash and keeps your settings, wallpapers and existing backup.
 
-The manager version is 0.7.31 and the base launcher version is 0.3.6. Both use build number **731**.
+The manager version is 0.7.32 and the base launcher version is 0.3.6. Both use build number **732**.
 
 </details>
 
 <details>
 <summary><strong>How do I build and test from source?</strong></summary>
 
-Check out [v0.7.31](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.31), install Xcode Command Line Tools and Node.js 22+, then run these commands from the source root.
+Check out [v0.7.32](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.32), install Xcode Command Line Tools and Node.js 22+, then run these commands from the source root.
 
 ```sh
 npm test
@@ -171,8 +169,6 @@ bash installer/test.sh
 ```
 
 The app and manager are written to `outputs/Codex-Prism-Mac.zip` and `outputs/Codex-Prism-Manager.zip`. The optional `npm run test:renderer` requires Chrome and a resolvable `playwright-core`. [Build guide (中文)](STUDIO.md#构建和来源)
-
-The tag and source archive preserve the files used for packaging, including the earlier README with 726 downloads. Use [the 731 release assets](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.31) to install this version.
 
 </details>
 

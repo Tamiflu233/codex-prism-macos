@@ -1,3 +1,4 @@
+/* Studio 732 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 730 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 729 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 727 · modified 2027-01-02 · GPL-3.0-only */
@@ -648,6 +649,7 @@ function mountConversation() {
     'data-home-feed-composer','data-home-below-composer','data-merged-composer-mode','data-anchor-first-row','data-headline','data-composer-layout','data-composer-input-layout','data-question-open','data-floating-chat-surface'];
   const observer = new MutationObserver(changes => {
     if (disposed || !config.enabled) return;
+    clayThread?.checkTitles(changes);
     const details = needsTaskDetails();
     const added = details ? watchWithDetails : watchFor;
     const removed = details ? removedWithDetails : taskMarkers;

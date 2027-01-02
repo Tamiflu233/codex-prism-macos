@@ -1,3 +1,4 @@
+/* Studio 732 · modified 2027-01-03 · GPL-3.0-only */
 /* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
@@ -1273,6 +1274,109 @@ test('Studio 716 opens quota without an earlier notification, retries, ignores l
   await p.evaluate(()=>sync({themeFamily:'prism'}));
   await p.locator('.cp-clay-frame').waitFor({state:'detached'});
   assert.equal(await p.evaluate(()=>typeof window.__codexPrismQuota),'undefined');
+});
+
+async function titleFixture(t,sidebar='',heading=''){
+  const markup=host.replace('<header data-app-shell-titlebar', '<nav data-sidebar-navigation-root>'+sidebar+'</nav><header data-app-shell-titlebar')
+    .replace('Codex　/　新聊天',heading)
+    .replace('<h1>接下来做什么？</h1>',
+      '<div data-app-action-timeline-scroll><article data-turn-transcript><div data-user-message-bubble>检查新聊天标题</div></article></div>');
+  const p=await fixture(t,{markup,placement:'thread',settings:{
+    themeFamily:'borealis',borealisMode:'dark',borealisPalette:'lilac',borealisThread:true}});
+  const label=p.locator('.cp-clay-thread-title');
+  await label.waitFor();
+  const check=async expected=>{
+    await paintFrames(p);
+    assert.equal(await label.textContent(),expected);
+  };
+  return {p,check};
+}
+
+test('732 Borealis reads the selected title label, not its boolean marker or the pin button',async t=>{
+  const {p,check}=await titleFixture(t,`
+    <div data-app-action-sidebar-thread-selected="true" data-app-action-sidebar-thread-title="搭建开发环境">
+      <button>固定</button><span data-thread-title="true">搭建开发环境</span><time>刚刚</time>
+    </div>`);
+  await check('搭建开发环境');
+  const row=p.locator('[data-sidebar-navigation-root] div');
+  await row.evaluate(n=>n.dataset.appActionSidebarThreadTitle='安装工具');
+  await check('安装工具');
+  await row.evaluate(n=>n.removeAttribute('data-app-action-sidebar-thread-title'));
+  await check('搭建开发环境');
+  await row.locator('span').evaluate(n=>n.firstChild.data='测试重命名');
+  await check('测试重命名');
+  await row.locator('span').evaluate(n=>n.textContent='true');
+  await check('true');
+  assert.equal(await row.locator('span').getAttribute('data-thread-title'),'true');
+});
+
+test('732 Borealis skips page and heading flags and follows native labels without reading a draft',async t=>{
+  const {p,check}=await titleFixture(t,'','<span data-thread-title="true">窗口标题</span>');
+  await check('窗口标题');
+  await p.locator('[data-app-shell-main-surface]').evaluate(n=>n.dataset.threadTitle='true');
+  await check('窗口标题');
+  await p.locator('header [data-thread-title]').evaluate(n=>{n.dataset.threadTitle='false';n.textContent='';});
+  await check('检查新聊天标题');
+  await p.locator('[data-user-message-bubble]').evaluate(n=>n.textContent='');
+  await p.locator('.ProseMirror').evaluate(n=>n.innerHTML='<span data-thread-title="true">草稿内容</span>');
+  await check('当前对话');
+  await p.locator('header [data-thread-title]').evaluate(n=>n.textContent='已生成的标题');
+  await check('已生成的标题');
+  await p.locator('[data-app-shell-main-surface]').evaluate(n=>n.dataset.threadTitle='  自定义  名称  ');
+  await check('自定义 名称');
+});
+
+test('732 Borealis updates when the selected sidebar row arrives, changes or is recycled',async t=>{
+  const {p,check}=await titleFixture(t);
+  await check('检查新聊天标题');
+  const nav=p.locator('[data-sidebar-navigation-root]');
+  await nav.evaluate(n=>n.innerHTML=`
+    <div data-app-action-sidebar-thread-selected="false" data-app-action-sidebar-thread-title="第一项"></div>
+    <div data-app-action-sidebar-thread-selected="false"><span data-thread-title="true">第二项</span></div>`);
+  await nav.evaluate(n=>n.firstElementChild.dataset.appActionSidebarThreadSelected='true');
+  await check('第一项');
+  await nav.evaluate(n=>{
+    n.firstElementChild.dataset.appActionSidebarThreadSelected='false';
+    n.lastElementChild.dataset.appActionSidebarThreadSelected='true';
+  });
+  await check('第二项');
+  await nav.evaluate(n=>n.innerHTML='<div data-app-action-sidebar-thread-selected="true"><span data-thread-title>第三项</span></div>');
+  await check('第三项');
+  await nav.evaluate(n=>n.replaceChildren());
+  await check('检查新聊天标题');
+  await nav.evaluate(n=>n.innerHTML='<div data-app-action-sidebar-thread-selected="true"><span data-thread-title="true">第四项</span></div>');
+  await check('第四项');
+});
+
+test('732 Borealis handles nested title metadata, icon prefixes and delayed title menus',async t=>{
+  const {p,check}=await titleFixture(t,`
+    <div data-app-action-sidebar-thread-selected="true">
+      <a data-app-action-sidebar-thread-title="完整标题"><span data-thread-title="true">
+        <span aria-hidden="true">图标</span><span dir="auto"><bdi>可见标题</bdi></span>
+      </span></a>
+    </div>`);
+  await check('完整标题');
+  await p.locator('[data-sidebar-navigation-root] a').evaluate(n=>n.removeAttribute('data-app-action-sidebar-thread-title'));
+  await check('可见标题');
+  await p.locator('[data-sidebar-navigation-root]').evaluate(n=>n.replaceChildren());
+  await check('检查新聊天标题');
+  const bar=p.locator('[data-app-shell-titlebar]');
+  await bar.evaluate(n=>n.innerHTML='<button data-chat-title-menu="true" aria-description="项目名"><span aria-hidden="true">项目</span><span class="truncate">顶栏标题</span></button>');
+  await check('顶栏标题');
+  await bar.locator('.truncate').evaluate(n=>n.textContent='自动生成的名称');
+  await check('自动生成的名称');
+  await bar.evaluate(n=>n.replaceChildren());
+  await check('检查新聊天标题');
+});
+
+test('732 Borealis ignores a cached inactive conversation and preserves literal title text',async t=>{
+  const {p,check}=await titleFixture(t,`
+    <div hidden data-app-action-sidebar-thread-selected="true" data-app-action-sidebar-thread-title="旧标题"></div>
+    <div data-app-action-sidebar-thread-selected="true"><span data-thread-title="true">真实标题</span></div>`,
+    '<span data-app-shell-active-page="false"><span data-thread-title="true">缓存的标题</span></span>');
+  await check('真实标题');
+  await p.locator('[data-sidebar-navigation-root] span').evaluate(n=>n.textContent='false');
+  await check('false');
 });
 
 test('Studio 716 conversation heading follows the first turn, title, workspace and task without replacing host controls',async t=>{

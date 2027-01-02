@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Manager-731.zip"><img src="docs/studio/download-zh.svg" width="224" alt="下载 macOS 安装管理器"></a><br>
-  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.31"><strong>Studio 731</strong></a> · Apple Silicon · macOS 13+ · Node.js&nbsp;22+ · <a href="LICENSE">GPL-3.0-only</a>
+  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Manager-732.zip"><img src="docs/studio/download-zh.svg" width="224" alt="下载 macOS 安装管理器"></a><br>
+  <a href="https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.32"><strong>Studio 732</strong></a> · Apple Silicon · macOS 13+ · Node.js&nbsp;22+ · <a href="LICENSE">GPL-3.0-only</a>
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
   <a href="https://github.com/Tamiflu233/codex-prism-macos/issues">问题反馈</a>
 </p>
 
-## Studio 731 · 让壁纸延伸到侧栏
+## 让壁纸延伸到侧栏
 
 <p align="center">
   <img src="docs/studio/sidebar.webp" width="46%" alt="月海壁纸延伸到左侧会话列表前后">
@@ -37,8 +37,6 @@
 **左图 · 沉浸式窗口**　打开「外观 → 沉浸式侧边栏」，让月光从聊天区延伸到会话列表。标题栏可以单独设置通透、磨砂或沉浸。想让文字更清楚，到「壁纸 → 光学调节」调高面板浓度。
 
 **右图 · 任务反馈**　窗口顶部显示当前阶段和计时。客户端报告编辑、运行命令、测试或等待审批时，状态会跟着变。任务开始和完成时，一道光沿输入框走过。打开「动效 → 任务反馈」就能预览，无需发送消息。
-
-这次还修复了发送瞬间极光消失、粘贴长文时边光错位，以及新聊天顶栏的分隔线。[查看 731 完整更新说明](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.31)
 
 <details>
 <summary><strong>试试打字落雪</strong> · 可以单独开关，关闭桌宠也能用</summary>
@@ -119,14 +117,14 @@
 
 Codex Prism 是非官方的 macOS 启动器。它在运行时通过本机进程管道加载界面脚本，保留官方应用包和原生模型菜单。**需要 Apple Silicon Mac、macOS 13+、[Node.js 22+](https://nodejs.org/zh-cn/download)**，以及安装在 `/Applications` 或 `~/Applications` 的兼容官方 ChatGPT 或 Codex 桌面客户端。
 
-1. **下载并校验**　[安装管理器 731](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Manager-731.zip) 已含完整应用。请先按下方说明核对校验值。
+1. **下载并校验**　[安装管理器 732](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Manager-732.zip) 已含完整应用。请先按下方说明核对校验值。
 2. **安装或升级**　等当前任务完成，保存工作，按 <kbd>⌘</kbd> <kbd>Q</kbd> 完全退出客户端。解压后打开 **Codex Prism Manager.app** 安装或升级，再打开 `~/Applications/Codex Prism.app`。
-3. **挑选主题**　按 **⌥⇧P** 或点标题栏的棱镜，在「系统」确认 **Studio 731**，再去「外观」选主题。想切回原生界面，完全退出后从官方图标启动即可。
+3. **挑选主题**　按 **⌥⇧P** 或点标题栏的棱镜，在「系统」确认 **Studio 732**，再去「外观」选主题。想切回原生界面，完全退出后从官方图标启动即可。
 
 > [!IMPORTANT]
-> 应用采用本地临时签名，**未经 Apple 公证**，macOS 可能拦截首次打开。打开前可在下载目录运行 `shasum -a 256 Codex-Prism-Manager-731.zip`，与 [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/SHA256SUMS.txt) 的同名条目核对。也可以审阅源码后自行构建。
+> 应用采用本地临时签名，**未经 Apple 公证**，macOS 可能拦截首次打开。打开前可在下载目录运行 `shasum -a 256 Codex-Prism-Manager-732.zip`，与 [SHA256SUMS.txt](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/SHA256SUMS.txt) 的同名条目核对。也可以审阅源码后自行构建。
 
-[独立应用](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Mac-Studio-731.zip) · [完整源码](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Mac-Studio-731-source.zip) · [重装、恢复与卸载](STUDIO.md#安装重装恢复和卸载)
+[独立应用](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Mac-Studio-732.zip) · [完整源码](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Mac-Studio-732-source.zip) · [重装、恢复与卸载](STUDIO.md#安装重装恢复和卸载)
 
 ## 用量与隐私
 
@@ -154,14 +152,14 @@ Codex Prism 是非官方的 macOS 启动器。它在运行时通过本机进程�
 
 用[本仓库的发布页](https://github.com/Tamiflu233/codex-prism-macos/releases)获取新版管理器。应用内的更新检查、赞助二维码和部分链接仍指向上游 Mac 项目。管理器保留一份通过校验的旧版应用供恢复。卸载只会将 Prism 应用移入废纸篓，设置、壁纸和已有备份会保留。
 
-管理器版本为 0.7.31，启动器基础版本为 0.3.6，两者构建号均为 **731**。
+管理器版本为 0.7.32，启动器基础版本为 0.3.6，两者构建号均为 **732**。
 
 </details>
 
 <details>
 <summary><strong>如何从源码构建和测试？</strong></summary>
 
-检出 [v0.7.31](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.31)，安装 Xcode 命令行工具和 Node.js 22+，在源码根目录运行以下命令。
+检出 [v0.7.32](https://github.com/Tamiflu233/codex-prism-macos/tree/v0.7.32)，安装 Xcode 命令行工具和 Node.js 22+，在源码根目录运行以下命令。
 
 ```sh
 npm test
@@ -171,8 +169,6 @@ bash installer/test.sh
 ```
 
 应用和管理器分别输出到 `outputs/Codex-Prism-Mac.zip` 和 `outputs/Codex-Prism-Manager.zip`。可选的 `npm run test:renderer` 需要 Chrome 和可解析的 `playwright-core`。[构建说明](STUDIO.md#构建和来源)
-
-标签和源码包保留了构建时的原始文件，其中的 README 仍指向 726。安装 731 请使用[本次发布的附件](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.31)。
 
 </details>
 

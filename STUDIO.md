@@ -1,6 +1,6 @@
-# Codex Prism · Mac Studio 731
+# Codex Prism · Mac Studio 732
 
-[项目首页](README.md) · [English](README.en.md) · [下载管理器](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.31/Codex-Prism-Manager-731.zip) · [发布说明与校验文件](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.31)
+[项目首页](README.md) · [English](README.en.md) · [下载管理器](https://github.com/Tamiflu233/codex-prism-macos/releases/download/v0.7.32/Codex-Prism-Manager-732.zip) · [发布说明与校验文件](https://github.com/Tamiflu233/codex-prism-macos/releases/tag/v0.7.32)
 
 适用于 Apple Silicon Mac，需 macOS 13+、Node.js 22+ 和兼容的官方桌面客户端。管理器与应用均为本地临时签名，未经 Apple 公证。
 
@@ -8,7 +8,7 @@
 
 ## 安装、重装、恢复和卸载
 
-解压 `Codex-Prism-Manager-731.zip`，双击 **Codex Prism Manager.app**。已附完整的应用包，不用再下载独立应用。管理器只管理个人目录的 `~/Applications/Codex Prism.app`。它不会结束当前会话、修改官方应用或安装后台服务。Node.js 一栏只检查常用路径，实际版本由启动器检查。
+解压 `Codex-Prism-Manager-732.zip`，双击 **Codex Prism Manager.app**。已附完整的应用包，不用再下载独立应用。管理器只管理个人目录的 `~/Applications/Codex Prism.app`。它不会结束当前会话、修改官方应用或安装后台服务。Node.js 一栏只检查常用路径，实际版本由启动器检查。
 
 - **安装或升级**。核对「当前版本」，点击右下角按钮。先校验新应用，再替换。升级时通过校验的旧版会留作备份，最多保留一版。安装完成后按下方说明启动。
 - **重新安装**。用于修复应用文件。相同版本重装不会覆盖已有备份，也不会清空个人偏好。安装路径指向符号链接或同名文件身份不明时会停止。
@@ -18,7 +18,7 @@
 ## 第一次使用
 
 1. 保存当前工作，等正在运行的任务完成，按 ⌘Q 完全退出 ChatGPT。打开个人「应用程序」里的 Codex Prism。直接从官方 ChatGPT 图标启动可使用原生界面。
-2. 按 ⌥⇧P 或点标题栏的棱镜。打开「系统」确认看到 Studio 731。如果只看见旧版界面，先确认是完全退出后通过 Prism 启动的。
+2. 按 ⌥⇧P 或点标题栏的棱镜。打开「系统」确认看到 Studio 732。如果只看见旧版界面，先确认是完全退出后通过 Prism 启动的。
 3. 到「工坊 → 我的搭配」先把喜欢的设置保存到一个空位。想试新效果时，到「外观」点选六套风景主题中的任意一套即可配上同名壁纸。你可以随时恢复搭配，壁纸要单独切换。
 4. 读长对话可试「工坊 → 深度阅读」。喜欢光效可试「流光」。外出时可选「能效模式」。再次点叶子即可关闭。三个按钮均提供短时撤销。
 
@@ -48,7 +48,7 @@
 
 ## 在新聊天页看热力图
 
-1. 当前任务结束后，按 ⌘Q 完全退出 ChatGPT，再从个人「应用程序」打开 **Codex Prism**。按 ⌥⇧P，在「系统」里确认版本标记为 **Studio 731**。
+1. 当前任务结束后，按 ⌘Q 完全退出 ChatGPT，再从个人「应用程序」打开 **Codex Prism**。按 ⌥⇧P，在「系统」里确认版本标记为 **Studio 732**。
 2. 在棱镜模式下，从主窗口点「新聊天」。输入框上方会显示「活动热力图」。进入具体对话时它会自动收起。无需打开独立的 Prism Activity，也无需开启 Hooks。可在「外观 → 新聊天 → 活动热力图」关闭此项，关闭后不再为这张卡片请求用量。
 3. 默认展示最近 26 周，可切到 30 天或 7 天。悬停看单日读数，也可按 Tab 进入日期格，用方向键移动，Home 和 End 跳到区间两端。右上角可刷新或折叠。在热力图内向下滚动可查看完整日历。
 4. 每格为服务端报告日期的 Token 数。今天有描边，颜色越亮或越深表示相对用量越高。空心点表示未报告，零用量以底色表示。色阶按本区间的单日峰值分档。区间合计与活跃天数仅包含已报告日期。「最长连续」来自 CLI 账户的历史汇总，单位为天。日期区间以本机日历为准，服务端的每日边界可能不同。
