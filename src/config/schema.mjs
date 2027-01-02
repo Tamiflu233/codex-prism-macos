@@ -1,3 +1,4 @@
+/* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
@@ -132,6 +133,7 @@ export function createDefaultConfig() {
       mime: '',
       dim: 28,
       blur: 3,
+      sceneBlur: 0,
       panelAlpha: 56,
       bubbleAlpha: 54,
       convOverlay: 18,
@@ -216,6 +218,11 @@ export function normalizeConfig(raw) {
     if (unique.size === MAX_LIBRARY) break;
   }
   const scene = pickEnum(wpSrc.scene, SCENES, '');
+  // Up to 725 the default 3px media blur also softened generated artwork.
+  // Carry forward custom scene settings without changing imported media.
+  const blur = clampInt(wpSrc.blur, 0, 24, def.wallpaper.blur);
+  const sceneBlur = clampInt(wpSrc.sceneBlur, 0, 24,
+    scene && blur !== def.wallpaper.blur ? blur : def.wallpaper.sceneBlur);
   const gallery = new Set([...SCENES, SPECTRUM.file, ...unique.keys()]);
   const subset = (keys, allowed) => [...new Set(Array.isArray(keys) ? keys.filter(k => allowed.has(k)) : [])];
 
@@ -316,7 +323,7 @@ export function normalizeConfig(raw) {
       favorites: subset(wpSrc.favorites, gallery),
       recent: subset(wpSrc.recent, gallery).slice(0, 12),
       dim: clampInt(wpSrc.dim, 0, 90, def.wallpaper.dim),
-      blur: clampInt(wpSrc.blur, 0, 24, def.wallpaper.blur),
+      blur, sceneBlur,
       panelAlpha: clampInt(wpSrc.panelAlpha, 0, 100, def.wallpaper.panelAlpha),
       bubbleAlpha: clampInt(wpSrc.bubbleAlpha, 0, 100, def.wallpaper.bubbleAlpha),
       convOverlay: clampInt(wpSrc.convOverlay, 0, 85, def.wallpaper.convOverlay),

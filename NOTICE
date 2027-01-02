@@ -221,6 +221,13 @@ Local revision, 2026-12-21 (Mac 0.3.6 build 610)
 Clear the extra native background behind trailing chat controls, keeping
 the composer surface and button fills. Added a renderer regression.
 
+Independent Codex Prism macOS Studio build 726 · Modified 2027-01-02
+GPL-3.0-only. Local trial. Restore classic backgrounds on palette selection,
+render selected landscape art at display scale, and separate its blur from
+imported media. Keep the wallpaper visible through editor changes. Updated
+manager version, configuration and offline tests.
+Corresponding source: Codex-Prism-Mac-Studio-726-source.zip
+
 Independent Codex Prism macOS Studio build 725 · Modified 2027-01-02
 GPL-3.0-only. Local trial. Keep the desktop welcome scene through the
 startup editor handoff, recheck same-size visibility changes, and reset

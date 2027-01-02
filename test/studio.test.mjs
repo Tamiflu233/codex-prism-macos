@@ -1,3 +1,4 @@
+/* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* GPL-3.0-only · Mac Studio 700 · 2026-12-21 */
 import test from 'node:test';
@@ -82,4 +83,18 @@ test('Classic motion defaults on for legacy configs and survives preference and 
     assert.equal(cfg.classicFlow,false);
     assert.equal(cfg.presets[0].classicFlow,false);
   }finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+test('726 landscape blur migrates independently of user media and round-trips explicit settings',()=>{
+  const settings=wallpaper=>normalizeConfig({wallpaper}).wallpaper;
+  const migrated=settings({scene:'grove',blur:3,enabled:true});
+  assert.equal(migrated.sceneBlur,0);
+  assert.equal(migrated.blur,3);
+  assert.equal(settings({scene:'sakura',blur:6}).sceneBlur,6);
+  assert.equal(settings({blur:6}).sceneBlur,0);
+  const custom=settings({scene:'grove',sceneBlur:3,blur:8});
+  assert.equal(settings(custom).sceneBlur,3);
+  assert.equal(settings(custom).blur,8);
+  assert.equal(settings({sceneBlur:99}).sceneBlur,24);
+  assert.equal(settings({sceneBlur:-5}).sceneBlur,0);
 });

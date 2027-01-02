@@ -1,3 +1,4 @@
+/* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 720 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 712 · Modified 2027-01-01 · GPL-3.0-only */
@@ -67,6 +68,7 @@
     let pauseOnBlur = true, scrolling = false, typing = false;
     let activeEnabled = false;
     let destroyed = false;
+    let plate=null,resizeTimer=0;
 
     const cleanup = [];
     const listen = (t, type, fn, opts) => {
@@ -134,6 +136,82 @@
     listen(win, 'blur', syncVideoPlayback);
     listen(win, 'focus', syncVideoPlayback);
 
+    // Only the selected landscape needs Retina pixels. Show the cached
+    // gallery image immediately, then encode one full plate off the hot path.
+    function plateWidth(){
+      if(lightweight())return 1920;
+      const pixels=Math.max(win.innerWidth,win.innerHeight*16/9)*win.devicePixelRatio;
+      return Math.min(3840,Math.max(1920,Math.ceil(pixels/640)*640));
+    }
+    function releasePlate(){
+      clearTimeout(resizeTimer);
+      if(plate?.idle)win.cancelIdleCallback(plate.idle);
+      if(plate?.url)URL.revokeObjectURL(plate.url);
+      plate=null;
+    }
+    function showPlate(id,width){
+      const image=mediaEl;
+      if(plate?.id===id && plate.width>=width)return;
+      const old=plate;
+      if(old?.idle)win.cancelIdleCallback(old.idle);
+      const job=plate={id,width,url:old?.url,limited:lightweight()};
+      if(old?.id!==id)image.src=sceneImage(id,width===1920);
+      if(width===1920)return;
+      // If the encoder is out of memory, retain the previous full plate or
+      // make one 1080p fallback. Never loop on a failing high-res request.
+      const fallback=()=>{
+        if(plate!==job)return;
+        job.width=1920;
+        if(old && image.naturalWidth>=1920){
+          job.width=image.naturalWidth;
+          return;
+        }
+        image.src=sceneImage(id,true);
+        colors.apply(image);
+      };
+      const swap=async blob=>{
+        if(plate!==job)return;
+        if(!blob)return fallback();
+        const url=URL.createObjectURL(blob);
+        try{
+          const decoded=new Image();
+          decoded.src=url;
+          await decoded.decode();
+          if(plate!==job)return;
+          image.src=url;
+          if(job.url)URL.revokeObjectURL(job.url);
+          job.url=url;
+          colors.apply(image);
+        }catch{
+          fallback();
+        }finally{
+          if(job.url!==url)URL.revokeObjectURL(url);
+        }
+      };
+      const render=()=>{
+        job.idle=0;
+        if(plate!==job)return;
+        let canvas;
+        try{
+          canvas=drawLandscape(id,width,true);
+          canvas.toBlob(swap,'image/jpeg',.97);
+        }catch{
+          fallback();
+        }finally{
+          if(canvas)canvas.width=canvas.height=0;
+        }
+      };
+      if(win.requestIdleCallback)job.idle=win.requestIdleCallback(render,{timeout:450});
+      else render();
+    }
+    listen(win,'resize',()=>{
+      if(!plate)return;
+      clearTimeout(resizeTimer);
+      resizeTimer=setTimeout(()=>{
+        if(plate && plateWidth()>plate.width)showPlate(plate.id,plateWidth());
+      },250);
+    });
+
     function ensureLayer() {
       if (destroyed) return null;
       if (layer) {
@@ -160,6 +238,16 @@
     // Reparent the one live decoder without restarting it on a route change.
     function place(pane){
       if(!activeEnabled || !layer)return;
+      // Sending may briefly leave a visible shell without a composer. Moving
+      // the wallpaper to body then puts it behind Electron's opaque backing.
+      // Keep the same decoder and let the next real editor take precedence.
+      if(!pane){
+        const previous=layer.parentElement;
+        const painted=node=>node?.isConnected && !inactiveSurface(node) &&
+          node.getClientRects().length && getComputedStyle(node).visibility!=='hidden';
+        if(layer.hasAttribute('data-in-pane') && painted(previous))return;
+        pane=Array.from(doc.querySelectorAll('#root [data-app-shell-main-surface]')).find(painted);
+      }
       const modern=pane && (pane.closest('[data-app-shell-workspace-row]') ||
         doc.documentElement.matches('[data-codex-window-type="electron"]'));
       const local=modern && (pane.matches('[data-app-shell-main-surface],[data-app-shell-main-pane]') ?
@@ -182,6 +270,7 @@
     }
 
     function removeLayer() {
+      releasePlate();
       unfreezeImage();
       stopStream();
       if (mediaEl) {
@@ -214,7 +303,7 @@
       const rootEl = doc.documentElement;
 
       rootEl.style.setProperty('--codex-prism-dim', String((Number(wp.dim ?? 28)) / 100));
-      const blur = Number(wp.blur ?? 3);
+      const blur = Number(wp.scene ? wp.sceneBlur ?? 0 : wp.blur ?? 3);
       rootEl.style.setProperty('--codex-prism-blur', `${blur}px`);
       rootEl.style.setProperty('--codex-prism-panel-alpha', String((Number(wp.panelAlpha ?? 56)) / 100));
       rootEl.style.setProperty('--codex-prism-bubble-alpha', String((Number(wp.bubbleAlpha ?? 54)) / 100));
@@ -260,8 +349,10 @@
       }
       if(mediaEl.parentElement!==hostLayer)hostLayer.insertBefore(mediaEl,dimEl);
       const key = wp.scene || wp.file;
+      const brokenScene=useScene && mediaEl.complete && !mediaEl.naturalWidth;
+      if(plate && (plate.id!==wp.scene || brokenScene))releasePlate();
       const mediaSrc = showPoster || objectUrl;
-      if (mediaEl.dataset.source !== key || (useScene && mediaEl.complete && !mediaEl.naturalWidth) || (!useScene && mediaEl.src !== (stream?.url || mediaSrc))) {
+      if (mediaEl.dataset.source !== key || brokenScene || (!useScene && mediaEl.src !== (stream?.url || mediaSrc))) {
         stopStream();
         mediaEl.dataset.source = key;
         if (wantTag === 'VIDEO') {
@@ -275,7 +366,11 @@
             applyAll(false);
           });
         }
-        mediaEl.src = useScene ? sceneImage(wp.scene, true) : stream?.url || mediaSrc;
+        if(useScene)showPlate(wp.scene,plateWidth());
+        else mediaEl.src = stream?.url || mediaSrc;
+      }else if(plate && plate.limited!==lightweight()){
+        plate.limited=lightweight();
+        if(!plate.limited)showPlate(plate.id,plateWidth());
       }
       syncImagePlayback();
       syncVideoPlayback();

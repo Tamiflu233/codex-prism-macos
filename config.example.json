@@ -86,6 +86,7 @@
     "mime": "",
     "dim": 28,
     "blur": 3,
+    "sceneBlur": 0,
     "panelAlpha": 56,
     "bubbleAlpha": 54,
     "convOverlay": 18,

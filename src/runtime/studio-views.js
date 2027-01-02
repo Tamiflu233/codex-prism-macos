@@ -1,3 +1,4 @@
+/* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 725 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 724 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 723 · modified 2027-01-02 · GPL-3.0-only */
@@ -221,7 +222,7 @@ function studioView(ui) {
   sample.style.fontSize=(config.readingSize||15)+'px';
   sample.style.lineHeight=({compact:1.45,relaxed:1.9})[config.readingLeading]||1.65;
   return [
-    el('section','themes',heading(text('快速调整','Quick settings'),el('span','metric','MAC · 725')),quick,
+    el('section','themes',heading(text('快速调整','Quick settings'),el('span','metric','MAC · 726')),quick,
       note(text('每个按钮只调整相关设置，应用后可撤销。','Adjust only related settings, with undo.'))),
     card(heading(text('对话与代码','Conversation & code')),
       opt('turnNavigator','对话目录','Turn outline','从对话右侧搜索已加载的提问，回车跳转。','Search loaded prompts at the right edge. Press Return to jump.'),

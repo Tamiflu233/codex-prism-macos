@@ -1,3 +1,4 @@
+/* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 718 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 717 · modified 2027-01-01 · GPL-3.0-only */
 /* Studio 714 · modified 2027-01-01 · GPL-3.0-only */
@@ -13,8 +14,8 @@ let browser;
 before(async()=>browser=await chromium.launch({headless:true,...(process.env.PRISM_BROWSER_PATH?
   {executablePath:process.env.PRISM_BROWSER_PATH}:{channel:'chrome'})}));
 after(async()=>browser?.close());
-async function pageFor(t,settings={},fallback=false){
-  const page=await browser.newPage({viewport:{width:1210,height:846},colorScheme:'dark'});
+async function pageFor(t,settings={},fallback=false,deviceScaleFactor=1){
+  const page=await browser.newPage({deviceScaleFactor,viewport:{width:1210,height:846},colorScheme:'dark'});
   page.setDefaultTimeout(4000);
   const problems=[];
   page.on('pageerror',err=>problems.push(err.message));
@@ -349,6 +350,57 @@ test('Classic gallery previews on hover and the switch disables only the driftin
   assert.equal((await flowState(p))[0][0],'cp-ebb');
 });
 
+test('726 all four classic cards drop matching Sakura art and keep the theme horizon',async t=>{
+  const p=await pageFor(t,{language:'zh-CN',classicFlow:true,ambientGlow:true},true);
+  for(const skin of ['warm','obsidian','crystal','alabaster']){
+    await p.locator('[data-look=sakura]').click();
+    await p.getByRole('switch',{name:'配套壁纸'}).click();
+    await p.locator('.cp-wp-media[data-source=sakura]').evaluate(img=>img.decode());
+    await p.locator('.studio-classic summary').click();
+    const card=p.locator('[data-theme-key='+skin+']');
+    await card.click();
+    await flowFrames(p);
+    assert.equal(await card.getAttribute('aria-pressed'),'true',skin);
+    assert.equal(await p.locator('html').getAttribute('data-codex-prism-skin'),skin);
+    assert.equal(await p.locator('html').getAttribute('data-codex-prism-wallpaper'),'0',skin);
+    assert.equal(await p.locator('#codex-prism-wallpaper-layer,.cp-wp-media').count(),0,skin);
+    assert.equal(await p.locator('.cp-halftone').count(),1,skin);
+    assert.equal((await flowState(p))[0][0],'cp-ebb',skin);
+    if(skin==='warm')await shot(p,'classic-warm');
+  }
+});
+
+test('726 reselecting the active classic turns off manual art across reload and keeps it available',async t=>{
+  const start={language:'zh-CN',darkPalette:'warm',themeMode:'dark',classicFlow:false,
+    wallpaper:{enabled:false,scene:'lantern',favorites:['lantern'],blur:6}};
+  const p=await pageFor(t,start);
+  await p.locator('[data-tab=wallpaper]').click();
+  await p.locator('.preview[data-scene=sakura]').click();
+  await p.locator('.cp-wp-media[data-source=sakura]').evaluate(img=>img.decode());
+  await p.locator('[data-tab=appearance]').click();
+  const warm=p.locator('[data-theme-key=warm]');
+  assert.equal(await warm.getAttribute('aria-pressed'),'true');
+  await warm.click();
+  assert.equal(await p.locator('.cp-wp-media').count(),0);
+  assert.equal(await p.getByRole('switch',{name:'背景光影'}).getAttribute('aria-checked'),'false');
+  const saved=(await p.evaluate(()=>patches)).reduce((cfg,patch)=>normalizeConfig({
+    ...cfg,...patch,wallpaper:{...cfg.wallpaper,...patch.wallpaper}
+  }),normalizeConfig(start));
+  assert.equal(saved.wallpaper.enabled,false);
+  assert.equal(saved.wallpaper.scene,'sakura');
+  assert.equal(saved.wallpaper.recent[0],'sakura');
+  assert.deepEqual(saved.wallpaper.favorites,['lantern']);
+  assert.equal(saved.wallpaper.blur,6);
+  const next=await pageFor(t,saved);
+  assert.equal(await next.locator('.cp-wp-media').count(),0);
+  await next.locator('[data-tab=wallpaper]').click();
+  const power=next.getByRole('switch',{name:'壁纸',exact:true});
+  assert.equal(await power.getAttribute('aria-checked'),'false');
+  await power.click();
+  await next.locator('.cp-wp-media[data-source=sakura]').evaluate(img=>img.decode());
+  assert.equal(await next.locator('html').getAttribute('data-codex-prism-skin'),'warm');
+});
+
 test('Scene selection repaints the conversation through the inset shell and survives remount',async t=>{
   const p=await pageFor(t,{darkPalette:'fjord-dark',classicFlow:false,autoTint:false,motionLevel:'off',intensity:0});
   await p.addStyleTag({content:`
@@ -625,4 +677,136 @@ test('720 macOS and manual energy saving remain independent and respect disabled
   assert.deepEqual(await powerState720(p),['off','performance','']);
   await update({macSaver:false,energySaver:false});
   assert.deepEqual(await powerState720(p),['smooth','','1']);
+});
+
+test('726 wallpaper stays in the same visible pane between the outgoing and incoming editors', async t=>{
+  const p=await pageFor(t,{themeMode:'dark',ripple:'off',mascot:{enabled:false},
+    wallpaper:{enabled:true,scene:'grove',blur:3}});
+  await p.evaluate(()=>{document.documentElement.dataset.codexWindowType='electron'});
+  const media=p.locator('main > #codex-prism-wallpaper-layer[data-in-pane] img');
+  await media.evaluate(n=>n.decode());
+  await p.keyboard.press('Alt+Shift+p');
+  const samples=await p.evaluate(async()=>{
+    const main=document.querySelector('main');
+    const layer=document.querySelector('#codex-prism-wallpaper-layer');
+    const image=layer.querySelector('img'),url=image.src;
+    const input=main.querySelector('[data-composer-surface-variant]');
+    const editor=input.querySelector('.ProseMirror');
+    const parent=input.parentNode;
+    const results=[];
+    async function frames(label){
+      for(let i=0;i<5;i++){
+        await new Promise(requestAnimationFrame);
+        if(!layer.isConnected || !layer.hasAttribute('data-in-pane') ||
+           layer.parentNode!==main || image.parentNode!==layer || image.src!==url ||
+           !image.complete || image.clientHeight===0)results.push(label+' '+i);
+      }
+    }
+    await frames('before');
+    editor.removeAttribute('contenteditable');
+    await frames('inactive');
+    editor.setAttribute('contenteditable','true');
+    await frames('active');
+    input.remove();
+    await frames('detached');
+    parent.append(input);
+    await frames('after');
+    input.hidden=true;
+    await frames('hidden');
+    input.hidden=false;
+    await frames('visible');
+    return results;
+  });
+  assert.deepEqual(samples,[]);
+});
+
+test('726 a replacement shell receives the existing scene even before its editor mounts',async t=>{
+  const p=await pageFor(t,{ripple:'off',wallpaper:{enabled:true,scene:'sakura'}});
+  await p.evaluate(()=>{document.documentElement.dataset.codexWindowType='electron'});
+  await p.locator('main > #codex-prism-wallpaper-layer img').evaluate(n=>n.decode());
+  const result=await p.evaluate(async()=>{
+    const image=document.querySelector('.cp-wp-media'),layer=image.parentElement;
+    const old=document.querySelector('main'),cached=old.cloneNode(false),next=old.cloneNode(false);
+    cached.hidden=true;
+    old.before(cached);
+    old.replaceWith(next);
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const onNew=layer.parentNode===next && image.isConnected;
+    next.append(old.querySelector('section'));
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    return [onNew,layer.parentNode===next,image===document.querySelector('.cp-wp-media')];
+  });
+  assert.deepEqual(result,[true,true,true]);
+});
+
+test('726 Retina gallery and backdrop use separate resolutions and independent optics',async t=>{
+  const p=await pageFor(t,{language:'zh-CN',themeMode:'dark',classicFlow:false,
+    wallpaper:{enabled:true,scene:'grove',blur:3}},true,2);
+  const image=p.locator('img.cp-wp-media');
+  await p.waitForFunction(()=>document.querySelector('img.cp-wp-media')?.naturalWidth===3200);
+  assert.deepEqual(await image.evaluate(n=>[n.naturalHeight,getComputedStyle(n).filter]),[1800,'none']);
+  assert.equal(await p.locator('[data-look=grove] img').evaluate(n=>n.naturalWidth),512);
+  await shot(p,'grove-retina');
+  await p.locator('[data-tab=wallpaper]').click();
+  const blur=p.getByRole('slider',{name:'景深模糊'});
+  assert.equal(await blur.inputValue(),'0');
+  await blur.press('ArrowRight');
+  assert.equal(await p.evaluate(()=>patches.at(-1).wallpaper.sceneBlur),1);
+  assert.equal(await image.evaluate(n=>getComputedStyle(n).filter),'blur(1px)');
+  await p.getByRole('button',{name:'清晰原图'}).click();
+  assert.equal(await image.evaluate(n=>getComputedStyle(n).filter),'none');
+  await p.locator('.notice button').click();
+  assert.equal(await blur.inputValue(),'1');
+  await p.setViewportSize({width:1950,height:1000});
+  await p.waitForFunction(()=>document.querySelector('img.cp-wp-media').naturalWidth===3840);
+  assert.equal(await image.evaluate(n=>n.naturalHeight),2160);
+});
+
+test('726 a late high-resolution landscape cannot overwrite a newer selection',async t=>{
+  const p=await pageFor(t,{classicFlow:false},true,2);
+  await p.locator('[data-tab=wallpaper]').click();
+  await p.evaluate(()=>{
+    const encode=HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob=function(done,...options){
+      if(this.width<1920)return encode.call(this,done,...options);
+      HTMLCanvasElement.prototype.toBlob=encode;
+      return encode.call(this,blob=>{window.finishFirst=()=>done(blob)},...options);
+    };
+  });
+  await p.locator('.preview[data-scene=sakura]').click();
+  await p.waitForFunction(()=>window.finishFirst!==undefined);
+  await p.locator('.preview[data-scene=fjord]').click();
+  await p.waitForFunction(()=>document.querySelector('img.cp-wp-media[data-source=fjord]')?.naturalWidth===3200);
+  const current=await p.locator('img.cp-wp-media').getAttribute('src');
+  await p.evaluate(()=>window.finishFirst());
+  await flowFrames(p);
+  assert.equal(await p.locator('img.cp-wp-media').getAttribute('src'),current);
+});
+
+test('726 disabling energy saver upgrades the visible landscape without a window resize',async t=>{
+  const p=await pageFor(t,{energySaver:true,macSaver:false,performanceMode:false,
+    wallpaper:{enabled:true,scene:'sakura'}},true,2);
+  const image=p.locator('img.cp-wp-media');
+  await image.evaluate(n=>n.decode());
+  assert.equal(await image.evaluate(n=>n.naturalWidth),1920);
+  await p.locator('[data-setting=energySaver]').click();
+  await p.waitForFunction(()=>document.querySelector('img.cp-wp-media')?.naturalWidth===3200);
+  assert.equal(await image.getAttribute('data-source'),'sakura');
+});
+
+test('726 an unavailable Retina encoder keeps full HD instead of leaving a thumbnail',async t=>{
+  const p=await pageFor(t,{classicFlow:false},true,2);
+  await p.locator('[data-tab=wallpaper]').click();
+  await p.evaluate(()=>{
+    const encode=HTMLCanvasElement.prototype.toBlob;
+    window.failures=0;
+    HTMLCanvasElement.prototype.toBlob=function(done,...options){
+      if(this.width<1920)return encode.call(this,done,...options);
+      window.failures++;
+      done(null);
+    };
+  });
+  await p.locator('.preview[data-scene=grove]').click();
+  await p.waitForFunction(()=>document.querySelector('img.cp-wp-media')?.naturalWidth===1920);
+  assert.equal(await p.evaluate(()=>window.failures),1);
 });

@@ -1,3 +1,4 @@
+/* Studio 726 · modified 2027-01-02 · GPL-3.0-only */
 /* Studio 711 · modified 2027-01-01 · GPL-3.0-only */
 /* Local landscape plates · Codex Prism · GPL-3.0-only · 2026-12-14
  * Modified 2026-12-21 · Six original procedurally drawn Mac Studio plates.
@@ -31,11 +32,21 @@ const sceneCache = new Map();
 function sceneImage(id, large = false) {
   const key = id + large;
   if (sceneCache.has(key)) return sceneCache.get(key);
+  if (!landscapePalettes[id]) return '';
+  // The gallery crops 16:9 previews and scales them on hover. Leave enough
+  // pixels for a wide dock at 2x, without drawing the full landscape 15 times.
+  const canvas=drawLandscape(id,large ? 1920 : 512,large);
+  const url=canvas.toDataURL('image/jpeg',.96);
+  canvas.width=canvas.height=0;
+  if (large) for (const k of sceneCache.keys()) if (k.endsWith('true')) sceneCache.delete(k);
+  sceneCache.set(key,url);
+  return url;
+}
+function drawLandscape(id,w,large) {
   const colors = landscapePalettes[id];
-  if (!colors) return '';
   const canvas = doc.createElement('canvas');
-  const w = canvas.width = large ? 1920 : 336;
-  const h = canvas.height = large ? 1080 : 189;
+  canvas.width=w;
+  const h = canvas.height = w*9/16;
   const g = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   const night = ['moon', 'aurora', 'ember'].includes(id);
   const lake = ['aurora', 'moon', 'lagoon'].includes(id);
@@ -161,10 +172,7 @@ function sceneImage(id, large = false) {
       g.resetTransform();g.globalAlpha=1;g.globalCompositeOperation='source-over';
       g.fillStyle=g.createPattern(tile,'repeat');g.fillRect(0,0,w,h);
     }
-    const url = canvas.toDataURL('image/jpeg',large?.94:.90);
-    if (large) for (const k of sceneCache.keys()) if (k.endsWith('true')) sceneCache.delete(k);
-    sceneCache.set(key,url);
-    return url;
+    return canvas;
   }
 }
 
